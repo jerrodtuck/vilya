@@ -1,6 +1,6 @@
 # Codex skill coverage
 
-**Created: 2026-10-03** · **Last updated: 2026-10-21**
+**Created: 2026-10-03** · **Last updated: 2026-12-14**
 Owning issue: [#330](https://github.com/jerrodtuck/vilya/issues/330).
 Parent: [#329](https://github.com/jerrodtuck/vilya/issues/329).
 
@@ -67,6 +67,7 @@ Source tests and registry gate results are recorded in the owning PR/issue.
 | [vl-plan-codex](../../skills/vl-plan-codex/SKILL.md) | codex-adapted | $vl-plan-codex | Complete vl-plan and vl-plan-codex folders, verified repo/board, GitHub access and authorized Codex tools. | Codex Planner adapter loads the shared role and uses exposed Codex tools. | Reviewed; runtime pending |
 | [vl-present](../../skills/vl-present/SKILL.md) | shared-compatible | $vl-present | Task facts, audience and delivery context; discover actual tools and read the selected capability contract. | Host-neutral presentation selection; reuse verified capabilities and preserve evidence with readable fallbacks. | Reviewed; runtime pending |
 | [vl-product-map](../../skills/vl-product-map/SKILL.md) | shared-compatible | $vl-product-map | Repo sources, intended design and authenticated GitHub read access. | Read-only evidence survey; only caller-named issue comments are an exception. | Reviewed; runtime pending; shared contract references |
+| [vl-progress-watch](../../skills/vl-progress-watch/SKILL.md) | codex-adapted | $vl-progress-watch | Complete shared folder; scoped authorization and actual host capability checks. | Optional Architect oversight; no routine armed or persistent wake promise. | Reviewed; runtime pending |
 | [vl-prune](../../skills/vl-prune/SKILL.md) | codex-adapted | $vl-prune | Codex orch seat, authorized close-out and managed attachment/archive tools. | Codex managed trees use archival by attachment identity; no filesystem deletion. | Reviewed; runtime pending; shared contract references |
 | [vl-start-feature](../../skills/vl-start-feature/SKILL.md) | codex-adapted | $vl-start-feature | Repo config, issue and plan, git/GitHub access and managed-worktree tools. | Separate Codex Planner owns kickoff; managed setup precedes implementation. | Reviewed; runtime pending |
 | [vl-update-docs](../../skills/vl-update-docs/SKILL.md) | shared-compatible | $vl-update-docs | Repo config and authorization for requested issue or document writes. | Shared issue-versus-document routing; preserve file ownership. | Reviewed; runtime pending; shared contract references |
