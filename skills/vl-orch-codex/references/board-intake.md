@@ -158,6 +158,14 @@ An instruction/state walkthrough proves only those boundaries. Source checks do 
 Without an existing authorized owned routine, scheduler stop/resume acceptance remains pending; never create one for proof.
 Record Codex and Claude Code observations separately. An unavailable host remains runtime UNVERIFIED.
 
+## Optional Architect progress oversight
+
+The separate [progress-watch contract](../../vl-progress-watch/SKILL.md) permits authorized Architect oversight of an established orchestrator.
+It observes progress toward the next ranked eligible human-authorized work, never issue-number order.
+Its 45-minute capped schedule belongs only to that scoped oversight stream.
+Keep this contract's intake delays, active-worker cadence, native completion and separate Planner ownership unchanged.
+Apply scoped pause to oversight too: zero scoped progress checks or rearming, with necessary current-unit handling retained.
+
 ## Pure helper and persistence boundary
 
 The complete `vl-orch-codex` folder includes [intake-state.mjs](../resources/intake-state.mjs).
