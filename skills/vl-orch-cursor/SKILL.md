@@ -15,6 +15,8 @@ codex-prerequisites: "Cursor host and its documented Task/worktree/monitor capab
 
 # Orchestrator — Cursor (any stack)
 
+Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

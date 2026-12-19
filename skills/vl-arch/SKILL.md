@@ -37,6 +37,8 @@ Verify repo and actual role, preserve explicit human titles, and use supported
 exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownership
 before canonical naming; titles grant no ownership or archival authority.
 
+Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

@@ -11,6 +11,8 @@ codex-prerequisites: "A verified repo, board and owning issue or PR at a safe wo
 
 # Vilya handoff helper
 
+Apply the shared [one-action ownership contract](references/action-ownership.md) to coordination and status.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

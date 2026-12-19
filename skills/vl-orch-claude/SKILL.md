@@ -14,6 +14,8 @@ codex-prerequisites: "Claude Code host and its documented session/monitor capabi
 
 # Orchestrator — Claude Code (any stack)
 
+Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

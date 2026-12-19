@@ -14,6 +14,8 @@ Read the complete adapter for the actual host: [Codex](references/codex.md),
 [Claude Code](references/claude-code.md), or [Cursor](references/cursor.md).
 An unknown host stops arming. Source reading is an honest fallback for undiscovered skills.
 
+Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and
