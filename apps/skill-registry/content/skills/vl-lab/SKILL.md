@@ -65,7 +65,7 @@ Guest rollback does not undo external CygNet/database/service writes. Product ow
 ## Recovery boundary
 
 Keep Reconcile read-only. For Blocked, expired or interrupted ownership, require independently trusted human recovery authority and protected observed reconciliation evidence.
-Use Resume-TestVmReturn only for checked return under the same token/generation. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
+Use Resume-TestVmReturn only for checked return under the same token/generation. Explicit PreStaging authority can return an unexpired owned grant after actual guest marker and preflight evidence checks. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
 Read the execution contract for exact record fields, custody and consumed-authority rules. Missing or ambiguous authority preserves unavailable ownership.
 
 ## Evidence and limits

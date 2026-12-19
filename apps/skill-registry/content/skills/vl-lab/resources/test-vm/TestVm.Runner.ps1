@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.Progress.ps1"
 . "$PSScriptRoot\TestVm.Lease.ps1"
 . "$PSScriptRoot\TestVm.Recovery.ps1"
+. "$PSScriptRoot\TestVm.PreStaging.ps1"
 . "$PSScriptRoot\TestVm.Credential.ps1"
 
 function Get-TestVmStateRoot { Join-Path $env:ProgramData 'NaryaTestVm' }

@@ -14,7 +14,6 @@ function Resume-TestVmReturn {
   if([IO.Path]::GetFullPath($ReservationPath) -ine [IO.Path]::GetFullPath((Get-TestVmLeasePath $VmId))){throw 'Reservation path mismatch.'}
   $v=Read-TestVmLease $ReservationPath
   if(-not $Token -or $v.token -cne $Token -or $v.generation -ne $Generation -or $v.vm_id -ne [string]$VmId -or $v.baseline_checkpoint_id -ne [string]$BaselineCheckpointId -or $v.owner_repo -cne $OwnerRepo -or $v.issue -cne $Issue -or $v.session -cne $Session -or $v.run -cne $Run){throw 'Recovery ownership mismatch.'}
-  if($v.state -notin @('Blocked','Returning') -and -not ($v.state -eq 'Reserved' -and [datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow)){throw 'Healthy grant cannot be recovered.'}
   $file=Get-Item -LiteralPath $ReconciliationPath -ErrorAction Stop
   for($item=$file;$item;$item=$(if($item -is [IO.FileInfo]){$item.Directory}else{$item.Parent})){if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unsafe reconciliation path.'}}
   $acl=Get-Acl -LiteralPath $file.FullName
@@ -39,11 +38,17 @@ function Resume-TestVmReturn {
   $observed=Invoke-TestVmOperationLocked Inspect $Context $TimeoutSeconds
   if($observed.Id -ne $VmId -or $observed.CheckpointId -ne $BaselineCheckpointId -or $observed.State -cne $record.guest_state){throw 'Guest identity or observed state changed.'}
   if($v.PSObject.Properties['recovery_record_hash'] -and $v.recovery_record_hash -eq $actual){throw 'Recovery authority already consumed; reconcile again.'}
+  $preStaging=$null
+  if($record.PSObject.Properties['return_mode']){
+   if($record.return_mode -cne 'PreStaging'){throw 'Unsupported explicit recovery mode.'}
+   $preStaging=Get-TestVmPreStagingDescriptor $record $v $Context $actual
+  }
+  if($v.state -notin @('Blocked','Returning') -and -not ($v.state -eq 'Reserved' -and ([datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow -or $preStaging))){throw 'Ordinary healthy grant cannot be recovered.'}
   # Only now may authority renew the same grant for return, never scenario work.
   $v.expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o')
   $v|Add-Member -NotePropertyName grant_scope -NotePropertyValue ReturnOnly -Force
   $v|Add-Member -NotePropertyName recovery_record_hash -NotePropertyValue $actual -Force
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
-  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds
+  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $preStaging
  } finally {$m.ReleaseMutex();$m.Dispose()}
 }

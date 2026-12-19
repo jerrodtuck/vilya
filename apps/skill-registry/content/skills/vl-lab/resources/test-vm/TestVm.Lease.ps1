@@ -62,13 +62,14 @@ function Complete-TestVmReservation {
 }
 
 # Internal: caller already owns the VM mutex and has validated the grant.
-function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds) {
+function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null) {
   $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
   try {
    foreach($action in @('Export','Restore','Ready')) {
     $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
-    Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null
+    if($action -eq 'Export' -and $ValidatedPreStagingEvidence){Export-TestVmPreStagingEvidence $ValidatedPreStagingEvidence $Context}
+    else{Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null}
    }
    Invoke-TestVmBaselineVerification $VerifyBaseline $Context $TimeoutSeconds
    $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation

@@ -30,4 +30,10 @@ try {
     $result = Invoke-TestVmRun @PSBoundParameters
     if ($result) { $result | Select-Object RunId,TestExitCode,ExitCode,Export,Cleanup,Clean; exit $result.ExitCode }
     exit 0
-} catch { Write-Error 'Runner preflight/evidence failed (details suppressed). Check paths, elevation, baseline, lock and secure credentials.'; exit 1 }
+} catch {
+    $class=$_.Exception.GetType().Name
+    if($class -notin @('RuntimeException','MethodInvocationException','ParameterBindingException','CommandNotFoundException','InvalidOperationException')){$class='Other'}
+    $code=Get-TestVmFailureCode $_.Exception
+    Write-Error -Message "Runner failure phase=EntryBoundary class=$class code=$code. Raw exception details suppressed; preserve existing stage evidence." -ErrorId TestVmEntryFailure
+    exit 1
+}

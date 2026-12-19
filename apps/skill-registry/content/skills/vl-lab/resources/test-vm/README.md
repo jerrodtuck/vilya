@@ -89,10 +89,45 @@ Record schema version 1:
 No lease token belongs in the record. The token is supplied privately and matched under the VM mutex.
 A live or reused holder PID, Unknown/ambiguous observations, changed journal/evidence/guest state or consumed record stops without renewing ownership.
 An absent process is accepted only alongside the trusted caller's explicit termination observation and authority; absence itself proves nothing.
-Blocked, expired Reserved and explicitly interrupted Returning are the only recovery candidates.
+Ordinary recovery accepts Blocked, expired Reserved and explicitly interrupted Returning. The independently authorized PreStaging mode below also permits an unexpired owned Reserved grant.
 The same token/generation becomes ReturnOnly. This scope denies scenarios and checkpoints while permitting the checked Export/Restore/Ready/Verify return.
 The helper runs under the existing single mutex; transport children never acquire it.
 Successful verified return publishes Available. Failed export, verifier or timeout retains Blocked ownership and consumes that record; fresh reconciliation and authority are required for another attempt.
 Normal healthy returns and independent runtime owners must keep their executing source pin. Adopt a new recovery pin serially, with no overlapping allocation or silent hot swap.
 
 Recovery source check: `powershell -NoProfile -File Test-TestVmRecovery.ps1`. Its authority references are disposable test fixtures, not real recovery approvals.
+
+### Checked return before guest staging
+
+Only an independently approved Resume reconciliation record can select `return_mode=PreStaging` and `stage=BeforeStaging`.
+This narrow mode permits the current unexpired Reserved grant after all ordinary owner, authority, terminated-holder and exact current Inspect checks pass.
+It preserves token/generation and narrows the same grant to ReturnOnly; it does not require waiting for expiry or manually changing state.
+Public Context flags cannot activate this mode. Ordinary Complete/guest Export remain unchanged.
+
+Add these protected-record fields:
+
+| Fields | Binding |
+| --- | --- |
+| return_mode, stage | PreStaging and BeforeStaging |
+| preflight_evidence_path/hash | Protected sanitized host preflight observation |
+| owned_marker_path | Exact owned guest marker path |
+| marker_observation_path/hash | Protected actual owned guest observation, never host-absence inference |
+| marker_evidence_path/hash | Required preserved existing marker content when Present |
+
+Preflight JSON has only host_id, vm_id, baseline_checkpoint_id, generation, run, observed_utc, stage, staging_started, exception_class and error_id.
+It requires stage BeforeStaging and Boolean staging_started=false, based on actual stage evidence, not missing host paths.
+Exception class is RuntimeException, MethodInvocationException, ParameterBindingException, CommandNotFoundException, InvalidOperationException or Other.
+Stable error ID is HostPreflightFailure, ParameterBinding, CommandNotFound, MethodInvocation or Unknown. Never copy raw exception text into these fields.
+The canonical Invoke entry reports only phase EntryBoundary, allowlisted class and stable code for newly observed entry failures. This does not diagnose historical caller errors.
+
+Marker observation JSON has only the same host_id/vm_id/baseline_checkpoint_id/generation/run/observed_utc identities plus source=OwnedGuestRead, marker_state, marker_path and optional content_sha256.
+Its marker_state must be Present or Absent, measured from the actual owned guest. Unknown or host payload/journal absence cannot establish Absent.
+For Present, content_sha256 must match the separately protected marker_evidence_hash. Preserve those genuine bytes before restore.
+The existing owner must obtain the authorized observation and independently approve the evidence chain; Resume does not create or invent it.
+
+All observations are bounded to 1MB, restricted to the runner SID/Administrators/SYSTEM and revalidated against their approved hashes.
+The internal descriptor is constructed only after Resume validates this mode. Export creates a fresh private subdirectory under the exact artifacts path.
+It preserves protected source copies and an atomic sanitized receipt with stage, exact owner/grant/VM/baseline, authority reference and marker result.
+The receipt explicitly says scenario_ran=false. No GuestRoot is fabricated and no guest Export is skipped on an ordinary run.
+Each copy and the final receipt are read back and hash-verified before Restore, Ready and independent verification.
+Export/readback failure retains Blocked ownership and preserved partial evidence; it cannot publish Available.
