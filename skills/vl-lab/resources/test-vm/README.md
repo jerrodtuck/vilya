@@ -251,3 +251,12 @@ OriginalError and ReturnError are separate terminal fields. ReturnError records 
 Host export diagnostics distinguish setup, directory protection, source read, copy, source readback, receipt write and receipt readback. New export directories have explicit custody readback.
 An empty export directory alone cannot identify a historical ACL cause. A successful disposable host-only replay does not establish why a different elevated execution failed.
 Preserve the actual policy refusal even when an outer callback failed after writing it; its exact artifact/custody/hash must be independently bound before interrupted recovery.
+
+### Native Windows PowerShell host-export path budget
+
+Host evidence remains under the existing artifact root and unique protected prestage-return directory.
+Within that exclusive directory, copies use collision-failing s0.evidence, s1.evidence and temporary .tmp names; the receipt uses r.json and r.json.tmp.
+Do not use long GUID-based filenames inside an already deep directory. Native Windows PowerShell 5.1 reproduced a 300-character write as DirectoryNotFoundException (Win32 3) even though its 238-character directory existed.
+The same actual-depth export with short filenames, atomic move and hash readback passes. This is a path-length defect, not an ACL conclusion.
+A pure directory/temp/final/receipt path-budget check runs before any return-grant mutation and during native session prevalidation. Deeper layouts fail explicitly; no alternate root, LongPaths policy change or elevated retry is created.
+A new independently approved recovery record and serial source-pin adoption are still required after a failed attempt; source repair does not authorize replay of a consumed record.

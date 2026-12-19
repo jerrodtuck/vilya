@@ -21,7 +21,7 @@ function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){
   } finally {$script:probe=$false}
  }
  if($Action -eq 'Restore' -and $case -like 'Pre*'){
-  $matching=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File | ForEach-Object {Get-Content -LiteralPath $_.FullName -Raw|ConvertFrom-Json} | Where-Object {$_.vm_id -eq [string]$Context.VmId})
+  $matching=@(Get-ChildItem $root -Recurse -Filter 'r.json' -File | ForEach-Object {Get-Content -LiteralPath $_.FullName -Raw|ConvertFrom-Json} | Where-Object {$_.vm_id -eq [string]$Context.VmId})
   Assert ($matching.Count -eq 1 -and $matching[0].scenario_ran -eq $false) 'Verified preflight receipt exists before Restore'
   if($case -eq 'PrePresent'){
    $preserved=@($matching[0].sources|Where-Object {$_.source_path -eq $markerEvidence})
@@ -144,7 +144,7 @@ try {
    function Get-FileHash {param([string]$Path,[string]$LiteralPath,[string]$Algorithm='SHA256')
     $target=if($LiteralPath){$LiteralPath}else{$Path}
     $actualHash=Microsoft.PowerShell.Utility\Get-FileHash -LiteralPath $target -Algorithm $Algorithm
-    if((Split-Path $target -Leaf) -like 'prestage-return-*.json'){$actualHash.Hash='0'*64};$actualHash
+    if((Split-Path $target -Leaf) -like 'r.json'){$actualHash.Hash='0'*64};$actualHash
    }
   }
   if($case -eq 'OffInterval'){
@@ -197,12 +197,23 @@ try {
    elseif($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
    elseif($isPre){
     Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
-    $receipts=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File)
+    $receipts=@(Get-ChildItem $root -Recurse -Filter 'r.json' -File)
     Assert ($receipts.Count -gt 0) 'Genuine pre-staging export receipt exists'
    }else{Assert (($script:calls -join ',') -eq 'Inspect,Export,Restore,Ready') 'Public Context flag cannot bypass ordinary guest Export'}
   }
   if($case -eq 'PreReadbackFail'){Remove-Item Function:\Get-FileHash}
  }
+ # Exact production boundary: artifact base189 + separator/unique directory49 =238; native temporary path<=259.
+ $deep=Join-Path $root ('x'*(189-$root.Length-1));New-Item -ItemType Directory -Path $deep|Out-Null
+ $layout=[pscustomobject]@{Mode='Unstarted';Disposition='PolicyRefusal';ReasonCode='ACTUAL_POLICY_REFUSAL';Preflight=(Read-TestVmProtectedEvidence $refusalPath (Get-FileHash $refusalPath).Hash);Marker=$null;MarkerEvidence=$null;MarkerState='NotCreatedByController';MarkerPath=$null;ExceptionClass=$null;ErrorId=$null;AuthorityRef='fixture';RecordHash=('0'*64);HostId=$env:COMPUTERNAME;VmId=[string]$id;BaselineId=[string]$baseline;Generation=1;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run='fixture'}
+ Export-TestVmPreStagingEvidence $layout @{ArtifactsPath=$deep}
+ $receipt=@(Get-ChildItem $deep -Recurse -Filter r.json -File)
+ Assert ($receipt.Count -eq 1 -and $receipt[0].Directory.FullName.Length -eq 238) 'Native actual-depth receipt export'
+ $receiptData=Get-Content -LiteralPath $receipt[0].FullName -Raw|ConvertFrom-Json
+ Assert ((Get-FileHash -LiteralPath $receiptData.sources[0].export_path).Hash -eq $layout.Preflight.Hash) 'Native short-name copy/readback at production depth'
+ $tooDeep=Join-Path $deep ('z'*40)
+ Denied {Assert-TestVmHostExportPaths $tooDeep}
+ Assert (-not(Test-Path -LiteralPath $tooDeep)) 'Path budget rejects before directory or lease mutation'
  Write-Host 'PASS Blocked/expired checked return, bound authority denial, failed return retention and return-only guards'
 } finally {
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'

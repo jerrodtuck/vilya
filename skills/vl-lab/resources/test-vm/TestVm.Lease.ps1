@@ -64,6 +64,7 @@ function Complete-TestVmReservation {
 # Internal: caller already owns the VM mutex and has validated the grant.
 function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null,$ValidatedExistingGuestReturn=$null) {
   $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
+  if($ValidatedPreStagingEvidence){Assert-TestVmHostExportPaths $Context.ArtifactsPath}
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
   $returnStage='Return.Export'
   try {

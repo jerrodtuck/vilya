@@ -47,6 +47,7 @@ function Resume-TestVmReturn {
    else{throw 'Unsupported explicit recovery mode.'}
   }
   if($v.state -notin @('Blocked','Returning') -and -not ($v.state -eq 'Reserved' -and ([datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow -or ($preStaging -and $record.return_mode -ceq 'PreStaging')))){throw 'Ordinary healthy grant cannot be recovered.'}
+  if($preStaging){Assert-TestVmHostExportPaths $Context.ArtifactsPath}
   # Only now may authority renew the same grant for return, never scenario work.
   $v.expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o')
   $v|Add-Member -NotePropertyName grant_scope -NotePropertyValue ReturnOnly -Force
