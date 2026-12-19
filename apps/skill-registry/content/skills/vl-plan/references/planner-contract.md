@@ -228,3 +228,5 @@ The website is the evidence and policy surface, not a paid-execution control. Ke
 credentials and launches operator-only. Publish the sanitized result, limitations and
 routing change on `/evaluation`; update affected skills only when evidence changes the
 route. This avoids repeating a full model tournament for every release.
+
+Apply the shared [one-action ownership contract](../../vl-handoff/references/action-ownership.md) to planning handoffs and status.
