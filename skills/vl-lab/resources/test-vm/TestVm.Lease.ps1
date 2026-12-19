@@ -62,7 +62,7 @@ function Complete-TestVmReservation {
 }
 
 # Internal: caller already owns the VM mutex and has validated the grant.
-function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null,$ValidatedExistingGuestReturn=$null) {
+function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null,$ValidatedExistingGuestReturn=$null,$ValidatedRetainedExport=$null) {
   $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
   if($ValidatedPreStagingEvidence){Assert-TestVmHostExportPaths $Context.ArtifactsPath}
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
@@ -75,7 +75,8 @@ function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpoi
    foreach($action in @('Export','Restore','Ready')) {
     $returnStage='Return.'+$action
     $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
-    if($action -eq 'Export' -and $ValidatedPreStagingEvidence){Export-TestVmPreStagingEvidence $ValidatedPreStagingEvidence $Context}
+    if($action -eq 'Export' -and $ValidatedRetainedExport){$null=Confirm-TestVmRetainedExport $ValidatedRetainedExport}
+    elseif($action -eq 'Export' -and $ValidatedPreStagingEvidence){Export-TestVmPreStagingEvidence $ValidatedPreStagingEvidence $Context}
     else{Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null}
    }
    $returnStage='Return.Verify'

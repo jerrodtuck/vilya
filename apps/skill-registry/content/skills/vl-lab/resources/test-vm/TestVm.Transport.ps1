@@ -90,7 +90,7 @@ function Invoke-TestVmOperationLocked {
                         Invoke-Command -Session $session -ArgumentList $c.GuestRoot,$expected -ScriptBlock {param($root,$hash) if((Get-FileHash -LiteralPath "$root\continuation.ps1").Hash -ine $hash){throw 'Initially staged continuation changed.'}}
                         $entry='continuation.ps1'
                     }
-                    Invoke-Command -Session $session -ArgumentList $c.GuestRoot,([math]::Max(1,$timeoutSeconds-15)) -ScriptBlock {
+                    Invoke-Command -Session $session -ArgumentList $c.GuestRoot,([math]::Max(1,$timeoutSeconds-15)),$entry -ScriptBlock {
                         param($root,$seconds,$entry)
                         $raw=& "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$root\guest-tools.ps1" -Operation Scenario -Root $root -TimeoutSeconds $seconds -ScenarioFile $entry 2>$null
                         if ($LASTEXITCODE -ne 0) { return @{TestVmFailure='GuestOperationFailed';Substage='ChildLaunch';ExceptionClass='Other';ErrorId='ChildExitNonzero'} }

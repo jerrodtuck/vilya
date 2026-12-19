@@ -44,7 +44,7 @@ try {
  $scenario=Join-Path $root 'scenario.ps1';'exit 0'|Set-Content $scenario
  $payload=Join-Path $root 'payload.bin';'fixture'|Set-Content $payload
  $credential=[pscredential]::new('fixture',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))
- foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Unstarted')){
+ foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Unstarted','Retained','RetainedChanged','RetainedVerifier')){
   $script:calls=@();$script:fail=''
   $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:fakeBaseline=$baseline
   $g=New-TestVmReservation $id $baseline fixture/repo 402 fixture $case ([datetime]::UtcNow.AddHours(1))
@@ -73,6 +73,19 @@ try {
    }
    $marker|ConvertTo-Json|Set-Content -LiteralPath $markerPath;Protect-Record $markerPath
    $record.preflight_evidence_path=$prePath;$record.preflight_evidence_hash=(Get-FileHash $prePath).Hash;$record.marker_observation_path=$markerPath;$record.marker_observation_hash=(Get-FileHash $markerPath).Hash
+  }
+  $isRetained=$case -like 'Retained*'
+  if($isRetained){
+   $leaf=[guid]::NewGuid().ToString('N');$context.GuestRoot='C:\ProgramData\NaryaTestRuns\'+$leaf
+   Write-TestVmJournal $journal @{State='Dirty';CheckpointId=[string]$baseline;RunId=$leaf;Artifacts=$root};$record.journal_hash=(Get-FileHash $journal).Hash
+   $exportRoot=Join-Path $root ([guid]::NewGuid().ToString('N'));New-TestVmSessionDirectory $exportRoot
+   $runFile=Join-Path $exportRoot 'run.json';$finished=[datetime]::UtcNow.AddSeconds(-2).ToString('o')
+   @{VmId=[string]$id;CheckpointId=[string]$baseline;GuestRoot=$context.GuestRoot;Export='Succeeded';Diagnostics='Succeeded';FinishedUtc=$finished}|ConvertTo-Json|Set-Content $runFile;Protect-Record $runFile
+   $manifest=Join-Path $exportRoot 'manifest.json'
+   @{Version=1;VmId=[string]$id;SessionId='fixture';RunId=$case;GuestRoot=$context.GuestRoot;Generation=$g.Generation;ObservedUtc=$finished;Members=@(@{RelativePath='run.json';SHA256=(Get-FileHash $runFile).Hash;Length=(Get-Item $runFile).Length})}|ConvertTo-Json -Depth 6|Set-Content $manifest;Protect-Record $manifest
+   $restore=Join-Path $root "$id.restore.json"
+   @{VmId=[string]$id;BaselineCheckpointId=[string]$baseline;Generation=$g.Generation;GuestRoot=$context.GuestRoot;RestoreObserved=$true;ReadyObserved=$true;ObservedUtc=[datetime]::UtcNow.AddSeconds(-1).ToString('o');VerifierDisposition='FailedOrUnverified'}|ConvertTo-Json|Set-Content $restore;Protect-Record $restore
+   $record.return_mode='ExistingVerifiedExport';$record.guest_root=$context.GuestRoot;$record.export_reuse_authority_ref=$record.authority_ref;$record.export_root=$exportRoot;$record.export_manifest_path=$manifest;$record.export_manifest_hash=(Get-FileHash $manifest).Hash;$record.export_run_manifest_relative_path='run.json';$record.restore_observation_path=$restore;$record.restore_observation_hash=(Get-FileHash $restore).Hash;$record.observed_utc=[datetime]::UtcNow.ToString('o')
   }
   $isOff=$case -like 'Off*'
   if($isOff){
@@ -178,22 +191,28 @@ try {
    Denied {Resume-TestVmReturn @bad};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Contradictory unstarted proof cannot mutate ownership'
    $record|ConvertTo-Json|Set-Content $recordPath;$parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
   }
+  if($case -eq 'RetainedChanged'){
+   'changed'|Set-Content $runFile;Denied {Resume-TestVmReturn @parameters};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash -and $script:calls -notcontains 'Restore') 'Changed retained member denied before mutation';Remove-Item -LiteralPath $runFile;Denied {Resume-TestVmReturn @parameters};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash -and $script:calls -notcontains 'Restore') 'Missing retained member denied before mutation';continue
+  }
+  if($case -eq 'RetainedVerifier'){$parameters.VerifyBaseline={param($c)$false}}
   if($case -eq 'FailedExport'){$script:fail='Export'}
   if($case -eq 'FalseVerifier'){$parameters.VerifyBaseline={param($c)$false}}
-  if($case -in @('FailedExport','FalseVerifier','PreExportFail','PreReadbackFail','OffReadyFail','OffExportFail')){
+  if($case -in @('FailedExport','FalseVerifier','PreExportFail','PreReadbackFail','OffReadyFail','OffExportFail','RetainedVerifier')){
    Denied {Resume-TestVmReturn @parameters}
    $held=Read-TestVmLease $g.ReservationPath
    Assert ($held.state -eq 'Blocked' -and $held.token -ceq $g.Token -and $held.generation -eq $g.Generation -and $held.grant_scope -eq 'ReturnOnly') 'Failure retains original return-only holder'
    Denied {New-TestVmReservation $id $baseline other/repo 402 other next ([datetime]::UtcNow.AddHours(1))}
    Denied {Assert-TestVmGrant $id $g.ReservationPath $g.Token $g.Generation $baseline}
    Denied {& "$PSScriptRoot\Checkpoint-TestVm.ps1" -VmId $id -BaselineCheckpointId $baseline -ReservationPath $g.ReservationPath -Token $g.Token -Generation $g.Generation -RunCheckpointName fixture}
+   if($case -eq 'RetainedVerifier'){Assert ((Get-Content $journal -Raw|ConvertFrom-Json).State -eq 'Dirty') 'Failed retained return verifier preserves Dirty journal'}
    if($isOff){Assert (@($script:calls|Where-Object {$_ -eq 'Restore'}).Count -eq 0) 'Off boot/export failure cannot restore before genuine export'}
    if($case -in @('PreExportFail','PreReadbackFail')){Assert (@($script:calls|Where-Object {$_ -in @('Restore','Ready')}).Count -eq 0) 'Failed host export prevents guest return mutations'}
    if($case -eq 'FailedExport'){Assert (($script:calls -join ',') -eq 'Inspect,Export') 'Failed export prevents restore'}
   }else{
    Resume-TestVmReturn @parameters
    Assert ((Get-TestVmReservation $id).state -eq 'Available') 'Checked recovery releases only after verifier'
-   if($case -eq 'Unstarted'){Assert ($script:calls -notcontains 'Export') 'Unstarted Resume exports genuine host refusal without guest marker claim'}
+   if($isRetained){Assert (($script:calls -join ',') -eq 'Inspect,Restore,Ready') 'Retained genuine export avoids missing guest results and repeats checked restore'}
+   elseif($case -eq 'Unstarted'){Assert ($script:calls -notcontains 'Export') 'Unstarted Resume exports genuine host refusal without guest marker claim'}
    elseif($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
    elseif($isPre){
     Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
