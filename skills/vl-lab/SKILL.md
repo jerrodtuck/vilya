@@ -45,6 +45,8 @@ Project safe owner/issue/window/run/state to the board. Failed publication retai
 
 ## Host session
 
+Use the canonical `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>` entry for one finite cycle. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
+
 Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
 Owned child operations run within that session; do not request elevation for each command.
 Opening a new elevated session can require UAC under the actual Windows configuration.
@@ -74,6 +76,7 @@ Guest rollback does not undo external CygNet/database/service writes. Product ow
 
 Keep Reconcile read-only. For Blocked, expired or interrupted ownership, require independently trusted human recovery authority and protected observed reconciliation evidence.
 Use Resume-TestVmReturn only for checked return under the same token/generation. Explicit PreStaging authority can return an unexpired owned grant after actual guest marker and preflight evidence checks. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
+For an existing staged guest that is Off, RecoverExistingGuestFromOff requires explicit evidence-only boot authority, genuine journal-bound GuestRoot and reviewed startup safety. It never permits product re-entry.
 Read the execution contract for exact record fields, custody and consumed-authority rules. Missing or ambiguous authority preserves unavailable ownership.
 
 ## Evidence and limits
