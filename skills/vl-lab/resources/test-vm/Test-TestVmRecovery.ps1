@@ -44,7 +44,7 @@ try {
  $scenario=Join-Path $root 'scenario.ps1';'exit 0'|Set-Content $scenario
  $payload=Join-Path $root 'payload.bin';'fixture'|Set-Content $payload
  $credential=[pscredential]::new('fixture',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))
- foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval')){
+ foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Unstarted')){
   $script:calls=@();$script:fail=''
   $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:fakeBaseline=$baseline
   $g=New-TestVmReservation $id $baseline fixture/repo 402 fixture $case ([datetime]::UtcNow.AddHours(1))
@@ -92,6 +92,15 @@ try {
    foreach($path in @($auditPath,$armedPath,$terminalPath)){Protect-Record $path}
    $record.Remove('holder_started_utc');$record.holder_creation_mode='BoundedInterval';$record.holder_creation_earliest_utc=$early.ToString('o');$record.holder_creation_latest_utc=$late.ToString('o');$record.holder_creation_audit_path=$auditPath;$record.holder_creation_audit_hash=(Get-FileHash $auditPath).Hash;$record.holder_assignment_receipt_path=$armedPath;$record.holder_assignment_receipt_hash=(Get-FileHash $armedPath).Hash;$record.holder_termination_receipt_path=$terminalPath;$record.holder_termination_receipt_hash=(Get-FileHash $terminalPath).Hash;$record.holder_powershell_event_record_id=42
    $record.holder_launch_binding=@{prior_operation=$record.prior_operation;run=$case;vm_id=[string]$id;generation=$g.Generation;assignment_receipt_hash=$record.holder_assignment_receipt_hash;termination_receipt_hash=$record.holder_termination_receipt_hash}
+  }
+  if($case -eq 'Unstarted'){
+   Write-TestVmJournal $journal @{State='Clean';CheckpointId=[string]$baseline};$record.journal_hash=(Get-FileHash $journal).Hash
+   $terminalPath=Join-Path $root "$id.unstarted-terminal.json";$planPath=Join-Path $root "$id.original-plan.json";$refusalPath=Join-Path $root "$id.refusal.json"
+   @{VmId=[string]$id;GrantGeneration=$g.Generation;SessionId='fixture';RunId=$case;Pid=$holderPid;CanonicalReturnSucceeded=$false;OriginalError=@{Phase='Eligibility'}}|ConvertTo-Json|Set-Content $terminalPath
+   @{Version=1;VmId=[string]$id;BaselineCheckpointId=[string]$baseline;OwnerRepo='fixture/repo';Issue='402';SessionId='fixture';RunId=$case;PreflightHash=('A'*64)}|ConvertTo-Json|Set-Content $planPath
+   @{VmId=[string]$id;CheckpointId=[string]$baseline;Eligible=$false;ReasonCode='ACTUAL_POLICY_REFUSAL';FailureStage=$null;ErrorClass=$null;ObservedUtc=[datetime]::UtcNow.ToString('o')}|ConvertTo-Json|Set-Content $refusalPath
+   foreach($path in @($terminalPath,$planPath,$refusalPath)){Protect-Record $path}
+   $record.return_mode='Unstarted';$record.stage='BeforeGuestRoot';$record.no_checkpoint=$true;$record.no_scenario=$true;$record.no_staging=$true;$record.session_terminal_path=$terminalPath;$record.session_terminal_hash=(Get-FileHash $terminalPath).Hash;$record.session_plan_path=$planPath;$record.session_plan_hash=(Get-FileHash $planPath).Hash;$record.preflight_evidence_path=$refusalPath;$record.preflight_evidence_hash=(Get-FileHash $refusalPath).Hash;$record.preflight_script_hash='A'*64;$record.observed_utc=[datetime]::UtcNow.ToString('o')
   }
   $record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
   $parameters=@{VmId=$id;BaselineCheckpointId=$baseline;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run=$case;ReconciliationPath=$recordPath;ApprovedRecordHash=(Get-FileHash $recordPath).Hash;ApprovedAuthorityRef=$record.authority_ref;ExpiresUtc=[datetime]::UtcNow.AddMinutes(10);Context=$context;VerifyBaseline={param($c)$true};TimeoutSeconds=5}
@@ -164,6 +173,11 @@ try {
   }
   if($case -eq 'OffReadyFail'){$script:fail='Ready'}
   if($case -eq 'OffExportFail'){$script:fail='Export'}
+  if($case -eq 'Unstarted'){
+   $badRecord=$record.Clone();$badRecord.no_staging=$false;$badRecord|ConvertTo-Json|Set-Content $recordPath;$bad=$parameters.Clone();$bad.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+   Denied {Resume-TestVmReturn @bad};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Contradictory unstarted proof cannot mutate ownership'
+   $record|ConvertTo-Json|Set-Content $recordPath;$parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+  }
   if($case -eq 'FailedExport'){$script:fail='Export'}
   if($case -eq 'FalseVerifier'){$parameters.VerifyBaseline={param($c)$false}}
   if($case -in @('FailedExport','FalseVerifier','PreExportFail','PreReadbackFail','OffReadyFail','OffExportFail')){
@@ -179,7 +193,8 @@ try {
   }else{
    Resume-TestVmReturn @parameters
    Assert ((Get-TestVmReservation $id).state -eq 'Available') 'Checked recovery releases only after verifier'
-   if($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
+   if($case -eq 'Unstarted'){Assert ($script:calls -notcontains 'Export') 'Unstarted Resume exports genuine host refusal without guest marker claim'}
+   elseif($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
    elseif($isPre){
     Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
     $receipts=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File)

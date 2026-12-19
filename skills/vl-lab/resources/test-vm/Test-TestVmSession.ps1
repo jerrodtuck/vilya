@@ -17,6 +17,7 @@ function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){
  $script:calls+=$Action
  if($Action -eq 'Inspect'){return @{Id=[guid]$script:plan.VmId;CheckpointId=[guid]$script:plan.BaselineCheckpointId;State='Running'}}
  if($Action -eq 'Execute'){return 0}
+ if($Action -eq 'Restore' -and $script:returnFail){throw 'Fake return failure'}
  if($Action -eq 'Export' -and $script:exportFail){throw 'Fake export failure'}
 }
 function Invoke-TestVmOperation($Action,$Context,$TimeoutSeconds){Invoke-TestVmOperationLocked $Action $Context $TimeoutSeconds}
@@ -31,14 +32,15 @@ function Invoke-TestVmRun {
  [pscustomobject]@{GuestRoot=$guest;TestExitCode=0;ExitCode=0;Export='Succeeded';Diagnostics='Succeeded'}
 }
 try{
- foreach($case in @('Success','Refusal','ExportFailure','SupervisionLoss','TerminalDiscrepancy','ContinuationSuccess','ContinuationDeadline')){
+ foreach($case in @('Success','Refusal','ExportFailure','SupervisionLoss','TerminalDiscrepancy','ContinuationSuccess','ContinuationDeadline','ProbeErrorReturnFailure')){
   $caseRoot=Join-Path $root $case;New-TestVmSessionDirectory $caseRoot
-  $script:stateRoot=Join-Path $caseRoot 'state';$script:calls=@();$script:runs=0;$script:checkpoints=0;$script:lost=$false;$script:lostAfterRun=$case -eq 'SupervisionLoss';$script:exportFail=$case -eq 'ExportFailure'
+  $script:stateRoot=Join-Path $caseRoot 'state';$script:calls=@();$script:runs=0;$script:checkpoints=0;$script:lost=$false;$script:lostAfterRun=$case -eq 'SupervisionLoss';$script:exportFail=$case -eq 'ExportFailure';$script:returnFail=$case -eq 'ProbeErrorReturnFailure'
   $vm=[guid]::NewGuid();$baseline=[guid]::NewGuid();$credentialPath=Join-Path $caseRoot 'credentials/fixture.bin'
   Save-TestVmCredentialFile $credentialPath ([pscredential]::new('lab-admin',(ConvertTo-SecureString fixture -AsPlainText -Force))) $vm
   $probe=Join-Path $caseRoot 'probe.ps1';$verifier=Join-Path $caseRoot 'verifier.ps1';$scenario=Join-Path $caseRoot 'scenario.ps1'
   $eligible=if($case -eq 'Refusal'){'$false'}else{'$true'}
   $probeText='param($Context); . ''{0}''; $p=Join-Path $Context.ArtifactsPath ''eligibility.json''; Write-TestVmSessionJson $p @{{Fixture=$true}}; [pscustomobject]@{{Eligible={1};ReasonCode=''FixturePolicy'';ObservedUtc=[datetime]::UtcNow.ToString(''o'');EvidencePath=$p;EvidenceHash=(Get-FileHash $p).Hash}}' -f (Join-Path $PSScriptRoot 'TestVm.SessionIO.ps1'),$eligible
+  if($case -eq 'ProbeErrorReturnFailure'){$probeText='param($Context);throw ''Fake callback failure'''}
   [IO.File]::WriteAllText($probe,$probeText);Protect-TestVmSessionFile $probe
   'param($Context); $true'|Set-Content $verifier;Protect-TestVmSessionFile $verifier
   'param($PayloadPath,$ResultsPath,$SecretsPath); exit 0'|Set-Content $scenario;Protect-TestVmSessionFile $scenario
@@ -60,6 +62,7 @@ try{
   switch($case){
    Success {Assert ($result.CanonicalOutcome -eq 'Completed' -and $result.CanonicalReturnSucceeded -and $result.VerificationDisposition -eq 'Verified') 'Healthy finite cycle';Assert ($script:runs -eq 1 -and $script:checkpoints -eq 1) 'Exactly one scenario/checkpoint'}
    Refusal {Assert ($result.CanonicalOutcome -eq 'PolicyRefusalReturned' -and $result.CanonicalReturnSucceeded -and $script:runs -eq 0 -and $script:checkpoints -eq 0) 'Unstarted policy refusal must checked-return without staging';Assert ($script:calls -notcontains 'Export') 'Unstarted export is genuine host evidence, not fabricated guest export'}
+   ProbeErrorReturnFailure {Assert ($result.OriginalError.Phase -eq 'Eligibility' -and $result.ReturnError.Stage -eq 'Return.Restore' -and $result.ReturnError.ErrorId -eq 'Return.Restore.Failed') 'Original callback error and independent sanitized return error preserved'}
    ExportFailure {Assert (-not $result.CanonicalReturnSucceeded -and $script:calls -notcontains 'Restore') 'Failed export preserves unavailable owner and evidence'}
    SupervisionLoss {Assert (-not $result.CanonicalReturnSucceeded -and $script:calls -notcontains 'Restore') 'Lost supervision cannot take over or reset'}
    ContinuationSuccess {Assert ($result.CanonicalReturnSucceeded -and $result.ContinuationCount -eq 1 -and @($script:calls|Where-Object {$_ -eq 'Execute'}).Count -eq 1 -and $script:runs -eq 1 -and $script:checkpoints -eq 1) 'One declared continuation Execute without staging or Invoke replay'}

@@ -42,10 +42,11 @@ function Resume-TestVmReturn {
   $preStaging=$null;$existingGuestReturn=$null
   if($record.PSObject.Properties['return_mode']){
    if($record.return_mode -ceq 'PreStaging'){$preStaging=Get-TestVmPreStagingDescriptor $record $v $Context $actual $holderBoundary}
+   elseif($record.return_mode -ceq 'Unstarted'){$preStaging=Get-TestVmUnstartedRecoveryDescriptor $record $v $Context $actual}
    elseif($record.return_mode -ceq 'RecoverExistingGuestFromOff'){$existingGuestReturn=Get-TestVmOffReturnDescriptor $record $v $Context $TimeoutSeconds $ExpiresUtc $holderBoundary}
    else{throw 'Unsupported explicit recovery mode.'}
   }
-  if($v.state -notin @('Blocked','Returning') -and -not ($v.state -eq 'Reserved' -and ([datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow -or $preStaging))){throw 'Ordinary healthy grant cannot be recovered.'}
+  if($v.state -notin @('Blocked','Returning') -and -not ($v.state -eq 'Reserved' -and ([datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow -or ($preStaging -and $record.return_mode -ceq 'PreStaging')))){throw 'Ordinary healthy grant cannot be recovered.'}
   # Only now may authority renew the same grant for return, never scenario work.
   $v.expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o')
   $v|Add-Member -NotePropertyName grant_scope -NotePropertyValue ReturnOnly -Force

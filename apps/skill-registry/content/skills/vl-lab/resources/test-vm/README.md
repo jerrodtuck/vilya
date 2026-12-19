@@ -236,3 +236,18 @@ HostElevationRequests is counted separately from HostPromptObserved=NotMeasured 
 No board availability projection is performed here; its owner consumes actual terminal evidence and fresh authoritative ownership before publishing.
 
 Focused local checks: Test-TestVmSession.ps1 exercises fake lease/lifecycle boundaries; Test-TestVmSessionAdmission.ps1 exercises actual native preflight rejection and a harmless owned Job child plus the final-phase race. Neither exercises a VM or UAC.
+
+### Interrupted unstarted session refusal
+
+Resume also accepts independently approved `return_mode=Unstarted`, stage=BeforeGuestRoot, under the existing interrupted-owner authority/custody/termination/current-state checks.
+It adds no unexpired Reserved exception. Require the actual unchanged Clean journal hash, no GuestRoot, and Boolean no_checkpoint/no_scenario/no_staging=true from observed lifecycle evidence.
+Pin session_terminal_path/hash, session_plan_path/hash, preflight_evidence_path/hash and the original executed preflight_script_hash in the protected reconciliation record.
+The original terminal must bind the same VM, generation, session/run and terminated PID with an Eligibility-phase original error and no successful return.
+The original plan must match owner/run/VM/baseline and executed preflight hash. Genuine preflight evidence must report Boolean Eligible=false, a stable ReasonCode, null FailureStage and no ErrorClass, with exact VM/baseline and valid observation time.
+Missing/ambiguous evidence or contradictory lifecycle state denies return. Never sweep arbitrary logs or manufacture a refusal from an exception.
+The adapter reuses protected host-evidence Export and checked Restore/Ready/Verify. It copies the real refusal and terminal evidence, records PolicyRefusal and MarkerState=NotCreatedByController, and makes no claim about arbitrary guest-file absence.
+
+OriginalError and ReturnError are separate terminal fields. ReturnError records only an allowlisted stage, exception class, stable ErrorId and time; it never serializes raw exception text or secrets.
+Host export diagnostics distinguish setup, directory protection, source read, copy, source readback, receipt write and receipt readback. New export directories have explicit custody readback.
+An empty export directory alone cannot identify a historical ACL cause. A successful disposable host-only replay does not establish why a different elevated execution failed.
+Preserve the actual policy refusal even when an outer callback failed after writing it; its exact artifact/custody/hash must be independently bound before interrupted recovery.

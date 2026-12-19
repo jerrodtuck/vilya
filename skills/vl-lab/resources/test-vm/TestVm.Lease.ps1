@@ -65,21 +65,25 @@ function Complete-TestVmReservation {
 function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null,$ValidatedExistingGuestReturn=$null) {
   $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
+  $returnStage='Return.Export'
   try {
    if($ValidatedExistingGuestReturn){
     $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
     Invoke-TestVmOperationLocked Ready $Context $TimeoutSeconds | Out-Null
    }
    foreach($action in @('Export','Restore','Ready')) {
+    $returnStage='Return.'+$action
     $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
     if($action -eq 'Export' -and $ValidatedPreStagingEvidence){Export-TestVmPreStagingEvidence $ValidatedPreStagingEvidence $Context}
     else{Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null}
    }
+   $returnStage='Return.Verify'
    Invoke-TestVmBaselineVerification $VerifyBaseline $Context $TimeoutSeconds
    $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
+   $returnStage='Return.Publish'
    Write-TestVmJournal (Join-Path (Get-TestVmStateRoot) "$VmId.json") @{State='Clean';CheckpointId=[string]$BaselineCheckpointId;Artifacts=$Context.ArtifactsPath}
    $v.state='Available';$v.token='';$v.evidence_paths=@($Context.ArtifactsPath);Write-TestVmLease $ReservationPath $v
-  } catch {$v.state='Blocked';Write-TestVmLease $ReservationPath $v;throw 'Return failed; ownership remains blocked.'}
+  } catch {$diagnostic=Get-TestVmReturnError $_.Exception $returnStage;$v.state='Blocked';$v|Add-Member -NotePropertyName last_return_failure -NotePropertyValue $diagnostic -Force;Write-TestVmLease $ReservationPath $v;$failure=[InvalidOperationException]::new('Return failed; ownership remains blocked.');$failure.Data['TestVmReturnError']=$diagnostic;throw $failure}
 }
 
 function Invoke-TestVmBaselineVerification([scriptblock]$Verifier,[hashtable]$Context,[int]$TimeoutSeconds) {
@@ -91,4 +95,17 @@ function Invoke-TestVmBaselineVerification([scriptblock]$Verifier,[hashtable]$Co
   $checked=@(Receive-Job $job -ErrorAction Stop)
   if($checked.Count -ne 1 -or $checked[0] -isnot [bool] -or -not $checked[0]){throw 'Baseline verification not accepted.'}
  } finally {Remove-Job $job -Force -ErrorAction Stop}
+}
+
+function Get-TestVmReturnError($Exception,[string]$DefaultStage='Return.Boundary') {
+ $current=$Exception;$stage=$DefaultStage
+ while($current){
+  if($current.Data.Contains('TestVmReturnError')){return $current.Data['TestVmReturnError']}
+  if($current.Data.Contains('TestVmReturnStage')){$stage=[string]$current.Data['TestVmReturnStage'];break}
+  $current=$current.InnerException
+ }
+ $class=$Exception.GetType().Name
+ if($class -notin @('RuntimeException','MethodInvocationException','ParameterBindingException','InvalidOperationException','IOException','UnauthorizedAccessException')){$class='Other'}
+ if($stage -notmatch '^(Export|Return)\.[A-Za-z]+$'){$stage='Return.Boundary'}
+ @{Stage=$stage;ExceptionClass=$class;ErrorId=($stage+'.Failed');ObservedUtc=[datetime]::UtcNow.ToString('o')}
 }

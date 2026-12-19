@@ -55,7 +55,7 @@ function Get-TestVmSessionPredicates($Plan,$Grant) {
 }
 function Invoke-TestVmSessionLifecycle($State) {
  $plan=$State.Plan;$grant=$null;$context=$null;$run=$null;$returnAttempted=$false;$returned=$false;$scenarioStarted=$false;$eligibility=$null
- $terminal=[ordered]@{ControllerId=$State.ControllerId;VmId=$plan.VmId;SessionId=$plan.SessionId;RunId=$plan.RunId;Pid=$PID;CanonicalOutcome='NotStarted';CanonicalReturnSucceeded=$false;GrantGeneration=$null;OriginalError=$null;VerificationDisposition='NotObserved';Predicates=@();FirstFailures=@();ContinuationCount=0;GuestPromptCount='ProductOwned';HostPromptCount=$State.HostPromptCount}
+ $terminal=[ordered]@{ControllerId=$State.ControllerId;VmId=$plan.VmId;SessionId=$plan.SessionId;RunId=$plan.RunId;Pid=$PID;CanonicalOutcome='NotStarted';CanonicalReturnSucceeded=$false;ReturnError=$null;GrantGeneration=$null;OriginalError=$null;VerificationDisposition='NotObserved';Predicates=@();FirstFailures=@();ContinuationCount=0;GuestPromptCount='ProductOwned';HostPromptCount=$State.HostPromptCount}
  try{
   Assert-TestVmSessionSupervision $State
   Set-TestVmSessionPhase $State Entry $plan.BootTimeoutSeconds
@@ -96,6 +96,7 @@ function Invoke-TestVmSessionLifecycle($State) {
  }catch{
   $terminal.OriginalError=@{Phase=$State.Phase;ExceptionClass=$_.Exception.GetType().Name;Code=($State.Phase+'BoundaryFailure')}
   if(-not $grant){$terminal.CanonicalOutcome='AdmissionFailed'}
+  if($State.Phase -eq 'Return'){$terminal.ReturnError=Get-TestVmReturnError $_.Exception}
   $terminal.CanonicalOutcome=if($grant){'UncertainOwnership'}else{'AdmissionFailed'}
   if($grant -and -not $scenarioStarted -and -not $returnAttempted -and (Test-TestVmSessionSupervision $State)){
    try{
@@ -104,10 +105,10 @@ function Invoke-TestVmSessionLifecycle($State) {
     $failure=[pscustomobject]@{Disposition='PreflightError';ReasonCode='PreflightRoleError';EvidencePath=$errorPath;EvidenceHash=(Get-FileHash -LiteralPath $errorPath).Hash}
     Set-TestVmSessionPhase $State Return $plan.ReturnTimeoutSeconds;$returnAttempted=$true
     Invoke-TestVmSessionUnstartedReturn $State $grant $context $failure;$returned=$true;$terminal.CanonicalOutcome='PreflightErrorReturned'
-   }catch{$terminal.CanonicalOutcome='ReturnFailed'}
+   }catch{$terminal.ReturnError=Get-TestVmReturnError $_.Exception;$terminal.CanonicalOutcome='ReturnFailed'}
   }
   if($grant -and $scenarioStarted -and -not $returnAttempted -and (Test-TestVmSessionSupervision $State)){
-   try{Set-TestVmSessionPhase $State Return $plan.ReturnTimeoutSeconds;$returnAttempted=$true;Invoke-TestVmSessionOwnedReturn $State $grant $context;$returned=$true;$terminal.CanonicalOutcome='FailureReturned'}catch{$terminal.CanonicalOutcome='ReturnFailed'}
+   try{Set-TestVmSessionPhase $State Return $plan.ReturnTimeoutSeconds;$returnAttempted=$true;Invoke-TestVmSessionOwnedReturn $State $grant $context;$returned=$true;$terminal.CanonicalOutcome='FailureReturned'}catch{$terminal.ReturnError=Get-TestVmReturnError $_.Exception;$terminal.CanonicalOutcome='ReturnFailed'}
   }
  }finally{
   $terminal.CanonicalReturnSucceeded=$returned
