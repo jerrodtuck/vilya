@@ -11,4 +11,6 @@ public static class VilyaTestVmSessionJob {
  [DllImport("kernel32.dll", SetLastError=true)] public static extern bool QueryInformationJobObject(IntPtr job,int kind,out ACCOUNT info,uint length,IntPtr retLength);
  [DllImport("kernel32.dll", SetLastError=true)] public static extern bool TerminateJobObject(IntPtr job,uint exitCode);
  [DllImport("kernel32.dll", SetLastError=true)] public static extern bool CloseHandle(IntPtr handle);
+ [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)]
+ [return: MarshalAs(UnmanagedType.Bool)] public static extern bool MoveFileEx(string existingName,string newName,uint flags);
 }

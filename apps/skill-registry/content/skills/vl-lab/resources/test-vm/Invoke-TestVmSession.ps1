@@ -16,7 +16,7 @@ if($SessionWorker){
  while(-not(Test-Path -LiteralPath $ControlPath)){if($clock.Elapsed.TotalSeconds -ge 30){throw 'Private assignment gate absent; no reservation attempted.'};Start-Sleep -Milliseconds 50}
  $null=Assert-TestVmSessionPrivatePath $ControlPath
  $plan=Read-TestVmSessionPlan $PlanPath $ApprovedPlanHash -ActiveSession
- $control=Get-Content -LiteralPath $ControlPath -Raw|ConvertFrom-Json
+ $control=Read-TestVmSessionJson $ControlPath
  $state=[pscustomobject]@{Plan=$plan;PlanHash=$ApprovedPlanHash;ControllerId=$ControllerId;ControlPath=$ControlPath;Sequence=0;Phase='Entry';HostPromptCount=$control.HostElevationRequests}
  Assert-TestVmSessionSupervision $state
  $null=Invoke-TestVmSessionLifecycle $state
@@ -30,7 +30,7 @@ if($admission.RequiresElevation){
  $command='& ''{0}'' -PlanPath ''{1}'' -ApprovedPlanHash ''{2}'' -ElevatedSupervisor' -f $PSCommandPath.Replace("'","''"),$PlanPath.Replace("'","''"),$ApprovedPlanHash
  $child=Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -Verb RunAs -WindowStyle Hidden -ArgumentList ('-NoProfile -NonInteractive -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))) -PassThru
  try{if(-not $child.WaitForExit([int][math]::Max(1,([datetime]::Parse($plan.DeadlineUtc).ToUniversalTime()-[datetime]::UtcNow).TotalMilliseconds+5000))){throw 'Elevated session wait expired; preserve uncertain ownership.'}}finally{$child.Dispose()}
- Get-Content -LiteralPath (Join-Path $plan.ArtifactsPath 'session-terminal.json') -Raw|ConvertFrom-Json
+ Read-TestVmSessionJson (Join-Path $plan.ArtifactsPath 'session-terminal.json')
  return
 }
 Invoke-TestVmSessionSupervisor $plan ([IO.Path]::GetFullPath($PlanPath)) $ApprovedPlanHash $(if($ElevatedSupervisor){1}else{0})

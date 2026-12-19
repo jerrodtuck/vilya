@@ -22,7 +22,8 @@ function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){
 }
 function Invoke-TestVmOperation($Action,$Context,$TimeoutSeconds){Invoke-TestVmOperationLocked $Action $Context $TimeoutSeconds}
 function Invoke-TestVmRun {
- param($ContinuationScenarioPath,$ScenarioPath,$PayloadPath,$CheckpointName,$VmName,$VmId,$ResetPolicy,$KeepOnFailure,$Credential,$ArtifactsPath,$BuildId,$BootTimeoutSeconds,$ScenarioTimeoutSeconds,$OperationTimeoutSeconds,$GuestOnly,$ReservationPath,$Token,$Generation,$VerifyBaseline)
+ param($NamePrefix,$ContinuationScenarioPath,$ScenarioPath,$PayloadPath,$CheckpointName,$VmName,$VmId,$ResetPolicy,$KeepOnFailure,$Credential,$ArtifactsPath,$BuildId,$BootTimeoutSeconds,$ScenarioTimeoutSeconds,$OperationTimeoutSeconds,$GuestOnly,$ReservationPath,$Token,$Generation,$VerifyBaseline)
+ Assert ($NamePrefix -ceq $script:plan.NamePrefix) 'Frozen prefix reaches native runner unchanged'
  $script:runs++;Assert ($ResetPolicy -eq 'Never') 'Scenario must not invalidate product preflight with reset'
  New-TestVmSessionDirectory $ArtifactsPath
  Write-TestVmSessionJson (Join-Path $ArtifactsPath 'public-result.json') @{Fixture=$true}
@@ -44,7 +45,7 @@ try{
   [IO.File]::WriteAllText($probe,$probeText);Protect-TestVmSessionFile $probe
   'param($Context); $true'|Set-Content $verifier;Protect-TestVmSessionFile $verifier
   'param($PayloadPath,$ResultsPath,$SecretsPath); exit 0'|Set-Content $scenario;Protect-TestVmSessionFile $scenario
-  $script:plan=[pscustomobject]@{HostId=$env:COMPUTERNAME;VmId=[string]$vm;VmName='narya-test-fixture';BaselineCheckpointId=[string]$baseline;BaselineCheckpointName='fixture';OwnerRepo='fixture/repo';Issue='402';SessionId=$case;RunId=$case;ArtifactsPath=(Join-Path $caseRoot 'artifacts');DeadlineUtc=[datetime]::UtcNow.AddMinutes(10).ToString('o');ExpiresUtc=[datetime]::UtcNow.AddMinutes(15).ToString('o');PreflightTimeoutSeconds=10;ScenarioTimeoutSeconds=10;OperationTimeoutSeconds=5;BootTimeoutSeconds=10;ReturnTimeoutSeconds=30;ScenarioPhaseTimeoutSeconds=30;AuthorityRef='fixture-only';ReturnAuthorityRef='fixture-only';GuestConsentAuthorityRef='fixture-only';CredentialPath=$credentialPath;PreflightPath=$probe;PreflightHash=(Get-FileHash $probe).Hash;VerifierPath=$verifier;VerifierHash=(Get-FileHash $verifier).Hash;ScenarioPath=$scenario;ScenarioHash=(Get-FileHash $scenario).Hash;PayloadPath=$caseRoot;CheckpointName='fixture-run';BuildId='fixture'}
+  $script:plan=[pscustomobject]@{HostId=$env:COMPUTERNAME;VmId=[string]$vm;VmName='narya-test-fixture';NamePrefix='narya-test-';BaselineCheckpointId=[string]$baseline;BaselineCheckpointName='fixture';OwnerRepo='fixture/repo';Issue='402';SessionId=$case;RunId=$case;ArtifactsPath=(Join-Path $caseRoot 'artifacts');DeadlineUtc=[datetime]::UtcNow.AddMinutes(10).ToString('o');ExpiresUtc=[datetime]::UtcNow.AddMinutes(15).ToString('o');PreflightTimeoutSeconds=10;ScenarioTimeoutSeconds=10;OperationTimeoutSeconds=5;BootTimeoutSeconds=10;ReturnTimeoutSeconds=30;ScenarioPhaseTimeoutSeconds=30;AuthorityRef='fixture-only';ReturnAuthorityRef='fixture-only';GuestConsentAuthorityRef='fixture-only';CredentialPath=$credentialPath;PreflightPath=$probe;PreflightHash=(Get-FileHash $probe).Hash;VerifierPath=$verifier;VerifierHash=(Get-FileHash $verifier).Hash;ScenarioPath=$scenario;ScenarioHash=(Get-FileHash $scenario).Hash;PayloadPath=$caseRoot;CheckpointName='fixture-run';BuildId='fixture'}
   if($case -like 'Continuation*'){
    $continuation=Join-Path $caseRoot 'continuation-probe.ps1'
    $after=if($case -eq 'ContinuationDeadline'){'RestartRequired'}else{'Continue'}

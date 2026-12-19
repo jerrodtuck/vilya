@@ -260,3 +260,21 @@ Do not use long GUID-based filenames inside an already deep directory. Native Wi
 The same actual-depth export with short filenames, atomic move and hash readback passes. This is a path-length defect, not an ACL conclusion.
 A pure directory/temp/final/receipt path-budget check runs before any return-grant mutation and during native session prevalidation. Deeper layouts fail explicitly; no alternate root, LongPaths policy change or elevated retry is created.
 A new independently approved recovery record and serial source-pin adoption are still required after a failed attempt; source repair does not authorize replay of a consumed record.
+
+### Frozen target prefix and concurrent receipt protocol
+
+Version1 session plans now require explicit literal NamePrefix. Native admission applies the runner's literal-name/prefix guard before any elevation request.
+The controller propagates that exact approved prefix into Invoke-TestVmRun; it never derives a wider prefix or relaxes wildcard checks.
+This prevents a narya-lab target from reaching a runner's unrelated legacy narya-test default after reservation/checkpoint.
+
+Every participating concurrent session receipt reader/writer uses a stable private sidecar `<normalized-receipt-path>.lck`.
+The exclusive file handle is bounded to at most one second and the supplied phase/whole deadline. It is held through reader stream disposal, or unique temporary creation/protection, same-directory atomic publication and hash readback.
+Sidecars persist until the owning artifact lifecycle ends; IO never deletes one while holders/waiters may exist. Their ACL/owner must stay within runner, Administrators and SYSTEM.
+Expected lock contention is bounded; true access denial fails immediately. All concurrent observers must use Read-TestVmSessionJson, not an uncoordinated Get-Content handle.
+Publication uses same-directory MoveFileEx replace-existing/write-through. Only definite native sharing/lock errors32/33 permit one short publication retry while the original unique temp still exists; code5 and missing/malformed data never broaden retry or become success.
+The immutable first-export manifest has one publisher before readers and remains outside the mutable receipt-lock inventory.
+Supervisor evidence now records its stage, base exception class, HResult and native error without raw exception text.
+
+Repair provenance: the initial delete-sharing/File.Replace correction still failed native concurrency with a missing-path observation; the subsequent MoveFileEx-only correction failed with native access code5 during overlap. Those two failures are retained, not reset.
+The Planner then authorized the bounded coordinating sidecar correction. Native full-JSON concurrent reads/publications, bounded contention and actual access-denial checks pass under that revised protocol.
+This fixes a reproduced IO protocol defect. The old live supervisor stored only IOException, so its exact historical native error remains unproven.
