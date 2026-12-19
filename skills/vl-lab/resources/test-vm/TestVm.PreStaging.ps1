@@ -11,7 +11,7 @@ function Read-TestVmProtectedEvidence([string]$Path,[string]$ExpectedHash) {
  if($ExpectedHash -notmatch '^[a-fA-F0-9]{64}$' -or $actual -ine $ExpectedHash){throw 'Observation changed.'}
  [pscustomobject]@{Path=$file.FullName;Hash=$actual;Bytes=$bytes}
 }
-function Get-TestVmPreStagingDescriptor($Record,$Lease,[hashtable]$Context,[string]$RecordHash) {
+function Get-TestVmPreStagingDescriptor($Record,$Lease,[hashtable]$Context,[string]$RecordHash,[datetime]$HolderBoundary) {
  if($Record.stage -cne 'BeforeStaging'){throw 'Conflicting pre-staging evidence.'}
  $preflight=Read-TestVmProtectedEvidence $Record.preflight_evidence_path $Record.preflight_evidence_hash
  $marker=Read-TestVmProtectedEvidence $Record.marker_observation_path $Record.marker_observation_hash
@@ -22,9 +22,9 @@ function Get-TestVmPreStagingDescriptor($Record,$Lease,[hashtable]$Context,[stri
  foreach($item in @($pre,$observation)){
   if($item.host_id -cne $Lease.host_id -or $item.vm_id -ne $Lease.vm_id -or $item.baseline_checkpoint_id -ne $Lease.baseline_checkpoint_id -or $item.generation -ne $Lease.generation -or $item.run -cne $Lease.run){throw 'Pre-staging observation identity mismatch.'}
  }
- if([datetime]::Parse($pre.observed_utc).ToUniversalTime() -lt [datetime]::Parse($Record.holder_started_utc).ToUniversalTime() -or [datetime]::Parse($pre.observed_utc).ToUniversalTime() -gt [datetime]::UtcNow){throw 'Preflight observation time invalid.'}
+ if([datetime]::Parse($pre.observed_utc).ToUniversalTime() -lt $HolderBoundary -or [datetime]::Parse($pre.observed_utc).ToUniversalTime() -gt [datetime]::UtcNow){throw 'Preflight observation time invalid.'}
  if($pre.stage -cne 'BeforeStaging' -or $pre.staging_started -isnot [bool] -or $pre.staging_started -ne $false -or $pre.exception_class -notin @('RuntimeException','MethodInvocationException','ParameterBindingException','CommandNotFoundException','InvalidOperationException','Other') -or $pre.error_id -notin @('HostPreflightFailure','ParameterBinding','CommandNotFound','MethodInvocation','Unknown')){throw 'Preflight observation missing or ambiguous.'}
- if($observation.marker_path -cne $Record.owned_marker_path -or $observation.source -cne 'OwnedGuestRead' -or $observation.marker_state -notin @('Present','Absent') -or -not $observation.marker_path -or [datetime]::Parse($observation.observed_utc).ToUniversalTime() -lt [datetime]::Parse($Record.holder_started_utc).ToUniversalTime() -or [datetime]::Parse($observation.observed_utc).ToUniversalTime() -gt [datetime]::UtcNow){throw 'Actual guest marker observation required.'}
+ if($observation.marker_path -cne $Record.owned_marker_path -or $observation.source -cne 'OwnedGuestRead' -or $observation.marker_state -notin @('Present','Absent') -or -not $observation.marker_path -or [datetime]::Parse($observation.observed_utc).ToUniversalTime() -lt $HolderBoundary -or [datetime]::Parse($observation.observed_utc).ToUniversalTime() -gt [datetime]::UtcNow){throw 'Actual guest marker observation required.'}
  if($observation.marker_state -eq 'Absent' -and $observation.PSObject.Properties['content_sha256'] -and $observation.content_sha256){throw 'Conflicting absent marker evidence.'}
  $markerEvidence=$null
  if($observation.marker_state -eq 'Present'){if($observation.content_sha256 -ine $Record.marker_evidence_hash){throw 'Existing marker evidence binding mismatch.'};$markerEvidence=Read-TestVmProtectedEvidence $Record.marker_evidence_path $Record.marker_evidence_hash}

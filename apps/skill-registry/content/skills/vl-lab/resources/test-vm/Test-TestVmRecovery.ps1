@@ -28,7 +28,7 @@ function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){
    Assert ($preserved.Count -eq 1 -and (Get-FileHash -LiteralPath $preserved[0].export_path).Hash -eq $record.marker_evidence_hash) 'Existing marker bytes preserved before Restore'
   }
  }
- if($Action -eq 'Inspect'){return @{Id=$Context.VmId;CheckpointId=$script:fakeBaseline;State='Running';Name='narya-test-fixture'}}
+ if($Action -eq 'Inspect'){return @{Id=$Context.VmId;CheckpointId=$script:fakeBaseline;State=$(if($case -like 'Off*'){'Off'}else{'Running'});Name='narya-test-fixture'}}
 }
 function Protect-Record($Path){
  $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User
@@ -44,7 +44,7 @@ try {
  $scenario=Join-Path $root 'scenario.ps1';'exit 0'|Set-Content $scenario
  $payload=Join-Path $root 'payload.bin';'fixture'|Set-Content $payload
  $credential=[pscredential]::new('fixture',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))
- foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail')){
+ foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval')){
   $script:calls=@();$script:fail=''
   $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:fakeBaseline=$baseline
   $g=New-TestVmReservation $id $baseline fixture/repo 402 fixture $case ([datetime]::UtcNow.AddHours(1))
@@ -58,6 +58,7 @@ try {
   $context=@{VmId=$id;CheckpointId=$baseline;ArtifactsPath=$root}
   $record=@{version=1;authority_ref='fixture-only-human-approved-return-reference';runner_sid=$sid;observer_sid=$sid;intent='CheckedReturn';host_id=$env:COMPUTERNAME;vm_id=[string]$id;baseline_checkpoint_id=[string]$baseline;generation=$g.Generation;owner_repo='fixture/repo';issue='402';session='fixture';run=$case;lease_state=$v.state;authority_expires_utc=[datetime]::UtcNow.AddMinutes(15).ToString('o');observed_utc=[datetime]::UtcNow.ToString('o');prior_operation='fixture interrupted operation';holder_pid=$holderPid;holder_started_utc=$holderStart;holder_state='Terminated';termination_evidence='fixture parent witnessed child exit';guest_state='Running';journal_hash=(Get-FileHash $journal).Hash;artifacts_path=$root;evidence_path=$evidence;evidence_hash=(Get-FileHash $evidence).Hash}
   $isPre=$case -like 'Pre*'
+  $context.RecoverExistingGuestFromOff=$true;$context.ValidatedExistingGuestReturn=@{Forged=$true}
   $context.ReturnEvidenceMode='PreStaging';$context.ValidatedPreStagingEvidence=@{Forged=$true}
   if($isPre){
    $record.return_mode='PreStaging';$record.stage='BeforeStaging';$record.owned_marker_path='C:\owned-marker-'+$case+'.json'
@@ -72,6 +73,25 @@ try {
    }
    $marker|ConvertTo-Json|Set-Content -LiteralPath $markerPath;Protect-Record $markerPath
    $record.preflight_evidence_path=$prePath;$record.preflight_evidence_hash=(Get-FileHash $prePath).Hash;$record.marker_observation_path=$markerPath;$record.marker_observation_hash=(Get-FileHash $markerPath).Hash
+  }
+  $isOff=$case -like 'Off*'
+  if($isOff){
+   $guestLeaf=[guid]::NewGuid().ToString('N');$context.GuestRoot='C:\ProgramData\NaryaTestRuns\'+$guestLeaf
+   Write-TestVmJournal $journal @{State='Dirty';CheckpointId=[string]$baseline;RunId=$guestLeaf;Artifacts=$root};$record.journal_hash=(Get-FileHash $journal).Hash
+   $record.return_mode='RecoverExistingGuestFromOff';$record.guest_state='Off';$record.guest_root=$context.GuestRoot;$record.boot_purpose='RetrieveExistingEvidenceOnly';$record.boot_authority_ref=$record.authority_ref;$record.outer_timeout_seconds=60
+   $startupPath=Join-Path $root "$id.startup-safety.json"
+   @{host_id=$env:COMPUTERNAME;vm_id=[string]$id;baseline_checkpoint_id=[string]$baseline;generation=$g.Generation;run=$case;guest_root=$context.GuestRoot;authority_ref=$record.authority_ref;disposition='ApprovedEvidenceRetrievalOnly';observations_ref='fixture independently reviewed startup observations';no_interactive_logon=$true;no_boot_triggered_task_replay=$true;no_scenario_execution=$true;observed_utc=[datetime]::UtcNow.ToString('o')}|ConvertTo-Json|Set-Content $startupPath
+   Protect-Record $startupPath;$record.startup_safety_path=$startupPath;$record.startup_safety_hash=(Get-FileHash $startupPath).Hash
+  }
+  if($case -eq 'OffInterval'){
+   $early=[datetime]::Parse($holderStart).ToUniversalTime();$late=$early.AddMilliseconds(1);$assigned=$late.AddMilliseconds(1);$finished=$assigned.AddMilliseconds(100)
+   $auditPath=Join-Path $root "$id.creation-audit.json";$armedPath=Join-Path $root "$id.armed.json";$terminalPath=Join-Path $root "$id.terminal.json"
+   @{Pid=$holderPid;ExactProcessCreationUtc=$null;LowerBoundUtc=$early.ToString('o');LowerBoundEvidence='Supervisor recorded StartedUtc before child Start(); not process creation';UpperBoundUtc=$late.ToString('o');UpperBoundEvidence='Microsoft-Windows-PowerShell/Operational event 40961 record42 exact PID; startup not creation';BoundMilliseconds=1;ArmedReceiptCreationUtc=$assigned.ToString('o');NoAuditEnablementOrMutation=$true;NoRawCommandLineInspectedOrEmitted=$true}|ConvertTo-Json|Set-Content $auditPath
+   @{JobAssigned=$true;StartedUtc=$early.ToString('o');ChildPid=$holderPid;MonitorPid=$PID;ArmTicks=12345;QpcFrequency=10000000}|ConvertTo-Json|Set-Content $armedPath
+   @{JobAssigned=$true;ZeroDescendants=$true;JobClosed=$true;StartedUtc=$early.ToString('o');ChildPid=$holderPid;MonitorPid=$PID;ArmTicks=12345;QpcFrequency=10000000;FinishedUtc=$finished.ToString('o')}|ConvertTo-Json|Set-Content $terminalPath
+   foreach($path in @($auditPath,$armedPath,$terminalPath)){Protect-Record $path}
+   $record.Remove('holder_started_utc');$record.holder_creation_mode='BoundedInterval';$record.holder_creation_earliest_utc=$early.ToString('o');$record.holder_creation_latest_utc=$late.ToString('o');$record.holder_creation_audit_path=$auditPath;$record.holder_creation_audit_hash=(Get-FileHash $auditPath).Hash;$record.holder_assignment_receipt_path=$armedPath;$record.holder_assignment_receipt_hash=(Get-FileHash $armedPath).Hash;$record.holder_termination_receipt_path=$terminalPath;$record.holder_termination_receipt_hash=(Get-FileHash $terminalPath).Hash;$record.holder_powershell_event_record_id=42
+   $record.holder_launch_binding=@{prior_operation=$record.prior_operation;run=$case;vm_id=[string]$id;generation=$g.Generation;assignment_receipt_hash=$record.holder_assignment_receipt_hash;termination_receipt_hash=$record.holder_termination_receipt_hash}
   }
   $record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
   $parameters=@{VmId=$id;BaselineCheckpointId=$baseline;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run=$case;ReconciliationPath=$recordPath;ApprovedRecordHash=(Get-FileHash $recordPath).Hash;ApprovedAuthorityRef=$record.authority_ref;ExpiresUtc=[datetime]::UtcNow.AddMinutes(10);Context=$context;VerifyBaseline={param($c)$true};TimeoutSeconds=5}
@@ -118,21 +138,49 @@ try {
     if((Split-Path $target -Leaf) -like 'prestage-return-*.json'){$actualHash.Hash='0'*64};$actualHash
    }
   }
+  if($case -eq 'OffInterval'){
+   foreach($field in @('holder_creation_latest_utc','holder_creation_audit_path')){
+    $badRecord=$record.Clone();$badRecord[$field]=if($field -eq 'holder_creation_latest_utc'){$early.AddSeconds(-1).ToString('o')}else{'missing'}
+    $badRecord|ConvertTo-Json|Set-Content $recordPath;$bad=$parameters.Clone();$bad.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+    Denied {Resume-TestVmReturn @bad};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Conflicting or absent interval provenance cannot boot'
+   }
+   $record|ConvertTo-Json|Set-Content $recordPath;$parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+  }
+  if($isOff){
+   foreach($field in @('boot_authority_ref','startup_safety_path')){
+    $badRecord=$record.Clone();$badRecord[$field]='missing';$badRecord|ConvertTo-Json|Set-Content $recordPath
+    $bad=$parameters.Clone();$bad.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+    Denied {Resume-TestVmReturn @bad};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Missing approved startup authority cannot boot'
+   }
+   $record|ConvertTo-Json|Set-Content $recordPath;$parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+   $startupBytes=[IO.File]::ReadAllBytes($startupPath)
+   $unsafe=Get-Content -LiteralPath $startupPath -Raw|ConvertFrom-Json;$unsafe.no_interactive_logon=$false;$unsafe|ConvertTo-Json|Set-Content $startupPath
+   $badRecord=$record.Clone();$badRecord.startup_safety_hash=(Get-FileHash $startupPath).Hash;$badRecord|ConvertTo-Json|Set-Content $recordPath
+   $bad=$parameters.Clone();$bad.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+   Denied {Resume-TestVmReturn @bad};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Unsafe or ambiguous startup proof cannot boot'
+   [IO.File]::WriteAllBytes($startupPath,$startupBytes);$record|ConvertTo-Json|Set-Content $recordPath;$parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+   $bad=$parameters.Clone();$bad.Context=$context.Clone();$bad.Context.GuestRoot='C:\ProgramData\NaryaTestRuns\'+[guid]::NewGuid().ToString('N')
+   Denied {Resume-TestVmReturn @bad};Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Fabricated GuestRoot cannot boot'
+  }
+  if($case -eq 'OffReadyFail'){$script:fail='Ready'}
+  if($case -eq 'OffExportFail'){$script:fail='Export'}
   if($case -eq 'FailedExport'){$script:fail='Export'}
   if($case -eq 'FalseVerifier'){$parameters.VerifyBaseline={param($c)$false}}
-  if($case -in @('FailedExport','FalseVerifier','PreExportFail','PreReadbackFail')){
+  if($case -in @('FailedExport','FalseVerifier','PreExportFail','PreReadbackFail','OffReadyFail','OffExportFail')){
    Denied {Resume-TestVmReturn @parameters}
    $held=Read-TestVmLease $g.ReservationPath
    Assert ($held.state -eq 'Blocked' -and $held.token -ceq $g.Token -and $held.generation -eq $g.Generation -and $held.grant_scope -eq 'ReturnOnly') 'Failure retains original return-only holder'
    Denied {New-TestVmReservation $id $baseline other/repo 402 other next ([datetime]::UtcNow.AddHours(1))}
    Denied {Assert-TestVmGrant $id $g.ReservationPath $g.Token $g.Generation $baseline}
    Denied {& "$PSScriptRoot\Checkpoint-TestVm.ps1" -VmId $id -BaselineCheckpointId $baseline -ReservationPath $g.ReservationPath -Token $g.Token -Generation $g.Generation -RunCheckpointName fixture}
+   if($isOff){Assert (@($script:calls|Where-Object {$_ -eq 'Restore'}).Count -eq 0) 'Off boot/export failure cannot restore before genuine export'}
    if($case -in @('PreExportFail','PreReadbackFail')){Assert (@($script:calls|Where-Object {$_ -in @('Restore','Ready')}).Count -eq 0) 'Failed host export prevents guest return mutations'}
    if($case -eq 'FailedExport'){Assert (($script:calls -join ',') -eq 'Inspect,Export') 'Failed export prevents restore'}
   }else{
    Resume-TestVmReturn @parameters
    Assert ((Get-TestVmReservation $id).state -eq 'Available') 'Checked recovery releases only after verifier'
-   if($isPre){
+   if($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
+   elseif($isPre){
     Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
     $receipts=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File)
     Assert ($receipts.Count -gt 0) 'Genuine pre-staging export receipt exists'

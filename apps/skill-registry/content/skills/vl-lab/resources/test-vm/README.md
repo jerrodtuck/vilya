@@ -131,3 +131,64 @@ It preserves protected source copies and an atomic sanitized receipt with stage,
 The receipt explicitly says scenario_ran=false. No GuestRoot is fabricated and no guest Export is skipped on an ordinary run.
 Each copy and the final receipt are read back and hash-verified before Restore, Ready and independent verification.
 Export/readback failure retains Blocked ownership and preserved partial evidence; it cannot publish Available.
+
+### Existing staged guest evidence while the VM is Off
+
+The explicit Resume mode `RecoverExistingGuestFromOff` permits one bounded boot solely to retrieve genuine existing evidence.
+It is not PreStaging and cannot fabricate a GuestRoot, replay a scenario, log in interactively, start a task, stage again or delete task/helper/ledger artifacts.
+Ordinary Complete remains Export, Restore, Ready, Verify. Public Context flags cannot select this recovery mode.
+
+Keep every ordinary protected-record, exact owner/grant/VM/baseline, terminated-holder and current Inspect check.
+This mode uses the existing Blocked, expired Reserved or interrupted Returning eligibility. It adds no unexpired Reserved exception.
+The approved record additionally binds:
+
+| Field | Required value |
+| --- | --- |
+| return_mode | RecoverExistingGuestFromOff |
+| guest_state | Off, matched by the actual current Inspect |
+| guest_root | Original C:/ProgramData/NaryaTestRuns/<32-lowercase-hex-run-id> path, identical to Context.GuestRoot |
+| boot_purpose | RetrieveExistingEvidenceOnly |
+| boot_authority_ref | Same independently trusted, explicitly boot-scoped human authority as authority_ref |
+| startup_safety_path/hash | Protected, independently reviewed startup-safety observation |
+| outer_timeout_seconds | Explicit enclosing budget exceeding all five per-stage ceilings plus actual overhead |
+
+The original Dirty journal must match the GuestRoot leaf as RunId, baseline checkpoint and artifacts path.
+No caller may replace or manufacture the journal to satisfy this binding.
+Startup-safety JSON binds host_id, vm_id, baseline_checkpoint_id, generation, run, guest_root and authority_ref to the exact current record.
+It includes disposition=ApprovedEvidenceRetrievalOnly, observations_ref, observed_utc and Boolean true values for no_interactive_logon, no_boot_triggered_task_replay and no_scenario_execution.
+The actual caller/Architect must review startup observations and operator state. Off alone, file self-assertions or task-trigger absence alone do not grant boot authority.
+PowerShell Direct evidence access is noninteractive; this mode does not permit an operator desktop login or product re-entry.
+Missing/unknown startup evidence or unresolved operator authority stops before boot. Preserve unknown prior product effects rather than re-running them.
+
+Only after validation, the same grant/token/generation becomes ReturnOnly. Under the existing single mutex the internal sequence is:
+Ready solely for existing evidence, genuine guest Export, Restore, baseline Ready, independent Verify.
+A failed boot or Export retains Blocked ownership and performs no Restore. There is no fallback to fabricated host evidence.
+A failed later return also retains Blocked. Only successful genuine export and checked baseline acceptance can publish Available.
+
+Budget all five waits, identity Inspect, custody checks and real supervisor overhead inside the explicit outer bound and renewed lease/authority.
+Five 480-second ceilings already total 2,400 seconds; the earlier 2,100-second bound cannot cover this path.
+Five 600-second ceilings plus 300 seconds of overhead need 3,300 seconds, with separate authority/lease headroom under the one-hour maximum.
+The source rejects an outer bound no greater than five stage ceilings or a renewed expiry that cannot enclose the declared bound.
+An independently reviewed caller must actually enforce its complete supervisor deadline; this declaration is not a watchdog implementation.
+Adopt a new executing source pin serially. Never modify a live owner's pinned copy or issue a replacement reservation to evade recovery.
+
+### Narrow bounded-creation provenance alternative
+
+The ordinary exact `holder_started_utc` path remains unchanged.
+When an independently reviewed operation lacks an exact process creation timestamp, the approved record may use holder_creation_mode=BoundedInterval.
+Do not fill holder_started_utc with an estimate or either interval endpoint. A nonempty exact timestamp alongside this mode is rejected.
+
+Bind holder_creation_earliest_utc and holder_creation_latest_utc to holder_creation_audit_path/hash.
+The protected audit uses the observed JSON fields Pid, ExactProcessCreationUtc=null, LowerBoundUtc/LowerBoundEvidence, UpperBoundUtc/UpperBoundEvidence, BoundMilliseconds and ArmedReceiptCreationUtc.
+The lower observation is the supervisor's pre-child StartedUtc. The upper observation is the exact-PID PowerShell Operational event40961 with the independently recorded event record ID.
+The record supplies holder_powershell_event_record_id. Require the audit's read-only/no-raw-command-line observation flags.
+Neither observation claims to be process creation itself.
+
+Bind holder_assignment_receipt_path/hash and holder_termination_receipt_path/hash to the original protected Job receipts.
+Their ChildPid, MonitorPid, ArmTicks, QpcFrequency and StartedUtc must agree; assignment must be true and terminal ZeroDescendants/JobClosed true.
+The creation interval must be ordered before the independently observed assignment receipt time, then termination, then reconciliation observation.
+A holder_launch_binding object binds prior_operation, run, vm_id, generation and both assignment_receipt_hash and termination_receipt_hash to this exact approved owner/run record.
+The trusted caller must independently review that unique launch mapping and all three protected input hashes. File self-assertions cannot authorize it.
+Missing/conflicting provenance or any currently live/reused holder PID stops without boot or ownership change.
+The latest creation bound is used only for chronology checks; the engine never emits or stores it as holder_started_utc.
+Original Job receipts describe the stopped prior operation, not the new enclosing recovery supervisor. Bind and enforce the new recovery budget separately.
