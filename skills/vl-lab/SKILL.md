@@ -27,7 +27,7 @@ Explicit formats and fixed output contracts win; presentation grants no new auth
 ## Canonical implementation and host gate
 
 Resolve the complete installed skill folder. All hosts use its `resources/test-vm` directory as the single executable implementation.
-The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Checkpoint-TestVm.ps1`, `Invoke-TestVm.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1`.
+The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Checkpoint-TestVm.ps1`, `Invoke-TestVm.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1` and exceptional `Resume-TestVmReturn.ps1`.
 Read the [execution contract](resources/test-vm/README.md) before invocation. Product configuration supplies exact host, VM, baseline, approved scenario, verifier and artifact paths.
 Use elevated Windows PowerShell 5.1 with Hyper-V and PowerShell Direct. Without the authorized host route, STOP before reservation or mutation.
 Vilya owns this engine. Anor product scenarios remain product-owned. Legacy Anor copies are not forwarding yet; external adoption remains unverified.
@@ -61,6 +61,12 @@ No VM creation/deletion, baseline replacement, force recovery or provisioning fo
 Export required evidence before reset. Under the same reservation restore the selected approved baseline, then verify actual guest readiness, baseline-specific inventory and disk-chain integrity. A successful command exit alone proves neither restore nor readiness.
 Only after all checks pass mark Available and relinquish the grant. Failed export, failed restore, interruption or uncertain verification retains Blocked/unavailable ownership; no automatic force or retry.
 Guest rollback does not undo external CygNet/database/service writes. Product owners retain their cleanup obligations. Preserve the protected source and other slot.
+
+## Recovery boundary
+
+Keep Reconcile read-only. For Blocked, expired or interrupted ownership, require independently trusted human recovery authority and protected observed reconciliation evidence.
+Use Resume-TestVmReturn only for checked return under the same token/generation. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
+Read the execution contract for exact record fields, custody and consumed-authority rules. Missing or ambiguous authority preserves unavailable ownership.
 
 ## Evidence and limits
 

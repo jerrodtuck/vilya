@@ -50,7 +50,7 @@ For approved initial pair setup, Register-TestVmPairCredential -VmIds <01GUID>,<
 All migrated files were inspected at local source 2ead4ef9691befac7d21f35d8348a44f197ff124 against remote ea2f59e8144611cc4cd75c66771f530d5e436e70.
 - Invoke-TestVm.ps1: preserve caller/scenario interface; add bound grant, unattended credential path and baseline verifier; attended default Before.
 - TestVm.Runner.ps1: preserve lifecycle evidence/progress; reject abandonment, check durable grant, require bounded independent post-restore verification.
-- TestVm.Transport.ps1: preserve bounded jobs/export-first recovery; validate grant under same-process reentrant mutex before mutating jobs; child never reacquires it.
+- TestVm.Transport.ps1: preserve bounded jobs/export-first recovery; validate grants under the caller-owned mutex before mutating jobs; child never reacquires it.
 - TestVm.Progress.ps1: preserve sanitized error codes and phase/deadline evidence.
 - TestVm.Guest.ps1: preserve isolated scenario child and process observation; remove product markers, services and environment policy.
 - TestVm.Credential.ps1: preserve CurrentUser DPAPI/private ACLs; add exact per-VM binding and explicit pair setup; normal reads never enroll.
@@ -61,3 +61,38 @@ All migrated files were inspected at local source 2ead4ef9691befac7d21f35d8348a4
 - TestVm.Lease.ps1 and Reserve/Get/Complete/Reconcile entry scripts plus Test-TestVmLease.ps1: new Vilya-owned durable lease policy and focused fake-boundary checks.
 
 No Anor history was adopted or mutated; product scenarios remain outside this folder.
+
+## Explicit checked-return recovery
+
+`Reconcile-TestVmReservation` remains read-only. `Resume-TestVmReturn.ps1` is an exceptional checked-return entry, not a force unlock.
+Its trusted caller must possess actual human-approved recovery for the exact owner, reservation and return action.
+The caller independently pins the protected reconciliation path, SHA-256 and authority reference. A file claiming approval or a self-computed hash does not grant authority.
+Do not call Resume merely because a PID disappeared, expiry passed or the mutex became available.
+
+Resume requires VmId, BaselineCheckpointId, ReservationPath, Token, Generation, OwnerRepo, Issue, Session, Run, ReconciliationPath, ApprovedRecordHash, ApprovedAuthorityRef, ExpiresUtc, Context and VerifyBaseline. TimeoutSeconds bounds each stage.
+The finite renewed expiry cannot exceed the recorded authority expiry or one hour from invocation.
+The record must have a protected ACL owned by the actual runner SID, granting access only to that SID, Administrators and SYSTEM. Reparse paths are rejected.
+A trusted setup/caller prepares and independently approves the record; the engine does not create recovery authority.
+
+Record schema version 1:
+
+| Fields | Required binding |
+| --- | --- |
+| version, authority_ref, runner_sid, observer_sid, intent | Version1, independent human-authority reference, actual Windows SID, CheckedReturn |
+| host_id, vm_id, baseline_checkpoint_id, generation | Current host and exact lease identities |
+| owner_repo, issue, session, run, lease_state | Exact current owner and observed eligible state |
+| prior_operation, authority_expires_utc, observed_utc | Identified interrupted operation, finite approval and observation time |
+| holder_pid, holder_started_utc, holder_state, termination_evidence | Exact prior process identity and independently observed termination evidence; Terminated only |
+| guest_state, journal_hash | Current inspected guest state and exact dirty-journal SHA-256, or Absent if absent |
+| artifacts_path, evidence_path, evidence_hash | Exact return artifacts directory and preserved observed evidence file/hash |
+
+No lease token belongs in the record. The token is supplied privately and matched under the VM mutex.
+A live or reused holder PID, Unknown/ambiguous observations, changed journal/evidence/guest state or consumed record stops without renewing ownership.
+An absent process is accepted only alongside the trusted caller's explicit termination observation and authority; absence itself proves nothing.
+Blocked, expired Reserved and explicitly interrupted Returning are the only recovery candidates.
+The same token/generation becomes ReturnOnly. This scope denies scenarios and checkpoints while permitting the checked Export/Restore/Ready/Verify return.
+The helper runs under the existing single mutex; transport children never acquire it.
+Successful verified return publishes Available. Failed export, verifier or timeout retains Blocked ownership and consumes that record; fresh reconciliation and authority are required for another attempt.
+Normal healthy returns and independent runtime owners must keep their executing source pin. Adopt a new recovery pin serially, with no overlapping allocation or silent hot swap.
+
+Recovery source check: `powershell -NoProfile -File Test-TestVmRecovery.ps1`. Its authority references are disposable test fixtures, not real recovery approvals.

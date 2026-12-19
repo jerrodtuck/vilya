@@ -13,7 +13,7 @@ $script:failAction = ''
 $script:restoreCount = 0
 $script:exitCode = 0
 $script:passed = 0
-function Invoke-TestVmOperation($Action, $Context, $TimeoutSeconds) {
+function Invoke-TestVmOperationLocked($Action, $Context, $TimeoutSeconds) {
     $script:calls += $Action
     $manifest=Join-Path $Context.ArtifactsPath 'run.json'
     if (Test-Path -LiteralPath $manifest) { $script:phaseSnapshots += (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).Phase }

@@ -22,10 +22,11 @@ function Write-TestVmLease([string]$Path,$Value) {
     $back=Read-TestVmLease $Path
     if($back.generation -ne $Value.generation -or $back.state -ne $Value.state){throw 'Lease readback failed.'}
 }
-function Assert-TestVmGrant([guid]$VmId,[string]$ReservationPath,[string]$Token,[long]$Generation,[guid]$BaselineCheckpointId) {
+function Assert-TestVmGrant([guid]$VmId,[string]$ReservationPath,[string]$Token,[long]$Generation,[guid]$BaselineCheckpointId,[switch]$ReturnOperation) {
     if([IO.Path]::GetFullPath($ReservationPath) -ine [IO.Path]::GetFullPath((Get-TestVmLeasePath $VmId))){throw 'Reservation path mismatch.'}
     $v=Read-TestVmLease $ReservationPath
     if($v.vm_id -ne [string]$VmId -or -not $Token -or $v.token -cne $Token -or $v.generation -ne $Generation -or $v.baseline_checkpoint_id -ne [string]$BaselineCheckpointId -or $v.state -notin @('Reserved','Returning') -or [datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow){throw 'Grant invalid, expired or blocked.'}
+    if($v.PSObject.Properties['grant_scope'] -and $v.grant_scope -eq 'ReturnOnly' -and -not $ReturnOperation){throw 'Return-only grant cannot execute scenarios or checkpoints.'}
     $v
 }
 function New-TestVmReservation {
@@ -56,19 +57,24 @@ function Complete-TestVmReservation {
  $m=Enter-TestVmLock $VmId
  try {
   $v=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId
-  $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation
+  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds
+ } finally {$m.ReleaseMutex();$m.Dispose()}
+}
+
+# Internal: caller already owns the VM mutex and has validated the grant.
+function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds) {
+  $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
   try {
    foreach($action in @('Export','Restore','Ready')) {
-    $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId
-    Invoke-TestVmOperation $action $Context $TimeoutSeconds | Out-Null
+    $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
+    Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null
    }
    Invoke-TestVmBaselineVerification $VerifyBaseline $Context $TimeoutSeconds
-   $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId
+   $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
    Write-TestVmJournal (Join-Path (Get-TestVmStateRoot) "$VmId.json") @{State='Clean';CheckpointId=[string]$BaselineCheckpointId;Artifacts=$Context.ArtifactsPath}
    $v.state='Available';$v.token='';$v.evidence_paths=@($Context.ArtifactsPath);Write-TestVmLease $ReservationPath $v
   } catch {$v.state='Blocked';Write-TestVmLease $ReservationPath $v;throw 'Return failed; ownership remains blocked.'}
- } finally {$m.ReleaseMutex();$m.Dispose()}
 }
 
 function Invoke-TestVmBaselineVerification([scriptblock]$Verifier,[hashtable]$Context,[int]$TimeoutSeconds) {

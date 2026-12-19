@@ -6,7 +6,7 @@ function Get-TestVmStateRoot {$root}
 function Assert($condition,$message){if(-not $condition){throw $message}}
 function Denied([scriptblock]$action){$denied=$false;try{& $action|Out-Null}catch{$denied=$true};Assert $denied 'Expected denial'}
 $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:calls=@();$script:fail=''
-function Invoke-TestVmOperation($Action,$Context,$TimeoutSeconds){$script:calls+=$Action;if($Action -eq $script:fail){throw 'fixture failure'}}
+function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){$script:calls+=$Action;if($Action -eq $script:fail){throw 'fixture failure'}}
 try {
  $grant=New-TestVmReservation $id $baseline fixture/repo 402 fixture fixture ([datetime]::UtcNow.AddHours(1))
  $path=$grant.ReservationPath

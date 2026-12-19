@@ -1,14 +1,17 @@
+# Supported direct entry owns one transition lock. Runner/return use the internal already-locked seam.
+function Invoke-TestVmOperation {
+    param([string]$Action,[hashtable]$Context,[int]$TimeoutSeconds)
+    if($Action -eq 'Inspect'){return Invoke-TestVmOperationLocked $Action $Context $TimeoutSeconds}
+    $m=Enter-TestVmLock $Context.VmId
+    try {Invoke-TestVmOperationLocked $Action $Context $TimeoutSeconds} finally {$m.ReleaseMutex();$m.Dispose()}
+}
 . "$PSScriptRoot\TestVm.Progress.ps1"
 # Windows PowerShell 5.1 boundary: all Hyper-V/PS Direct calls run in bounded jobs.
-function Invoke-TestVmOperation {
+function Invoke-TestVmOperationLocked {
     param([string]$Action, [hashtable]$Context, [int]$TimeoutSeconds)
-    $operationLock=$null
     if ($Action -ne 'Inspect') {
-        $operationLock=Enter-TestVmLock $Context.VmId
-        try { $null=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId }
-        catch { $operationLock.ReleaseMutex();$operationLock.Dispose();throw }
+        $null=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId -ReturnOperation:($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly -and $Action -in @('Export','Restore','Ready'))
     }
-    try {
     $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds -ScriptBlock {
         param($action, $c, $timeoutSeconds)
         $ErrorActionPreference = 'Stop'
@@ -24,7 +27,7 @@ function Invoke-TestVmOperation {
                 if ($vm.Count -ne 1) { throw 'Exact VM not found.' }
                 $snap = @(Get-VMSnapshot -VM $vm[0] | Where-Object { $_.Name -ceq $c.CheckpointName })
                 if ($snap.Count -ne 1) { throw 'Expected one exact checkpoint.' }
-                return @{Name=$vm[0].Name; Id=$vm[0].Id; CheckpointId=$snap[0].Id}
+                return @{Name=$vm[0].Name; Id=$vm[0].Id; CheckpointId=$snap[0].Id;State=[string]$vm[0].State}
             }
             $vm = Get-VM -Id $c.VmId
             if ($vm.Name -cne $c.VmName) { throw 'VM renamed.' }
@@ -118,7 +121,6 @@ function Invoke-TestVmOperation {
         } finally { if ($session) { Remove-PSSession $session } }
     }
     Receive-TestVmBoundedJob $job $TimeoutSeconds $Action
-    } finally {if($operationLock){$operationLock.ReleaseMutex();$operationLock.Dispose()}}
 }
 
 function Receive-TestVmBoundedJob($Job, [int]$TimeoutSeconds, [string]$Action) {

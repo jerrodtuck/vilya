@@ -3,6 +3,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.Progress.ps1"
 . "$PSScriptRoot\TestVm.Lease.ps1"
+. "$PSScriptRoot\TestVm.Recovery.ps1"
 . "$PSScriptRoot\TestVm.Credential.ps1"
 
 function Get-TestVmStateRoot { Join-Path $env:ProgramData 'NaryaTestVm' }
@@ -76,7 +77,7 @@ function Invoke-TestVmRun {
         ReservationPath=$ReservationPath; Token=$Token; Generation=$Generation
         GuestRoot=('C:\ProgramData\NaryaTestRuns\' + [guid]::NewGuid().ToString('N')) }
     # Read-only identity/tooling/checkpoint inspection; duplicate checkpoint names fail closed.
-    $identity = Invoke-TestVmOperation 'Inspect' $context $OperationTimeoutSeconds
+    $identity = Invoke-TestVmOperationLocked 'Inspect' $context $OperationTimeoutSeconds
     if ($identity.Name -cne $VmName -or ($VmId -ne [guid]::Empty -and $identity.Id -ne $VmId)) { throw 'Exact VM identity mismatch.' }
     $context.VmId = [guid]$identity.Id
     $context.CheckpointId = [guid]$identity.CheckpointId
@@ -112,13 +113,13 @@ function Invoke-TestVmRun {
         # Reserve identity again under lock, before any reset/start.
         $phase = 'IdentityPreflight'
         Write-TestVmProgress $evidence $output $phase
-        $current = Invoke-TestVmOperation 'Inspect' $context $OperationTimeoutSeconds
+        $current = Invoke-TestVmOperationLocked 'Inspect' $context $OperationTimeoutSeconds
         if ($current.Id -ne $context.VmId -or $current.CheckpointId -ne $context.CheckpointId -or $current.Name -cne $VmName) { throw 'VM/checkpoint changed during preflight.' }
         # Authenticate against the currently running guest BEFORE restoring it. Off guests fail preflight.
         $phase = 'CredentialPreflight'
         Write-TestVmProgress $evidence $output $phase
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-        Invoke-TestVmOperation 'Preflight' $context $BootTimeoutSeconds | Out-Null
+        Invoke-TestVmOperationLocked 'Preflight' $context $BootTimeoutSeconds | Out-Null
         $evidence.Events += 'PreflightPassed'
         $evidence | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $output 'run.json') -Encoding UTF8
         Write-TestVmJournal $statePath @{State='Dirty'; RunId=$evidence.RunId; CheckpointId=[string]$context.CheckpointId; Artifacts=$output}
@@ -127,22 +128,22 @@ function Invoke-TestVmRun {
             $phase = 'ResetBefore'
             Write-TestVmProgress $evidence $output $phase
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-            Invoke-TestVmOperation 'Restore' $context $OperationTimeoutSeconds | Out-Null
+            Invoke-TestVmOperationLocked 'Restore' $context $OperationTimeoutSeconds | Out-Null
             $evidence.Events += 'ResetBefore'
         }
         $phase = 'Readiness'
         Write-TestVmProgress $evidence $output $phase
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-        Invoke-TestVmOperation 'Ready' $context $BootTimeoutSeconds | Out-Null
+        Invoke-TestVmOperationLocked 'Ready' $context $BootTimeoutSeconds | Out-Null
         $phase = 'Staging'
         Write-TestVmProgress $evidence $output $phase
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-        Invoke-TestVmOperation 'Stage' $context $OperationTimeoutSeconds | Out-Null
+        Invoke-TestVmOperationLocked 'Stage' $context $OperationTimeoutSeconds | Out-Null
         $evidence.Events += 'Staged'
         $phase = 'Scenario'
         Write-TestVmProgress $evidence $output $phase
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-        $result = @(Invoke-TestVmOperation 'Execute' $context $ScenarioTimeoutSeconds)
+        $result = @(Invoke-TestVmOperationLocked 'Execute' $context $ScenarioTimeoutSeconds)
         $code = 0
         if ($result.Count -ne 1 -or -not [int]::TryParse([string]$result[0], [ref]$code)) { throw (New-TestVmFailure 'MissingGuestExitCode') }
         $evidence.TestExitCode = $code
@@ -162,7 +163,7 @@ function Invoke-TestVmRun {
             try {
                 Write-TestVmProgress $evidence $output 'Export'
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-                $exportResult=Invoke-TestVmOperation 'Export' $context $OperationTimeoutSeconds
+                $exportResult=Invoke-TestVmOperationLocked 'Export' $context $OperationTimeoutSeconds
                 if ($exportResult -and $exportResult.Diagnostics -eq 'Failed') {
                     $evidence.Diagnostics='Failed'; $evidence.ExitCode=1
                     if ($exportResult.Detail) { $evidence.DiagnosticsDetail=ConvertTo-TestVmSafeDetail $exportResult.Detail }
@@ -175,12 +176,12 @@ function Invoke-TestVmRun {
                 try {
                     Write-TestVmProgress $evidence $output 'ResetAfter'
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-                    Invoke-TestVmOperation 'Restore' $context $OperationTimeoutSeconds | Out-Null
+                    Invoke-TestVmOperationLocked 'Restore' $context $OperationTimeoutSeconds | Out-Null
                     $evidence.Events += 'ResetAfter'
                     $evidence.Cleanup='Restored'
                     # A failed export remains dirty until an operator recovers/accepts the lost evidence.
                     if ($exported) {
-                        Invoke-TestVmOperation 'Ready' $context $BootTimeoutSeconds | Out-Null
+                        Invoke-TestVmOperationLocked 'Ready' $context $BootTimeoutSeconds | Out-Null
                         Invoke-TestVmBaselineVerification $VerifyBaseline $context $OperationTimeoutSeconds
                         $evidence.Clean=$true
                     }
