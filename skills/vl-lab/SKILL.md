@@ -45,6 +45,8 @@ Project safe owner/issue/window/run/state to the board. Failed publication retai
 
 ## Host session
 
+Use the canonical `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>` entry for one finite cycle. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
+
 Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
 Owned child operations run within that session; do not request elevation for each command.
 Opening a new elevated session can require UAC under the actual Windows configuration.

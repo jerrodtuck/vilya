@@ -37,6 +37,7 @@ function Invoke-TestVmRun {
         [string]$NamePrefix = 'narya-test-',
         [ValidateSet('BeforeAndAfter','Before','Never')][string]$ResetPolicy = 'Before',
         [switch]$KeepOnFailure,
+        [string]$ContinuationScenarioPath,
         [string]$CredentialPath,
     [pscredential]$Credential,
         [hashtable]$Secrets = @{},
@@ -111,6 +112,12 @@ function Invoke-TestVmRun {
                 else { 'payload\' + $_.Name }
             @{ Name=$_.FullName; GuestRelativePath=$relative; SHA256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
         })
+        if($ContinuationScenarioPath){
+            $continuation=Get-Item -LiteralPath $ContinuationScenarioPath -ErrorAction Stop
+            if($continuation.PSIsContainer -or $continuation.Extension -ine '.ps1' -or ($continuation.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid initially bound continuation scenario.'}
+            $evidence.Files+=@{Name=$continuation.FullName;GuestRelativePath='continuation.ps1';SHA256=(Get-FileHash -LiteralPath $continuation.FullName).Hash}
+            $context.ContinuationScenarioPath=$continuation.FullName
+        }
         $context.Files = $evidence.Files
         # Reserve identity again under lock, before any reset/start.
         $phase = 'IdentityPreflight'

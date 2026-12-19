@@ -192,3 +192,47 @@ The trusted caller must independently review that unique launch mapping and all 
 Missing/conflicting provenance or any currently live/reused holder PID stops without boot or ownership change.
 The latest creation bound is used only for chronology checks; the engine never emits or stores it as holder_started_utc.
 Original Job receipts describe the stopped prior operation, not the new enclosing recovery supervisor. Bind and enforce the new recovery budget separately.
+
+## One finite host session
+
+Use `Invoke-TestVmSession.ps1 -PlanPath <private-version1-plan> -ApprovedPlanHash <independently-approved-SHA256>` from Windows PowerShell 5.1.
+Use `-PreflightOnly` first. It parses native syntax/role ABI and validates frozen pins, payload membership, custody, identities and timing without loading credentials, reserving or elevating.
+If current host rights permit, it reads current VM/baseline and availability. Otherwise admission explicitly reports RequiresAuthorizedHostEntry; actual inventory must pass in the one authorized elevated entry before reservation.
+An approved hash is supplied through the independently trusted caller; hashing arbitrary input does not authorize it.
+The finite supervisor requests RunAs at most once if needed. It creates one private kill-on-close Job and assigns the fixed canonical worker before opening its grant/secret gate.
+Owned child operations inherit that session. No service, scheduled task, cached elevation, UAC policy change or unattended guest consent is created.
+The generic Native.cs Job mechanism derives from reviewed source SHA 2DFE0B33C5292E9E6155FCA10C5E59793E5D0EFFAD341A5BC8F1CE6356653DC6.
+That API has no suspended-create support. The fixed worker instead waits on exact private assignment/PID/controller evidence before any credential read or reserve.
+
+Version1 plan fields:
+- HostId, VmId, VmName, BaselineCheckpointId, BaselineCheckpointName, OwnerRepo, Issue, SessionId, RunId.
+- AuthorityRef, ReturnAuthorityRef and GuestConsentAuthorityRef identify separately approved finite actions; host elevation grants no guest approval.
+- ArtifactsPath is a new private per-run directory outside PayloadPath. DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
+- PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps.
+- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256.
+- PreflightPath/PreflightHash, ScenarioPath/ScenarioHash, VerifierPath/VerifierHash are exact protected role pins. Context-only roles accept solely Context; scenario accepts the existing PayloadPath/ResultsPath/SecretsPath ABI.
+- PayloadPath is a private directory. PayloadFiles is the complete array of {Path: relative member, Hash: SHA256}; duplicates, extras and reparse entries are rejected.
+- CheckpointName is the unique run checkpoint name; BuildId identifies the frozen build. Optional CredentialPath selects an existing per-VM DPAPI binding; normal reads never enroll or prompt.
+- Optional RecoveryAuthorityRef permits one same-controller checked recovery from its own failed Blocked run while Running. It grants no takeover, Off boot, silent expiry renewal or arbitrary action. Absent authority or uncertain state retains unavailable ownership.
+
+Preflight receives Context with VmId, VmName, CheckpointId, CheckpointName, Credential, ArtifactsPath, OwnerRepo, Issue, SessionId, RunId, DeadlineUtc and PhaseDeadlineUtc.
+It returns exactly Eligible(Boolean), ReasonCode(stable identifier), ObservedUtc, EvidencePath and EvidenceHash. Evidence is genuine protected sanitized output under its fresh private phase directory.
+Policy refusal before GuestRoot performs an already-owned checked Unstarted return: host observation and product evidence are exported before restore/verification. It records PolicyRefusal/reason without inventing RuntimeException, GuestRoot or terminated-holder evidence.
+The successful path is reserve, read-only eligibility, unique checkpoint, Invoke with ResetPolicy Never, genuine export and checked return. It does not reset away the eligibility observation before staging.
+
+Optional continuation requires every frozen field ContinuationProbePath/Hash, ContinuationScenarioPath/Hash, MaxContinuationCount=1, RestartDeadlineUtc and ContinuationAttendanceRef.
+The continuation file is initially copied and hash-bound as continuation.ps1. The product probe returns exactly Disposition(RestartRequired/Continue/Refuse), ReasonCode, ObservedUtc, EvidencePath and EvidenceHash.
+AfterFirstExport+Continue finishes without Execute. RestartRequired starts one finite wait for an actual authorized user restart; the controller never restarts, logs in or loops approval prompts.
+AwaitUserRestart+Continue permits one predeclared Execute then Export, with no Stage, checkpoint, second Invoke or placement replay. Product eligibility is advisory; the existing product observer still gates every protected/setup effect.
+Malformed/refused/deadline results cause checked return; unknown product effects are not replayed.
+Context supplies Stage, genuine GuestRoot/TestExitCode, FirstExportPath (immutable private directory), FirstExportManifestPath and FirstExportManifestHash.
+The UTF8 manifest has Version1, VmId, SessionId, RunId, GuestRoot, Generation, ObservedUtc and Members[{RelativePath,SHA256,Length}]. Paths stay contained; actual lengths/hashes and complete inventory are rechecked before probes. FirstExportMembers is only a convenience, never a substitute for readback.
+Each probe receives a fresh evidence directory and current phase deadline. Product code alone interprets installer/restart/desktop eligibility; the generic engine claims no PowerShell-Direct interactive-desktop consent.
+
+Canonical-terminal records preserve operation outcome, original sanitized error and exact per-field current-state predicates. One bounded read-only recheck may reconcile stale observation; canonical return is never repeated because a caller predicate failed.
+The supervisor rereads the final atomic Finished phase after child exit and validates controller/VM/session/run/PID/QPC bindings instead of cached LastPhase.
+Session-terminal separates Canonical from CallerEvidenceError, ZeroDescendants and JobClosed. Success means verified clean canonical terminal plus closed zero-descendant containment; inspect CanonicalOutcome for policy refusal/product failure rather than interpreting it as product-test success.
+HostElevationRequests is counted separately from HostPromptObserved=NotMeasured and guest/product decisions. Native tests do not establish actual UAC count or installed live session acceptance.
+No board availability projection is performed here; its owner consumes actual terminal evidence and fresh authoritative ownership before publishing.
+
+Focused local checks: Test-TestVmSession.ps1 exercises fake lease/lifecycle boundaries; Test-TestVmSessionAdmission.ps1 exercises actual native preflight rejection and a harmless owned Job child plus the final-phase race. Neither exercises a VM or UAC.

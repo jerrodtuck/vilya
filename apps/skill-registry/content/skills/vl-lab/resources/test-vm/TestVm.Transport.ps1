@@ -68,6 +68,7 @@ function Invoke-TestVmOperationLocked {
                     }
                     Copy-Item -LiteralPath $c.GuestToolsPath -Destination "$($c.GuestRoot)\guest-tools.ps1" -ToSession $session
                     Copy-Item -LiteralPath $c.ScenarioPath -Destination "$($c.GuestRoot)\scenario.ps1" -ToSession $session
+                    if($c.ContainsKey('ContinuationScenarioPath')){Copy-Item -LiteralPath $c.ContinuationScenarioPath -Destination "$($c.GuestRoot)\continuation.ps1" -ToSession $session}
                     $payload = Get-Item -LiteralPath $c.PayloadPath
                     if ($payload.PSIsContainer) {
                         foreach ($item in Get-ChildItem -LiteralPath $payload.FullName -Force) { Copy-Item -LiteralPath $item.FullName -Destination "$($c.GuestRoot)\payload" -Recurse -ToSession $session }
@@ -82,9 +83,16 @@ function Invoke-TestVmOperationLocked {
                 }
                 'Execute' {
                     $substage='Scenario'
+                    $entry='scenario.ps1'
+                    if($c.ContainsKey('ExecutionEntry')){
+                        if($c.ExecutionEntry -cne 'Continuation' -or -not $c.ContainsKey('ContinuationScenarioHash')){throw 'Unsupported fixed guest entry.'}
+                        $expected=$c.ContinuationScenarioHash
+                        Invoke-Command -Session $session -ArgumentList $c.GuestRoot,$expected -ScriptBlock {param($root,$hash) if((Get-FileHash -LiteralPath "$root\continuation.ps1").Hash -ine $hash){throw 'Initially staged continuation changed.'}}
+                        $entry='continuation.ps1'
+                    }
                     Invoke-Command -Session $session -ArgumentList $c.GuestRoot,([math]::Max(1,$timeoutSeconds-15)) -ScriptBlock {
-                        param($root,$seconds)
-                        $raw=& "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$root\guest-tools.ps1" -Operation Scenario -Root $root -TimeoutSeconds $seconds 2>$null
+                        param($root,$seconds,$entry)
+                        $raw=& "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$root\guest-tools.ps1" -Operation Scenario -Root $root -TimeoutSeconds $seconds -ScenarioFile $entry 2>$null
                         if ($LASTEXITCODE -ne 0) { return @{TestVmFailure='GuestOperationFailed';Substage='ChildLaunch';ExceptionClass='Other';ErrorId='ChildExitNonzero'} }
                         try { $raw | ConvertFrom-Json -ErrorAction Stop }
                         catch { return @{TestVmFailure='GuestOperationFailed';Substage='ChildProtocol';ExceptionClass='Other';ErrorId='InvalidJson'} }

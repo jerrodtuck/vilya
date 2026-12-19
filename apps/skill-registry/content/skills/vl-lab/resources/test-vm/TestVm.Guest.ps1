@@ -1,5 +1,6 @@
 [CmdletBinding()]
 param([ValidateSet('Library','Scenario','Snapshot')][Alias('Operation')][string]$GuestEntryOperation='Library',
+    [ValidateSet('scenario.ps1','continuation.ps1')][Alias('ScenarioFile')][string]$GuestEntryScenarioFile='scenario.ps1',
     [Alias('Root')][string]$GuestEntryRoot, [Alias('TimeoutSeconds')][int]$GuestEntryTimeoutSeconds=60)
 # Shared guest-side process observation. Only fixed labels, booleans and numeric metadata leave the guest.
 function Write-TestVmGuestJson($Path, $Value) {
@@ -35,10 +36,10 @@ function Wait-TestVmGuestProcess {
 }
 
 function Invoke-TestVmGuestScenario {
-    param([string]$Root, [int]$TimeoutSeconds)
+    param([string]$Root, [int]$TimeoutSeconds,[ValidateSet('scenario.ps1','continuation.ps1')][string]$ScenarioFile='scenario.ps1')
     Write-TestVmGuestJson "$Root\results\scenario-progress.json" @{Stage='Scenario';Status='Launching';ObservedUtc=[DateTime]::UtcNow.ToString('o')}
     # Start without -Wait: retain the direct child handle and enforce our own deadline.
-    $arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Root\scenario.ps1`" -PayloadPath `"$Root\payload`" -ResultsPath `"$Root\results`" -SecretsPath `"$Root\secrets.clixml`""
+    $arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Root\$ScenarioFile`" -PayloadPath `"$Root\payload`" -ResultsPath `"$Root\results`" -SecretsPath `"$Root\secrets.clixml`""
     $process=Start-Process -FilePath "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput "$Root\results\scenario.log" -RedirectStandardError "$Root\results\scenario-error.log"
     $result=Wait-TestVmGuestProcess -Process $process -TimeoutSeconds $TimeoutSeconds -ProgressPath "$Root\results\scenario-progress.json" -Root $Root -Stage Scenario
     Write-TestVmGuestJson "$Root\results\exit.json" @{ExitCode=$result.ExitCode;Status=$result.Status}
@@ -51,7 +52,7 @@ function Invoke-TestVmGuestScenario {
 if ($GuestEntryOperation -ne 'Library') {
     $ErrorActionPreference='Stop'
     try {
-        if ($GuestEntryOperation -eq 'Scenario') { $value=Invoke-TestVmGuestScenario -Root $GuestEntryRoot -TimeoutSeconds $GuestEntryTimeoutSeconds }
+        if ($GuestEntryOperation -eq 'Scenario') { $value=Invoke-TestVmGuestScenario -Root $GuestEntryRoot -TimeoutSeconds $GuestEntryTimeoutSeconds -ScenarioFile $GuestEntryScenarioFile }
         else {
             Write-TestVmGuestJson "$GuestEntryRoot\results\diagnostics-before-cleanup.json" (Get-TestVmSafeSnapshot $GuestEntryRoot)
             $value=@{Diagnostics='Succeeded'}

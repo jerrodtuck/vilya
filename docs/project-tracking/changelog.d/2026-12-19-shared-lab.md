@@ -1,1 +1,3 @@
 Add vl-lab shared Windows lab procedure, canonical guarded runner and durable host lease. Reuse reviewed Anor provenance with generic guest process observation, bounded verification, protected per-VM unattended credentials and complete-folder host delivery. Anor legacy adoption and live two-slot acceptance remain pending under #402; #224 parked and #360 deferred.
+
+Add one finite Invoke-TestVmSession entry with native frozen-plan prevalidation, one host-entry request, private child containment, typed checked unstarted return and explicit finite continuation. Final receipts separate canonical outcome from caller/state discrepancies and reread Finished after child exit. No new live action or product consent; #360 remains deferred.
