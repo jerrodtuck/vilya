@@ -4,7 +4,7 @@ description: Reserve, test and return a shared disposable Windows lab VM through
 codex-support: "codex-adapted"
 codex-notes: "Shared procedure; runtime integration and allocation must be verified."
 codex-invocation: "$vl-lab"
-codex-prerequisites: "Complete folder, approved run, configured Windows host and accepted lease-capable Anor harness."
+codex-prerequisites: "Complete folder, approved run, configured Windows host and canonical lease-capable resources."
 ---
 
 # Shared Windows lab
@@ -24,12 +24,14 @@ all authored prose, including complete briefs, ADRs, specs and PR evidence.
 Preserve facts, uncertainty, options/costs, permissions and stop/verification gates.
 Explicit formats and fixed output contracts win; presentation grants no new authority.
 
-## Integration gate
+## Canonical implementation and host gate
 
-Resolve the configured Anor harness checkout and exact revision. Reuse `scripts/test-vm`; never copy a runner into a product.
-Anor PR838 at `ea2f59e8144611cc4cd75c66771f530d5e436e70` supplies `Invoke-TestVm.ps1`, a command mutex and dirty journal. It does not establish a durable attended reservation.
-The accepted source proposal uses `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1`. These entries are absent at the reviewed revision. Obtain the accepted Anor revision, parameters and capability evidence before publishing executable invocation instructions.
-If that interface is absent or incompatible, STOP before reservation or VM mutation. Report the exact missing capability on the owning issue. Never fall back to direct legacy reset/checkpoint commands.
+Resolve the complete installed skill folder. All hosts use its `resources/test-vm` directory as the single executable implementation.
+The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Checkpoint-TestVm.ps1`, `Invoke-TestVm.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1`.
+Read the [execution contract](resources/test-vm/README.md) before invocation. Product configuration supplies exact host, VM, baseline, approved scenario, verifier and artifact paths.
+Use elevated Windows PowerShell 5.1 with Hyper-V and PowerShell Direct. Without the authorized host route, STOP before reservation or mutation.
+Vilya owns this engine. Anor product scenarios remain product-owned. Legacy Anor copies are not forwarding yet; external adoption remains unverified.
+Never use those legacy copies to bypass canonical ownership or a host gate.
 
 ## Status and reservation
 
@@ -38,8 +40,15 @@ Project16 is queue visibility. Cyg provisioning owns the two slots; Provisioning
 Read actual holder, generation, expiry, VM state and dirty journal. An uncertain holder, expired grant or abandoned mutex requires owner/worker/VM reconciliation; it never grants takeover.
 Acquire the host-local durable reservation atomically and read it back before mutation. Bind unique token and monotonic generation to the exact identities. Protect token material locally; status and board output exclude it. Never publish it in ordinary logs.
 All mutation paths, including legacy entries, must validate the current grant inside the existing `Global\NaryaTestVm-$VmId` serialization. Keep `<VMId>.json` authoritative for dirty work and versioned lease metadata beside it.
-The accepted entries return local `ReservationPath`, token and generation. The runner and legacy mutators must validate them. One Anor process owns each transition. Do not hold its mutex in a parent while a child reacquires it. Command exit and attended restart do not release ownership.
+The canonical entries return local `ReservationPath`, token and generation. The runner and legacy mutators must validate them. One canonical process owns each transition. Do not hold its mutex in a parent while a child reacquires it. Command exit and attended restart do not release ownership.
 Project safe owner/issue/window/run/state to the board. Failed publication retains ownership with visibility pending; stale generations cannot overwrite newer allocation.
+
+## Guest access
+
+Use guest-local `lab-admin` and the disposable pair-only password established by the provisioning owner.
+Enroll CurrentUser DPAPI once per VM ID under the actual runner Windows identity. Keep the recovery login in 1Password outside normal execution.
+Normal runs load protected per-VM credentials without prompts or vault access. Missing or mismatched data stops with an explicit setup recovery step.
+Only approved initial setup uses interactive enrollment. Do not print passwords, blobs or tokens.
 
 ## Snapshot and test
 
@@ -57,7 +66,7 @@ Guest rollback does not undo external CygNet/database/service writes. Product ow
 
 Record UTC, exact harness revision and identities, safe ownership/generation, export reference, actual checks and board readback. Keep secrets local.
 Source review or simulation cannot prove live locking, stale-token denial or verified return. Reuse one provisioning-owner allocation for the coordinated two-slot acceptance; do not duplicate provisioning or product writes for proof.
-Record unavailable hosts as unverified. Refs #402 remains open for Anor integration and live acceptance.
+Record unavailable hosts as unverified. Refs #402 remains open for external consumer adoption and live acceptance.
 
 ## New-model recalibration
 

@@ -1,0 +1,209 @@
+# Dependency-free, non-Hyper-V regression tests. No guest, host service or remote data changes.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\TestVm.Common.ps1"
+. "$PSScriptRoot\TestVm.Runner.ps1"
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('narya-vm-tests-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $testRoot | Out-Null
+$script:stateRoot = Join-Path $testRoot 'state'
+function Get-TestVmStateRoot { $script:stateRoot }
+$script:id = [guid]::NewGuid()
+$script:snapshot = [guid]::NewGuid()
+$script:calls = @()
+$script:failAction = ''
+$script:restoreCount = 0
+$script:exitCode = 0
+$script:passed = 0
+function Invoke-TestVmOperation($Action, $Context, $TimeoutSeconds) {
+    $script:calls += $Action
+    $manifest=Join-Path $Context.ArtifactsPath 'run.json'
+    if (Test-Path -LiteralPath $manifest) { $script:phaseSnapshots += (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).Phase }
+    if ($script:failAction -eq 'TimedExecute' -and $Action -eq 'Execute') { throw (New-TestVmFailure 'OperationTimeout') }
+    if ($Action -eq 'Restore') { $script:restoreCount++ }
+    if ($Action -eq $script:failAction -or ($script:failAction -eq 'Cleanup' -and $Action -eq 'Restore' -and $script:restoreCount -eq 2)) { throw 'Injected operation failure/timeout with SECRET-SENTINEL' }
+    if ($Action -eq 'Inspect') { return @{Name='narya-test-windows11';Id=$script:id;CheckpointId=$script:snapshot} }
+    if ($Action -eq 'Execute') { return $script:exitCode }
+    if ($script:failAction -eq 'Diagnostic' -and $Action -eq 'Export') { return @{Diagnostics='Failed';Detail=@{Substage='Snapshot';ExceptionClass='IOException';ErrorId='PathNotFound'}} }
+}
+function Assert($Condition, [string]$Message) { if (-not $Condition) { throw "Assertion failed: $Message" } }
+function Test-Case([string]$Name, [scriptblock]$Body) {
+    $script:calls=@(); $script:phaseSnapshots=@(); $script:failAction=''; $script:restoreCount=0; $script:exitCode=0
+    $script:stateRoot = Join-Path $testRoot ([guid]::NewGuid().ToString('N'))
+    & $Body
+    $script:passed++
+    Write-Host "PASS $Name"
+}
+$scenario = Join-Path $testRoot 'scenario.ps1'
+$payload = Join-Path $testRoot 'build.bin'
+'exit 0' | Set-Content $scenario
+'fixture build' | Set-Content $payload
+$script:runParameters = @{ScenarioPath=$scenario;PayloadPath=$payload;CheckpointName='clean-windows';Credential=[pscredential]::new('guest',(ConvertTo-SecureString 'fixture' -AsPlainText -Force));GuestOnly=$true;ResetPolicy='BeforeAndAfter'}
+function Run([hashtable]$Extra=@{}) {
+    $params = $script:runParameters.Clone()
+    $params.ArtifactsPath = Join-Path $testRoot ([guid]::NewGuid().ToString('N'))
+    foreach ($key in $Extra.Keys) { $params[$key]=$Extra[$key] }
+    if($params.ContainsKey('WhatIf') -and $params.WhatIf){$lease=@{ReservationPath='unused';Token='unused';Generation=1}} elseif(Test-Path -LiteralPath (Get-TestVmLeasePath $script:id)){$v=Read-TestVmLease (Get-TestVmLeasePath $script:id);$lease=@{ReservationPath=(Get-TestVmLeasePath $script:id);Token=$v.token;Generation=$v.generation}} else {
+    $lease=New-TestVmReservation -VmId $script:id -BaselineCheckpointId $script:snapshot -OwnerRepo fixture/repo -Issue 402 -Session fixture -Run ([guid]::NewGuid().ToString()) -ExpiresUtc ([datetime]::UtcNow.AddHours(1))
+    }
+    $params.ReservationPath=$lease.ReservationPath; $params.Token=$lease.Token; $params.Generation=$lease.Generation; $params.VerifyBaseline={param($context) $true}
+    Invoke-TestVmRun @params -WarningAction SilentlyContinue
+}
+try {
+    Test-Case 'all scripts parse under Windows PowerShell 5.1' {
+        $parseErrors=@()
+        Get-ChildItem $PSScriptRoot -Filter *.ps1 -Recurse | ForEach-Object {
+            $tokens=$null; $errors=$null
+            [Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors) | Out-Null
+            $parseErrors += @($errors)
+        }
+        Assert ($parseErrors.Count -eq 0) 'PowerShell syntax'
+    }
+    Test-Case 'success exports before reset and records hashes' {
+        $r=Run
+        Assert ($r.ExitCode -eq 0 -and $r.Clean -and $r.Files.Count -eq 3) 'successful clean evidence'
+        Assert (($script:calls -join ',') -eq 'Inspect,Inspect,Preflight,Restore,Ready,Stage,Execute,Export,Restore,Ready') 'lifecycle ordering'
+    }
+    Test-Case 'phase is persisted before each operation, including timeout export and restore' {
+        $script:failAction='TimedExecute'; $r=Run
+        Assert ($r.FailureCode -eq 'OperationTimeout' -and $r.FailureStage -eq 'Scenario') 'timeout classification'
+        Assert (($script:phaseSnapshots -join ',') -eq 'IdentityPreflight,CredentialPreflight,ResetBefore,Readiness,Staging,Scenario,Export,ResetAfter,ResetAfter') 'persisted phase precedes operation'
+        Assert (($r.StageHistory | Where-Object {$_.Phase -eq 'Scenario'}).TimeoutSeconds -eq 1800) 'persisted scenario deadline'
+        Assert ($r.Phase -eq 'Finished' -and $r.StageHistory[-3].Phase -eq 'Export' -and $r.StageHistory[-2].Phase -eq 'ResetAfter') 'final history retains teardown ordering'
+    }
+    Test-Case 'progress persistence failure still exports and restores but never reports clean success' {
+        $originalJournal=(Get-Command Write-TestVmJournal).ScriptBlock
+        function Write-TestVmJournal($Path,$Value) {
+            if ($Value.Contains('Phase') -and $Value.Phase -eq 'Export') { throw 'Injected evidence failure' }
+            & $originalJournal $Path $Value
+        }
+        $r=Run
+        Assert ($r.ExitCode -ne 0 -and -not $r.Clean -and $r.ProgressWriteFailed -and $r.FailureCode -eq 'EvidenceWriteFailed') 'failed evidence cannot be green'
+        Assert ($r.Export -eq 'Succeeded' -and $r.Cleanup -eq 'Restored') 'evidence failure does not skip teardown'
+    }
+    Test-Case 'guest exit status propagated after export and cleanup' {
+        $script:exitCode=37; $r=Run
+        Assert ($r.ExitCode -eq 37 -and $r.TestExitCode -eq 37 -and $r.Cleanup -eq 'Restored') 'guest failure status'
+    }
+    Test-Case 'missing guest exit cannot be green' {
+        $script:exitCode=$null; $r=Run
+        Assert ($r.ExitCode -ne 0 -and $r.Cleanup -eq 'Restored') 'missing exit status'
+    }
+    Test-Case 'execution timeout still exports and restores' {
+        $script:failAction='Execute'; $r=Run
+        Assert ($r.ExitCode -ne 0 -and $r.Export -eq 'Succeeded' -and $r.Cleanup -eq 'Restored') 'failure finally path'
+    }
+    Test-Case 'boot timeout still exports and restores' {
+        $script:failAction='Ready'; $r=Run
+        Assert ($r.ExitCode -ne 0 -and $script:restoreCount -eq 2) 'bounded readiness failure path'
+    }
+    Test-Case 'staging failure still exports and restores' {
+        $script:failAction='Stage'; $r=Run
+        Assert ($r.ExitCode -ne 0 -and $script:restoreCount -eq 2) 'stage failure cleanup'
+    }
+    Test-Case 'credential preflight failure never resets' {
+        $script:failAction='Preflight'; $r=Run
+        Assert ($r.ExitCode -ne 0 -and $script:restoreCount -eq 0 -and $script:calls -notcontains 'Execute') 'credential safety'
+    }
+    Test-Case 'missing baseline fails before mutation' {
+        $script:failAction='Inspect'; $threw=$false
+        try { Run } catch { $threw=$true }
+        Assert ($threw -and ($script:calls -join ',') -eq 'Inspect') 'missing baseline'
+    }
+    Test-Case 'WhatIf leaves no output, journal or lock root' {
+        $out=Join-Path $testRoot 'whatif'; Run @{WhatIf=$true;ArtifactsPath=$out}
+        Assert (-not (Test-Path $out) -and -not (Test-Path $script:stateRoot) -and $script:restoreCount -eq 0) 'dry-run mutations'
+    }
+    Test-Case 'export failure cannot be green or clean' {
+        $script:failAction='Export'; $r=Run
+        Assert ($r.ExitCode -ne 0 -and -not $r.Clean -and $r.Cleanup -eq 'RetainedDirty') 'export failure'
+    }
+    Test-Case 'cleanup failure cannot be green or clean' {
+        $script:failAction='Cleanup'; $r=Run
+        Assert ($r.ExitCode -ne 0 -and -not $r.Clean -and $r.Cleanup -eq 'Failed') 'cleanup failure'
+    }
+    Test-Case 'Before leaves journal dirty after success' {
+        $r=Run @{ResetPolicy='Before'}
+        Assert ($r.ExitCode -eq 0 -and -not $r.Clean -and $script:restoreCount -eq 1) 'before policy'
+        $r2=Run @{ResetPolicy='Never'}
+        Assert ($r2.ExitCode -ne 0 -and $script:restoreCount -eq 1) 'Never dirty rejection'
+    }
+    Test-Case 'Never refuses absent journal' {
+        $r=Run @{ResetPolicy='Never'}
+        Assert ($r.ExitCode -ne 0 -and $script:calls -notcontains 'Execute') 'unknown-state rejection'
+    }
+    Test-Case 'Never accepts clean journal but marks reuse dirty' {
+        Run | Out-Null
+        $script:calls=@(); $script:restoreCount=0
+        $r=Run @{ResetPolicy='Never'}
+        Assert ($r.ExitCode -eq 0 -and -not $r.Clean -and $script:restoreCount -eq 0) 'never policy'
+    }
+    Test-Case 'interrupted marker and changed baseline refuse Never' {
+        New-Item -ItemType Directory $script:stateRoot | Out-Null
+        Write-TestVmJournal (Join-Path $script:stateRoot "$script:id.json") @{State='Dirty';CheckpointId=[string]$script:snapshot}
+        $denied=$false;try{Run @{ResetPolicy='Never'}|Out-Null}catch{$denied=$true};Assert $denied 'interrupted marker'
+        Write-TestVmJournal (Join-Path $script:stateRoot "$script:id.json") @{State='Clean';CheckpointId=[string][guid]::NewGuid()}
+        $r=Run @{ResetPolicy='Never'}; Assert ($r.ExitCode -ne 0) 'changed baseline'
+    }
+    Test-Case 'KeepOnFailure retains only failed runs' {
+        $script:exitCode=9; $r=Run @{KeepOnFailure=$true}
+        Assert ($r.ExitCode -eq 9 -and $script:restoreCount -eq 1 -and -not $r.Clean) 'retained failure'
+        $script:restoreCount=0; $script:exitCode=0; $r=Run @{KeepOnFailure=$true}
+        Assert ($r.ExitCode -eq 0 -and $script:restoreCount -eq 2 -and $r.Clean) 'successful cleanup despite keep switch'
+    }
+    Test-Case 'literal identity/prefix and VM ID mismatch rejected' {
+        foreach ($extra in @(@{VmName='narya-test-*'},@{NamePrefix=''},@{VmName='cygnet_dev'},@{VmId=[guid]::NewGuid()})) {
+            $threw=$false; try { Run $extra } catch { $threw=$true }; Assert $threw 'identity guard'
+        }
+        Assert ($script:restoreCount -eq 0) 'identity no reset'
+    }
+    Test-Case 'plaintext scenario secrets refused' {
+        $threw=$false; try { Run @{Secrets=@{OpenAI='secret'}} } catch { $threw=$true }
+        Assert $threw 'secure inputs only'
+    }
+    Test-Case 'cross-process lock contention and release' {
+        $lock=Enter-TestVmLock $script:id
+        try {
+            $job=Start-Job -ArgumentList "$PSScriptRoot\TestVm.Runner.ps1",$script:id -ScriptBlock {
+                param($path,$id); . $path
+                try { $m=Enter-TestVmLock $id; $m.ReleaseMutex();$m.Dispose(); 'acquired' } catch { 'busy' }
+            }
+            $job | Wait-Job -Timeout 15 | Out-Null
+            $answer=Receive-Job $job; Remove-Job $job -Force
+            Assert ($answer -eq 'busy') 'cross-process contention'
+        } finally { $lock.ReleaseMutex();$lock.Dispose() }
+        $lock=Enter-TestVmLock $script:id; $lock.ReleaseMutex();$lock.Dispose()
+    }
+    Test-Case 'exception payload is absent from evidence' {
+        $script:failAction='Execute'; $r=Run
+        Assert (($r | ConvertTo-Json -Depth 8) -notmatch 'SECRET-SENTINEL') 'exception suppression'
+    }
+    Test-Case 'diagnostic failure preserves export and restore but fails the run' {
+        $script:failAction='Diagnostic'; $r=Run
+        Assert ($r.Export -eq 'Succeeded' -and $r.Cleanup -eq 'Restored' -and $r.Diagnostics -eq 'Failed' -and $r.ExitCode -ne 0) 'diagnostic failure'
+        Assert ($r.DiagnosticsDetail.Substage -eq 'Snapshot') 'separate diagnostic detail'
+    }
+    . "$PSScriptRoot\TestVm.Transport.ps1"
+    Test-Case 'real transport job timeout is bounded and sanitized' {
+        $timer=[Diagnostics.Stopwatch]::StartNew()
+        $job=Start-Job { Start-Sleep -Seconds 30; 'unexpected' }
+        $threw=$false; $code=''
+        try { Receive-TestVmBoundedJob $job 1 'TestTimeout' } catch { $threw=$true; $code=Get-TestVmFailureCode $_.Exception }
+        Assert ($code -eq 'OperationTimeout') 'host timeout code'
+        Assert ($threw -and $timer.Elapsed.TotalSeconds -lt 15) 'real bounded job timeout'
+    }
+    Test-Case 'real failed transport job suppresses payload' {
+        $job=Start-Job { throw 'SECRET-SENTINEL' }
+        $message=''; try { Receive-TestVmBoundedJob $job 10 'TestFailure' } catch { $message=$_.Exception.Message }
+        Assert ($message -eq 'TestVm:JobFailed' -and $message -notmatch 'SECRET-SENTINEL') 'job failure secrecy'
+    }
+    Test-Case 'remote failure envelope remains distinct from timeout and job failure' {
+        $job=Start-Job { [pscustomobject]@{TestVmFailure='RemotingFailed'} }
+        $code=''; try { Receive-TestVmBoundedJob $job 10 'RemoteFailure' } catch { $code=Get-TestVmFailureCode $_.Exception }
+        Assert ($code -eq 'RemotingFailed') 'remoting classification'
+    }
+    Write-Host "$script:passed generic runner cases passed"
+} finally {
+    # Remove only this test-created, resolved temp directory.
+    $resolved=[IO.Path]::GetFullPath($testRoot)
+    $temp=[IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')+'\'
+    if ($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'narya-vm-tests-*') { Remove-Item -LiteralPath $resolved -Recurse -Force }
+}
