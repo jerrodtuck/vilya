@@ -1,0 +1,1 @@
+Add vl-lab shared Windows lab procedure, canonical guarded runner and durable host lease. Reuse reviewed Anor provenance with generic guest process observation, bounded verification, protected per-VM unattended credentials and complete-folder host delivery. Anor legacy adoption and live two-slot acceptance remain pending under #402; #224 parked and #360 deferred.
