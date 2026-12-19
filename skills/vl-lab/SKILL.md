@@ -43,6 +43,14 @@ All mutation paths, including legacy entries, must validate the current grant in
 The canonical entries return local `ReservationPath`, token and generation. The runner and legacy mutators must validate them. One canonical process owns each transition. Do not hold its mutex in a parent while a child reacquires it. Command exit and attended restart do not release ownership.
 Project safe owner/issue/window/run/state to the board. Failed publication retains ownership with visibility pending; stale generations cannot overwrite newer allocation.
 
+## Host session
+
+Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
+Owned child operations run within that session; do not request elevation for each command.
+Opening a new elevated session can require UAC under the actual Windows configuration.
+Preserve administrator checks. Do not add a privileged service or change UAC policy.
+Normal guest access uses the existing per-VM DPAPI enrollment without a prompt or vault unlock.
+
 ## Guest access
 
 Use guest-local `lab-admin` and the disposable pair-only password established by the provisioning owner.

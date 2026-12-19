@@ -6,3 +6,5 @@ Without Windows host execution, inspect safe board status and request allocation
 Before any VM action, apply the shared integration gate against the installed canonical `vl-lab/resources/test-vm` revision. Missing host capability stops execution; no legacy fallback.
 Keep tokens in the protected host route, outside chat and ordinary logs. Preserve attended desktop/UAC requirements of the actual run.
 Record observed discovery, capability and execution separately. Source reading is not installed discovery or live host acceptance.
+
+Apply the shared [host session contract](../SKILL.md#host-session): one authorized elevated Windows PowerShell 5.1 session covers the cycle.
