@@ -75,6 +75,10 @@ the required ruling exists; elapsed time is not approval. This rule adds no glob
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
+## Shared disposable lab runs
+
+Read [vl-lab](../vl-lab/SKILL.md) before allocating or mutating a shared Windows lab VM. Preserve its integration stop and host reservation; board status alone grants no ownership.
+
 ## Fresh issue-state gate — every dispatch path
 
 Read and apply the [shared impact and verification contract](../vl-plan/references/impact-verification.md).
