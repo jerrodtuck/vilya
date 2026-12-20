@@ -103,6 +103,8 @@ see [/vl-chip](../vl-chip/SKILL.md) §2a.)
   absent; morning report / completion comment state the keyword **observed**, not the template.
 - **Never merge, never force-push a shared branch, never push to the default branch.** You open the
   PR; the operator merges in the morning (via `/vl-merge-pr`).
+- A [standing merge authorization](../vl-merge-pr/SKILL.md#standing-merge-authorization) never
+  applies to night-shift. Only the orch seat merges under it, and night-shift is not the orch seat.
 - **Morning review queue, not chip-style as-they-open review.** Chip PRs are reviewed when each
   chip finishes; night-shift PRs land **unreviewed overnight**. The morning report is the triage
   list — operator `/vl-merge-pr` (or reject) after waking. Do not assume anyone watched the run.

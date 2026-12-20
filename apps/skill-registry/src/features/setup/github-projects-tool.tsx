@@ -189,8 +189,9 @@ export function GithubProjectsTool({
 
       <p className="muted">
         Merge authorization is an operator decision, never a default. Blank or{" "}
-        <code>none</code> means every merge waits for the operator. A value names
-        the PR class and links the operator-decided dated entry in this repo&apos;s{" "}
+        <code>none</code>{" "}
+        means every merge waits for the operator. A value names the PR class
+        and links the operator-decided dated entry in this repo&apos;s{" "}
         <code>docs/DECISIONS.md</code>. Setup keeps a recorded row exactly and never
         writes one. See <code>/vl-merge-pr</code> Standing merge authorization.
       </p>
