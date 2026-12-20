@@ -18,7 +18,7 @@ import { parseConfig } from "./github-projects-parse";
 
 /** Policy fields remain editable; clearing them explicitly records an unknown value. */
 function isPolicyField(key: string): boolean {
-  return ["componentBaseline", "customComponentPolicy",
+  return ["componentBaseline", "customComponentPolicy", "mergeAuthorization",
     "migrationTool", "migrationCommand", "migrationStatus"].includes(key);
 }
 
@@ -50,6 +50,7 @@ export function overridesToPartial(overrides: FieldOverrides): Partial<GithubPro
       case "migrationStatus":
       case "componentBaseline":
       case "customComponentPolicy":
+      case "mergeAuthorization":
       case "defaultBranch":
       case "typeFieldLine":
       case "priorityFieldLine":
@@ -184,6 +185,14 @@ export function GithubProjectsTool({
         enter <code>none</code>. Name the custom-component rule and its authoritative
         approval record, or <code>n/a</code> with a reason. Blank means unknown.
         Keep approved component lists in the product repo or owning issue/PR.
+      </p>
+
+      <p className="muted">
+        Merge authorization is an operator decision, never a default. Blank or{" "}
+        <code>none</code> means every merge waits for the operator. A value names
+        the PR class and links the operator-decided dated entry in this repo&apos;s{" "}
+        <code>docs/DECISIONS.md</code>. Setup keeps a recorded row exactly and never
+        writes one. See <code>/vl-merge-pr</code> Standing merge authorization.
       </p>
 
       <p className="muted">

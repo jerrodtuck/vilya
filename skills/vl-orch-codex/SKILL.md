@@ -177,7 +177,7 @@ priority:low`, then oldest first; exclude epics, blocked dependencies and unreso
 adds a candidate, never new authority or a priority override.
 Preserve phase, security, lab, financial, resource and merge gates and explicit holds.
 At a fork, record options and needs:decision on the issue, then register its parked answer obligation.
-Read the required ruling before resumption. #379 standing merge authorization remains separate and unresolved.
+Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). Without a valid record, each merge keeps its operator turn.
 
 Use [vl-start-feature](../vl-start-feature/SKILL.md)'s Codex path. Enqueue needs:plan
 for the separate [$vl-plan-codex](../vl-plan-codex/SKILL.md) Planner. Consume its settled kickoff and verification plan at plan:ready.
