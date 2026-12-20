@@ -4,16 +4,36 @@ Resolve this directory from the complete installed vl-lab folder, not from the p
 Run entries from an elevated Windows PowerShell 5.1 session. Supply exact allocated VM and approved checkpoint GUIDs.
 No slot is allocated by installation. Both #402 slots remain Blocked until the provisioning owner grants the finite run.
 
+### Which entry to use
+
+There is one engine and two documented entries. Both need one elevated Windows PowerShell 5.1 session for the complete cycle.
+
+| Cycle | Entry | Verifier |
+| --- | --- | --- |
+| Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
+| Attended Vilya baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for slots 01 and 02 |
+
+### Attended cycle with the canonical entries
+
 ```powershell
 $grant = & "$engine/Reserve-TestVm.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -OwnerRepo $repo -Issue $issue -Session $session -Run $run -ExpiresUtc $expiry
 & "$engine/Get-TestVmReservation.ps1" -VmId $vmId
 # Keep grant.Token local. Do not paste it in chat, board fields or command transcripts.
-. "$engine/TestVm.BaselineVerifier.ps1"
+. "$engine/TestVm.Common.ps1"; . "$engine/TestVm.Transport.ps1"; . "$engine/TestVm.Runner.ps1"; . "$engine/TestVm.BaselineVerifier.ps1"
 $approvedVerifier = New-TestVmStandardBaselineVerifier -VmId $vmId   # slots 01 and 02; see Standard baseline verifier
 & "$engine/Checkpoint-TestVm.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -RunCheckpointName $runCheckpoint
-& "$engine/Invoke-TestVm.ps1" @scenarioParameters -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -VerifyBaseline $approvedVerifier
+# Start the guest under the grant. Invoke refuses a guest that is not Running at its credential preflight.
+$credential = Get-TestVmCredentialFile (Join-Path $env:LOCALAPPDATA "Vilya\Lab\credentials\$env:COMPUTERNAME-$vmId.bin") 'lab-admin' $vmId
+$startContext = @{ VmId=$vmId; VmName=$vmName; CheckpointId=$baselineId; CheckpointName=$baselineName; Credential=$credential; ReservationPath=$grant.ReservationPath; Token=$grant.Token; Generation=$grant.Generation }
+Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 | Out-Null
+# Lab slot names start with narya-lab-. The default prefix narya-test- refuses them.
+& "$engine/Invoke-TestVm.ps1" @scenarioParameters -NamePrefix 'narya-lab-' -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -VerifyBaseline $approvedVerifier
 & "$engine/Complete-TestVmReservation.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -Context $returnContext -VerifyBaseline $approvedVerifier
 ```
+
+The start step uses the same grant-bound `Ready` operation that Complete uses. It starts the guest and waits for its heartbeat.
+`Complete-TestVmReservation.ps1` leaves the guest Running at the approved baseline, because its Ready step starts the guest before Verify.
+Do not stop the guest after release. A stop after release has no grant.
 
 The attended default ResetPolicy is Before: Complete owns checked final return. Explicit BeforeAndAfter remains compatible but may remove guest evidence before a later Complete; do not use it for an attended return.
 The existing runner parameters supply ScenarioPath, PayloadPath, CheckpointName, exact VmName/VmId, Credential, ArtifactsPath and GuestOnly.
@@ -24,6 +44,18 @@ It must independently check restored guest inventory, readiness and disk-chain/b
 For slots 01 and 02, the standard verifier below is the default. Export, restore or false/uncertain verifier leaves ownership blocked.
 The engine runs the verifier in a bounded child job. Retain its independent evidence; source tests do not establish live restoration.
 Reconcile is read-only: it reports current ownership without force release or takeover.
+
+### Run checkpoints
+
+Each run adds one run checkpoint through `Checkpoint-TestVm.ps1`. `Complete-TestVmReservation.ps1` does not remove it, so the checkpoint count grows by one per run.
+Removal would add a destructive Hyper-V write to the return path and can change the disk chain that the verifier walks. It needs its own test and live proof.
+Removal after a verified return is deferred to a later issue (#410 item 4). Do not delete run checkpoints by hand under a grant.
+
+### Guest clock
+
+The slot 02 guest clock was about 1 hour ahead of the host on 2026-12-20 (#402 comment 7880632020).
+Engine ordering, lease expiry and evidence chronology use host times only. Do not use guest time to order scenario evidence.
+A repair needs a VM setting or guest change, which changes the slot or its baseline. It is not authorized (#410 item 8).
 
 ### Standard baseline verifier
 
@@ -53,7 +85,10 @@ It records no password, token or exception text.
 
 `lab-slots.json` is the reviewed source of the expected values: host, guest user, VM ID and name, approved baseline checkpoint ID and name, and guest computer name.
 Change it only with a reviewed PR after a new approved baseline. `Test-TestVmLabSlots.ps1` checks it read-only against the host with `Get-VM` and `Get-VMSnapshot`.
-The guest computer names are not pinned yet (TODO #402). Pin each one from the `ObservedComputerName` in that slot's first approved run evidence.
+Slot 02 is pinned to `WINDEV2407EVAL` from its first approved run evidence (#402 comment 7880632020). Slot 01 is not pinned yet.
+Pin slot 01 from the `ObservedComputerName` in its first standard verifier evidence under CygNetMCP #224.
+Slot identity does not depend on the computer name. The verifier binds VmId, VmName and BaselineCheckpointId (checks VmIdentity and BaselineParent).
+The computer name check proves the expected guest image only. Both slots can have the same name.
 
 A product that needs more checks can still pass its own reviewed verifier. It must meet the same contract.
 Its verifier can dot-source `TestVm.BaselineVerifier.ps1`, call `Test-TestVmStandardBaseline` first and then add its own checks.
@@ -210,6 +245,44 @@ The source rejects an outer bound no greater than five stage ceilings or a renew
 An independently reviewed caller must actually enforce its complete supervisor deadline; this declaration is not a watchdog implementation.
 Adopt a new executing source pin serially. Never modify a live owner's pinned copy or issue a replacement reservation to evade recovery.
 
+### Verified retained export for an Off, already restored slot
+
+The explicit Resume mode `ExistingVerifiedExport` returns a slot whose genuine host export is already frozen and whose earlier Restore and Ready physically completed.
+It does not export again. A guest root that a restore already erased has no results to read.
+It reads the frozen export only. It never writes, moves or deletes a member of that export.
+Keep every ordinary protected-record, exact owner/grant/VM/baseline, terminated-holder and current Inspect check. Eligibility is unchanged: Blocked, expired Reserved or interrupted Returning.
+
+The approved record additionally binds:
+
+| Field | Required value |
+| --- | --- |
+| return_mode | ExistingVerifiedExport |
+| guest_state | The actual current Inspect state, normally Off |
+| guest_root | Original C:/ProgramData/NaryaTestRuns/<32-lowercase-hex-run-id> path, identical to Context.GuestRoot |
+| export_reuse_authority_ref | Same independently trusted human authority as authority_ref |
+| export_root | The frozen export folder |
+| export_manifest_path, export_manifest_hash | Protected version 1 manifest inside export_root, and its pinned SHA-256 |
+| export_run_manifest_relative_path | The original run receipt, which must be a manifest member |
+| restore_observation_path, restore_observation_hash | Protected observation of the earlier Restore and Ready, and its pinned SHA-256 |
+
+The manifest has Version 1, VmId, SessionId, RunId, GuestRoot, Generation, ObservedUtc and Members[{RelativePath,SHA256,Length}]. SessionId and RunId equal the lease session and run.
+The restore observation has VmId, BaselineCheckpointId, Generation, GuestRoot, RestoreObserved=true, ReadyObserved=true, ObservedUtc and VerifierDisposition=FailedOrUnverified.
+
+The engine checks in this order. The first failure stops before any lease or VM change.
+1. The reuse authority equals authority_ref, and guest_root equals Context.GuestRoot in the run-folder form.
+2. The original Dirty journal binds the GuestRoot leaf as RunId, the baseline checkpoint and the artifacts path.
+3. The manifest is inside export_root, protected, and matches its pinned hash and identity.
+4. The export root is owned by the current runner SID exactly, has a protected ACL and allows only the runner, SYSTEM and Administrators.
+5. Each member has a contained, unique, non-reparse path, the same custody, and its declared length and SHA-256. A missing member stops.
+6. The folder holds exactly the members plus the manifest, and the run receipt is a member.
+7. The run receipt binds VmId, CheckpointId and GuestRoot, with Export=Succeeded and Diagnostics=Succeeded.
+8. The restore observation matches the lease and GuestRoot. Run finish, restore observation and record observation times are in order.
+
+Only then does the same grant become ReturnOnly. The Export step confirms the retained export again in place of a guest export. Restore, Ready and independent Verify follow.
+A failed check or a false verifier retains Blocked ownership and the Dirty journal. Only a verified return publishes Available.
+The export root owner must equal the runner SID of the recovery session. Read back the owner and ACL before the attempt; do not widen the custody check without a recorded decision.
+The runner creates each run's artifacts folder with this custody (#410 item 3), so its later exports can qualify.
+
 ### Narrow bounded-creation provenance alternative
 
 The ordinary exact `holder_started_utc` path remains unchanged.
@@ -244,10 +317,11 @@ That API has no suspended-create support. The fixed worker instead waits on exac
 
 Version1 plan fields:
 - HostId, VmId, VmName, BaselineCheckpointId, BaselineCheckpointName, OwnerRepo, Issue, SessionId, RunId.
+- NamePrefix is required. It is the literal approved VM name prefix, for example `narya-lab-` for lab slots. Admission applies the runner name guard to VmName and NamePrefix before any elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
 - AuthorityRef, ReturnAuthorityRef and GuestConsentAuthorityRef identify separately approved finite actions; host elevation grants no guest approval.
 - ArtifactsPath is a new private per-run directory outside PayloadPath. DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
 - PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps.
-- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256.
+- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256. The set includes TestVm.RetainedExport.ps1. Re-pin and re-approve every plan after an engine change.
 - PreflightPath/PreflightHash, ScenarioPath/ScenarioHash, VerifierPath/VerifierHash are exact protected role pins. Context-only roles accept solely Context; scenario accepts the existing PayloadPath/ResultsPath/SecretsPath ABI.
 - PayloadPath is a private directory. PayloadFiles is the complete array of {Path: relative member, Hash: SHA256}; duplicates, extras and reparse entries are rejected.
 - CheckpointName is the unique run checkpoint name; BuildId identifies the frozen build. Optional CredentialPath selects an existing per-VM DPAPI binding; normal reads never enroll or prompt.

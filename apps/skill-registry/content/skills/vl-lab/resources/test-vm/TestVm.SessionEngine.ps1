@@ -81,7 +81,7 @@ function Invoke-TestVmSessionLifecycle($State) {
    Assert-TestVmSessionSupervision $State
    $scenarioPath=Join-Path $plan.ArtifactsPath 'scenario';$context=Get-TestVmSessionContext $plan $credential $scenarioPath
    Set-TestVmSessionPhase $State Scenario $plan.ScenarioPhaseTimeoutSeconds;$scenarioStarted=$true
-   $parameters=@{ScenarioPath=$plan.ScenarioPath;PayloadPath=$plan.PayloadPath;CheckpointName=$plan.BaselineCheckpointName;VmName=$plan.VmName;VmId=[guid]$plan.VmId;ResetPolicy='Never';KeepOnFailure=$true;Credential=$credential;ArtifactsPath=$scenarioPath;BuildId=$plan.BuildId;BootTimeoutSeconds=$plan.BootTimeoutSeconds;ScenarioTimeoutSeconds=$plan.ScenarioTimeoutSeconds;OperationTimeoutSeconds=$plan.OperationTimeoutSeconds;GuestOnly=$true;ReservationPath=$grant.ReservationPath;Token=$grant.Token;Generation=$grant.Generation;VerifyBaseline=(Invoke-TestVmSessionVerifier $plan)}
+   $parameters=@{ScenarioPath=$plan.ScenarioPath;PayloadPath=$plan.PayloadPath;CheckpointName=$plan.BaselineCheckpointName;VmName=$plan.VmName;NamePrefix=$plan.NamePrefix;VmId=[guid]$plan.VmId;ResetPolicy='Never';KeepOnFailure=$true;Credential=$credential;ArtifactsPath=$scenarioPath;BuildId=$plan.BuildId;BootTimeoutSeconds=$plan.BootTimeoutSeconds;ScenarioTimeoutSeconds=$plan.ScenarioTimeoutSeconds;OperationTimeoutSeconds=$plan.OperationTimeoutSeconds;GuestOnly=$true;ReservationPath=$grant.ReservationPath;Token=$grant.Token;Generation=$grant.Generation;VerifyBaseline=(Invoke-TestVmSessionVerifier $plan)}
    if($plan.PSObject.Properties['ContinuationScenarioPath']){$parameters.ContinuationScenarioPath=$plan.ContinuationScenarioPath}
    Assert-TestVmSessionScript $plan.ScenarioPath $plan.ScenarioHash Scenario
    $run=Invoke-TestVmRun @parameters

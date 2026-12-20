@@ -21,7 +21,8 @@ function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){
 }
 function Invoke-TestVmOperation($Action,$Context,$TimeoutSeconds){Invoke-TestVmOperationLocked $Action $Context $TimeoutSeconds}
 function Invoke-TestVmRun {
- param($ContinuationScenarioPath,$ScenarioPath,$PayloadPath,$CheckpointName,$VmName,$VmId,$ResetPolicy,$KeepOnFailure,$Credential,$ArtifactsPath,$BuildId,$BootTimeoutSeconds,$ScenarioTimeoutSeconds,$OperationTimeoutSeconds,$GuestOnly,$ReservationPath,$Token,$Generation,$VerifyBaseline)
+ param($NamePrefix,$ContinuationScenarioPath,$ScenarioPath,$PayloadPath,$CheckpointName,$VmName,$VmId,$ResetPolicy,$KeepOnFailure,$Credential,$ArtifactsPath,$BuildId,$BootTimeoutSeconds,$ScenarioTimeoutSeconds,$OperationTimeoutSeconds,$GuestOnly,$ReservationPath,$Token,$Generation,$VerifyBaseline)
+ $script:seenPrefix=$NamePrefix
  $script:runs++;Assert ($ResetPolicy -eq 'Never') 'Scenario must not invalidate product preflight with reset'
  New-TestVmSessionDirectory $ArtifactsPath
  Write-TestVmSessionJson (Join-Path $ArtifactsPath 'public-result.json') @{Fixture=$true}
@@ -33,7 +34,7 @@ function Invoke-TestVmRun {
 try{
  foreach($case in @('Success','Refusal','ExportFailure','SupervisionLoss','TerminalDiscrepancy','ContinuationSuccess','ContinuationDeadline')){
   $caseRoot=Join-Path $root $case;New-TestVmSessionDirectory $caseRoot
-  $script:stateRoot=Join-Path $caseRoot 'state';$script:calls=@();$script:runs=0;$script:checkpoints=0;$script:lost=$false;$script:lostAfterRun=$case -eq 'SupervisionLoss';$script:exportFail=$case -eq 'ExportFailure'
+  $script:stateRoot=Join-Path $caseRoot 'state';$script:calls=@();$script:runs=0;$script:seenPrefix='NotCalled';$script:checkpoints=0;$script:lost=$false;$script:lostAfterRun=$case -eq 'SupervisionLoss';$script:exportFail=$case -eq 'ExportFailure'
   $vm=[guid]::NewGuid();$baseline=[guid]::NewGuid();$credentialPath=Join-Path $caseRoot 'credentials/fixture.bin'
   Save-TestVmCredentialFile $credentialPath ([pscredential]::new('lab-admin',(ConvertTo-SecureString fixture -AsPlainText -Force))) $vm
   $probe=Join-Path $caseRoot 'probe.ps1';$verifier=Join-Path $caseRoot 'verifier.ps1';$scenario=Join-Path $caseRoot 'scenario.ps1'
@@ -42,7 +43,7 @@ try{
   [IO.File]::WriteAllText($probe,$probeText);Protect-TestVmSessionFile $probe
   'param($Context); $true'|Set-Content $verifier;Protect-TestVmSessionFile $verifier
   'param($PayloadPath,$ResultsPath,$SecretsPath); exit 0'|Set-Content $scenario;Protect-TestVmSessionFile $scenario
-  $script:plan=[pscustomobject]@{HostId=$env:COMPUTERNAME;VmId=[string]$vm;VmName='narya-test-fixture';BaselineCheckpointId=[string]$baseline;BaselineCheckpointName='fixture';OwnerRepo='fixture/repo';Issue='402';SessionId=$case;RunId=$case;ArtifactsPath=(Join-Path $caseRoot 'artifacts');DeadlineUtc=[datetime]::UtcNow.AddMinutes(10).ToString('o');ExpiresUtc=[datetime]::UtcNow.AddMinutes(15).ToString('o');PreflightTimeoutSeconds=10;ScenarioTimeoutSeconds=10;OperationTimeoutSeconds=5;BootTimeoutSeconds=10;ReturnTimeoutSeconds=30;ScenarioPhaseTimeoutSeconds=30;AuthorityRef='fixture-only';ReturnAuthorityRef='fixture-only';GuestConsentAuthorityRef='fixture-only';CredentialPath=$credentialPath;PreflightPath=$probe;PreflightHash=(Get-FileHash $probe).Hash;VerifierPath=$verifier;VerifierHash=(Get-FileHash $verifier).Hash;ScenarioPath=$scenario;ScenarioHash=(Get-FileHash $scenario).Hash;PayloadPath=$caseRoot;CheckpointName='fixture-run';BuildId='fixture'}
+  $script:plan=[pscustomobject]@{HostId=$env:COMPUTERNAME;VmId=[string]$vm;VmName='narya-test-fixture';NamePrefix='narya-test-';BaselineCheckpointId=[string]$baseline;BaselineCheckpointName='fixture';OwnerRepo='fixture/repo';Issue='402';SessionId=$case;RunId=$case;ArtifactsPath=(Join-Path $caseRoot 'artifacts');DeadlineUtc=[datetime]::UtcNow.AddMinutes(10).ToString('o');ExpiresUtc=[datetime]::UtcNow.AddMinutes(15).ToString('o');PreflightTimeoutSeconds=10;ScenarioTimeoutSeconds=10;OperationTimeoutSeconds=5;BootTimeoutSeconds=10;ReturnTimeoutSeconds=30;ScenarioPhaseTimeoutSeconds=30;AuthorityRef='fixture-only';ReturnAuthorityRef='fixture-only';GuestConsentAuthorityRef='fixture-only';CredentialPath=$credentialPath;PreflightPath=$probe;PreflightHash=(Get-FileHash $probe).Hash;VerifierPath=$verifier;VerifierHash=(Get-FileHash $verifier).Hash;ScenarioPath=$scenario;ScenarioHash=(Get-FileHash $scenario).Hash;PayloadPath=$caseRoot;CheckpointName='fixture-run';BuildId='fixture'}
   if($case -like 'Continuation*'){
    $continuation=Join-Path $caseRoot 'continuation-probe.ps1'
    $after=if($case -eq 'ContinuationDeadline'){'RestartRequired'}else{'Continue'}
@@ -57,6 +58,7 @@ try{
    function Get-TestVmSessionPredicates($p,$g){$script:reads++;if($script:reads -eq 1){[pscustomobject]@{Field='Journal.State';Expected='Clean';Actual='StaleDirty';ObservedUtc=[datetime]::UtcNow.ToString('o');Pass=$false}}else{& $original $p $g}}
   }
   $result=Invoke-TestVmSessionLifecycle $state
+  if($script:runs){Assert ($script:seenPrefix -ceq $script:plan.NamePrefix) "Frozen prefix reaches Invoke-TestVmRun unchanged; observed '$($script:seenPrefix)'"}
   switch($case){
    Success {Assert ($result.CanonicalOutcome -eq 'Completed' -and $result.CanonicalReturnSucceeded -and $result.VerificationDisposition -eq 'Verified') 'Healthy finite cycle';Assert ($script:runs -eq 1 -and $script:checkpoints -eq 1) 'Exactly one scenario/checkpoint'}
    Refusal {Assert ($result.CanonicalOutcome -eq 'PolicyRefusalReturned' -and $result.CanonicalReturnSucceeded -and $script:runs -eq 0 -and $script:checkpoints -eq 0) 'Unstarted policy refusal must checked-return without staging';Assert ($script:calls -notcontains 'Export') 'Unstarted export is genuine host evidence, not fabricated guest export'}

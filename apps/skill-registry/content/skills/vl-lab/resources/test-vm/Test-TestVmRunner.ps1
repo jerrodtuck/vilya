@@ -45,6 +45,7 @@ function Run([hashtable]$Extra=@{}) {
     $lease=New-TestVmReservation -VmId $script:id -BaselineCheckpointId $script:snapshot -OwnerRepo fixture/repo -Issue 402 -Session fixture -Run ([guid]::NewGuid().ToString()) -ExpiresUtc ([datetime]::UtcNow.AddHours(1))
     }
     $params.ReservationPath=$lease.ReservationPath; $params.Token=$lease.Token; $params.Generation=$lease.Generation; $params.VerifyBaseline={param($context) $true}
+    $script:lastArtifacts=$params.ArtifactsPath
     Invoke-TestVmRun @params -WarningAction SilentlyContinue
 }
 try {
@@ -60,6 +61,9 @@ try {
     Test-Case 'success exports before reset and records hashes' {
         $r=Run
         Assert ($r.ExitCode -eq 0 -and $r.Clean -and $r.Files.Count -eq 3) 'successful clean evidence'
+        # #410 item 3: the runner owns the actual artifacts folder and its ACL is protected.
+        $acl=Get-Acl -LiteralPath $script:lastArtifacts
+        Assert ($acl.AreAccessRulesProtected -and $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -eq [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) 'actual artifacts folder protected and runner owned'
         Assert (($script:calls -join ',') -eq 'Inspect,Inspect,Preflight,Restore,Ready,Stage,Execute,Export,Restore,Ready') 'lifecycle ordering'
     }
     Test-Case 'phase is persisted before each operation, including timeout export and restore' {

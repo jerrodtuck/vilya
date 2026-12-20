@@ -2,10 +2,12 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.Progress.ps1"
+. "$PSScriptRoot\TestVm.SessionIO.ps1"
 . "$PSScriptRoot\TestVm.Lease.ps1"
 . "$PSScriptRoot\TestVm.Recovery.ps1"
 . "$PSScriptRoot\TestVm.PreStaging.ps1"
 . "$PSScriptRoot\TestVm.OffRecovery.ps1"
+. "$PSScriptRoot\TestVm.RetainedExport.ps1"
 . "$PSScriptRoot\TestVm.Credential.ps1"
 
 function Get-TestVmStateRoot { Join-Path $env:ProgramData 'NaryaTestVm' }
@@ -104,7 +106,7 @@ function Invoke-TestVmRun {
             $prior = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
             if ($prior.State -ne 'Clean' -or $prior.CheckpointId -ne [string]$context.CheckpointId) { throw 'Never refused: interrupted/dirty run or different baseline. Use a reset policy.' }
         }
-        New-Item -ItemType Directory -Path $output | Out-Null
+        New-TestVmSessionDirectory $output
         $evidence.Files = @($files | ForEach-Object {
             $relative = if ($_.FullName -eq $scenario.FullName) { 'scenario.ps1' }
                 elseif ($_.FullName -eq $guestTools.FullName) { 'guest-tools.ps1' }
