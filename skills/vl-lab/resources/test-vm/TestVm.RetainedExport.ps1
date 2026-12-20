@@ -1,13 +1,17 @@
 # Interrupted return may consume an independently approved, genuinely retained export (#410 item 1).
 # Read-only: it never writes, moves or deletes any member of the frozen export.
+function Assert-TestVmRetainedCustody([string]$Path,[string]$Runner,[string]$Name) {
+ $acl=Get-Acl -LiteralPath $Path
+ if($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $Runner -or -not $acl.AreAccessRulesProtected){throw "Retained $Name custody invalid."}
+ foreach($rule in $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){if($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin @($Runner,'S-1-5-18','S-1-5-32-544')){throw "Retained $Name ACL too broad."}}
+}
 function Confirm-TestVmRetainedExport($Descriptor) {
  $manifestFile=Read-TestVmProtectedEvidence $Descriptor.ManifestPath $Descriptor.ManifestHash
  $manifest=[Text.Encoding]::UTF8.GetString($manifestFile.Bytes).TrimStart([char]0xFEFF)|ConvertFrom-Json
  if($manifest.Version -ne 1 -or $manifest.VmId -ne $Descriptor.VmId -or $manifest.Generation -ne $Descriptor.Generation -or $manifest.SessionId -cne $Descriptor.SessionId -or $manifest.RunId -cne $Descriptor.RunId -or $manifest.GuestRoot -cne $Descriptor.GuestRoot){throw 'Retained export manifest identity mismatch.'}
  $root=[IO.Path]::GetFullPath($Descriptor.Root).TrimEnd('\')+'\';$seen=@{}
- $rootAcl=Get-Acl -LiteralPath $Descriptor.Root;$runner=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
- if(-not $rootAcl.AreAccessRulesProtected -or $rootAcl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $runner){throw 'Retained export root custody invalid.'}
- foreach($rule in $rootAcl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){if($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin @($runner,'S-1-5-18','S-1-5-32-544')){throw 'Retained root ACL too broad.'}}
+ $runner=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+ Assert-TestVmRetainedCustody $Descriptor.Root $runner 'root'
  foreach($member in $manifest.Members){
   if($member.RelativePath -match ':' -or [IO.Path]::IsPathRooted($member.RelativePath) -or $member.RelativePath -match '(^|[\\/])\.\.([\\/]|$)' -or $member.SHA256 -notmatch '^[A-Fa-f0-9]{64}$' -or [long]$member.Length -lt 0){throw 'Retained member declaration invalid.'}
   $path=[IO.Path]::GetFullPath((Join-Path $root $member.RelativePath));$key=$path.ToLowerInvariant()
@@ -15,9 +19,7 @@ function Confirm-TestVmRetainedExport($Descriptor) {
   $file=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
   if(-not $file){throw 'Retained member missing.'}
   for($item=$file;$item;$item=$(if($item -is [IO.FileInfo]){$item.Directory}else{$item.Parent})){if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Retained member reparse path.'}}
-  $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;$acl=Get-Acl -LiteralPath $path
-  if($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid -or -not $acl.AreAccessRulesProtected){throw 'Retained member custody invalid.'}
-  foreach($rule in $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){if($rule.AccessControlType -eq 'Allow' -and $rule.IdentityReference.Value -notin @($sid,'S-1-5-18','S-1-5-32-544')){throw 'Retained member ACL too broad.'}}
+  Assert-TestVmRetainedCustody $path $runner 'member'
   if($file.PSIsContainer -or $file.Length -ne [long]$member.Length -or (Get-FileHash -LiteralPath $path).Hash -ine $member.SHA256){throw 'Retained actual member readback mismatch.'}
  }
  if($seen.Count -eq 0 -or @(Get-ChildItem -LiteralPath $root -Recurse -Force -File).Count -ne $seen.Count+1){throw 'Retained complete inventory mismatch.'}
