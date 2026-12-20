@@ -46,6 +46,8 @@ Give one action per sentence, except for actions that occur at the same time.
 Put a necessary condition first, then a comma, then the command.
 Descriptions use at most 25 words per sentence. Each paragraph has one topic and
 at most six sentences. Notes contain optional information, not actions, limits or stops.
+Keep normal spaces between words, numbers and literals. Do not delete spaces or join
+words to meet a limit. If a sentence is too long, divide it into more sentences.
 
 Include only what the next bounded unit needs. State each fact or requirement once
 where needed. Repeat terms or conditions when correct execution requires them.
@@ -66,6 +68,8 @@ Lead updates with the outcome, action or blocker. State observed results and rem
 uncertainty. Preserve the goal, scope, ownership, exclusions, dependencies and acceptance.
 Retain options, costs, rationale, permission evidence, repair history and stop conditions.
 Keep code, commands, identifiers, paths, UI labels, quotations and evidence exactly.
+Separate each literal from its words with a space. A literal joined to a word, such as
+`head79b3a48` or `PR406`, is no longer exact and cannot be copied or searched reliably.
 Report skipped checks and limits. Usage unavailable is not zero.
 
 Do the [source, dictionary and meaning checks](references/ste-planning.md#existing-plan-review)

@@ -46,6 +46,11 @@ and unresolved work; ownership, live workers and locks; active pins; repair ledg
 verification, including workflow evidence and exact blocked obligations; pending decisions and dependencies; authorization, financial limits/holds
 and stop gates.
 
+A handoff is a complete record, not planning prose. The planning sentence limits do not
+apply, and there is no length cap. Write full sentences with normal spaces. Do not join
+words to IDs, SHAs, numbers or names to shorten it. Before saving, read the body back
+and fix any joined literal such as `chat01a15e53` or `samegen7no`.
+
 For an architect handoff, retain the intended user/problem, useful outcome and observable success, with scope and non-goals.
 Link the available evidence and distinguish observations, attributed reports, assumptions and hypotheses.
 Retain any pending bounded outcome assessment; missing user-value evidence keeps usefulness unverified.
