@@ -2,6 +2,57 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-20 — One elevated session per lab cycle; admin runner retired (#402)
+
+**Decision:** Keep the design on master: one elevated Windows PowerShell 5.1 session for each lab cycle, thus one UAC prompt for each session. Retire the `NaryaLabRunner` account, scheduled task, profile and `C:\ProgramData\NaryaLabRunner`. Branch `codex/402-runner-setup` (`57ea47b`) is superseded and will not be merged (decided by the operator, 2026-12-20).
+
+**Options considered:**
+1. (a) Accept Hyper-V Administrators and run non-elevated — cost: one small PR to three elevation gates and the docs. No UAC prompt. It depended on a PowerShell Direct probe that had not run.
+2. (b) Keep the admin runner — cost: a package, a local Administrator account with a password stored by Task Scheduler, a highest-privilege task and pinned jobs. The install was not yet verified. Each new product job needs a package rebuild and a new hash approval.
+3. **(c) One elevated session per cycle, runner retired** — cost: one UAC click for each cycle. An unattended run is not possible. ← chosen
+
+**Why:** The reason on record from the operator is that (c) agrees with the vl-lab rule "Do not add a privileged service." The elevation check adds two measured facts. A normal operator token already carries Hyper-V Administrators, thus the runner added a privileged account and did not protect the VMs. Option (a) depended on a step that was not measured when the operator decided, because the slot 02 probe stopped before it reserved.
+
+**Consequences:**
+- The runner is removed from the host (orchestrator readback).
+- Guest credential enrollment stays under the operator account.
+- A seat that runs unattended cannot run a lab cycle.
+- #410 and #412 carry "Option (c) stays" as a constraint.
+- The review of the last UAC prompt is deferred. PowerShell Direct has since passed from a non-elevated token; two steps are not measured. #414 owns that review.
+
+**Evidence:** #402 comments 7880093145 (elevation check, options and costs), 7880165001 (probe stopped), 7880195592 (decision), 7880230318 (runner removal readback), 7880632020 (first slot 02 cycle and the non-elevated PowerShell Direct result).
+
+## 2026-12-19 — Vilya owns the shared lab engine, with one guest account and one host session per reservation (#402)
+
+**Decision:** Three forks were settled on 2026-12-19.
+1. **Home of the engine.** Vilya owns the lab skill and the executable reservation, snapshot, status, reset and release engine. Product repos keep only product scenarios, configuration and a pointer or a thin forwarding entry (decided by the operator, operator-direct).
+2. **Guest account.** Both slots use the guest-local administrator `lab-admin` with one password unique to the pair. The runner identity reads it through CurrentUser DPAPI with a binding for each VM. A recovery login is in 1Password, off the normal run path (approved direction on this issue).
+3. **Host approvals.** One supervised finite host session covers one reservation: checkpoint, preflight, scenario, export, checked rollback and allowed recovery (operator feedback, relayed by the CygNetMCP architect; attributed, not operator-direct on this issue).
+
+**Options considered:**
+1. Home of the engine:
+   - Keep the split: the reusable runner, transport and lease engine stay in Anor (#825, draft PR #838) and Vilya holds the skill only — cost: two repos to keep in step, and each consumer depends on Anor.
+   - Copy the engine into each product repo — cost: more than one maintained variant. The decision text rules this out.
+   - **Vilya holds the skill and the engine** — cost: one migration with recorded provenance of the Anor changes, and a consumer adoption check. ← chosen
+2. Guest account:
+   - An account selected for each slot, with a password prompt in routine runs — cost: a prompt in each run.
+   - **One `lab-admin` account for the pair, read through CurrentUser DPAPI** — cost: one enrollment for each VM ID, bound to one Windows identity. ← chosen
+3. Host approvals:
+   - One host approval for each command — cost: the operator reported that repeated host approvals are unsustainable.
+   - A persistent privileged service or task, cached elevation or a UAC policy change — cost: new standing privilege. The direction rules these out.
+   - **One supervised finite session per reservation** — cost: one approval for each session, and a person must attend. ← chosen
+
+**Why:** The operator's words for fork 1 were: "Let's make Vilya the canonical home so every project uses the same workflow." Fork 2 removes routine prompts and keeps host and production credentials out of the lab. Fork 3 decreases host prompts and keeps UAC, real installer consent and exact authority scope.
+
+**Consequences:**
+- PR #403 moved the engine to `skills/vl-lab/resources/test-vm/`. PR #404 added the one-session path.
+- Anor draft PR #838 is a migration input. It is not merged to get its code.
+- Passwords, credential blobs and lease tokens stay out of chat, issues, logs and Git.
+- The consumer adoption check is not done. Anor's `scripts/test-vm/` still changes VMs with no reservation check, and `vl-lab` is not installed on the host skill folders. #413 owns both.
+- The 2026-12-20 entry settles how the session is elevated.
+
+**Evidence:** #402 comments 7870010986 (home of the engine), 7872549450 (guest account), 7875199459 (host session), 7874155563 and 7874182342 (live acceptance on both slots, reported by the owning seats); PR #403 (merged 2026-12-19), PR #404 (merged 2026-12-19); Anor #825.
+
 ## 2026-10-09 — General Python crucible with feature boundaries (#376)
 
 **Decision:** Add `vl-crucible-python` as the general Python variant. Retain ML, FastAPI and Django variants for their specialized concerns. The operator approved this choice on 2026-10-09 in the Vilya architect chat.
