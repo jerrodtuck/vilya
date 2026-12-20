@@ -63,6 +63,16 @@ try {
  $observed=@($r.Evidence.Checks|Where-Object Name -eq 'GuestComputerName')[0].Observed
  Assert ($r.Result -eq $true -and $observed.ObservedComputerName -eq 'LAB-FIXTURE' -and $observed.Pinned -eq $false) 'Unpinned name passes and records the observed name'
 
+ # Pinned names in the real slot file (#412). Evidence: #402 comments 7880632020 (slot 02) and 7881657012 (slot 01).
+ $pinned=@{'01'='WINDEV2407EVAL';'02'='WINDEV2407EVAL'}
+ $realSlots=Join-Path $PSScriptRoot 'lab-slots.json'
+ $entries=@((Get-Content -LiteralPath $realSlots -Raw|ConvertFrom-Json).slots)
+ Assert ($entries.Count -eq $pinned.Count) 'Real slot file holds the two pinned slots'
+ foreach($entry in $entries){
+  $slot=Get-TestVmLabSlot ([guid]$entry.vm_id) $realSlots
+  Assert ($pinned.ContainsKey($slot.Slot) -and $slot.GuestComputerName -ceq $pinned[$slot.Slot]) "Slot $($slot.Slot) returns its pinned guest computer name"
+ }
+
  foreach($case in @(
   @{Name='wrong-parent';Check='BaselineParent';Change={$script:fx.Parent=[guid]::NewGuid()}},
   @{Name='broken-chain';Check='DiskChain';Change={$script:fx.BrokenLink="$disk\child.vhdx"}},
@@ -93,7 +103,7 @@ try {
 
  $denied=$false;try{New-TestVmStandardBaselineVerifier -VmId ([guid]::NewGuid()) -SlotsPath $slots|Out-Null}catch{$denied=$true}
  Assert $denied 'Unknown VM gets no standard verifier'
- Write-Host 'PASS standard baseline verifier: pass, unpinned name, parent, chain, login, GuestRoot, exception, evidence, job boundary'
+ Write-Host 'PASS standard baseline verifier: pass, unpinned name, pinned slot names, parent, chain, login, GuestRoot, exception, evidence, job boundary'
 } finally {
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'
  if($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'vilya-baseline-verifier-*' -and (Test-Path -LiteralPath $resolved)){Remove-Item -LiteralPath $resolved -Recurse -Force}

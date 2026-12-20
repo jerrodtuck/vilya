@@ -244,6 +244,22 @@ try {
     Assert (($script:calls -join ',') -eq 'Inspect,Restore,Ready') 'Retained verified export replaces Export; Restore and Ready repeat'
     Assert ((Get-ExportInventory $exportRoot) -ceq $frozenInventory) 'Retained return leaves the frozen export inventory and hashes unchanged'
    }
+   if($case -eq 'Retained'){
+    # Post-recovery Reserve (#412). This regression guard passes on master by design: Reserve writes a full new record.
+    $released=Read-TestVmLease $g.ReservationPath
+    Assert ($released.state -eq 'Available' -and -not $released.token -and $released.grant_scope -eq 'ReturnOnly' -and $released.recovery_record_hash) 'Released lease keeps the recovery fields, as on slot 01'
+    $released|Add-Member -NotePropertyName last_return_failure -NotePropertyValue 'fixture historical return failure' -Force;Write-TestVmLease $g.ReservationPath $released
+    $oldGeneration=[long]$released.generation
+    $next=New-TestVmReservation $id $baseline other/repo 412 other next ([datetime]::UtcNow.AddHours(1))
+    $fresh=Read-TestVmLease $next.ReservationPath
+    Assert ($fresh.state -eq 'Reserved' -and $next.Generation -eq $oldGeneration+1 -and $fresh.generation -eq $next.Generation) 'Reserve after recovery succeeds at the next generation'
+    Assert ($next.Token -and $next.Token -cne $g.Token -and $fresh.token -ceq $next.Token -and $fresh.owner_repo -eq 'other/repo' -and $fresh.run -eq 'next') 'Reserve after recovery grants a new nonempty token to the new owner'
+    foreach($field in @('grant_scope','recovery_record_hash','last_return_failure')){Assert (-not $fresh.PSObject.Properties[$field]) "Reserve after recovery drops $field"}
+    $null=Assert-TestVmGrant $id $next.ReservationPath $next.Token $next.Generation $baseline
+    Denied {Assert-TestVmGrant $id $next.ReservationPath $g.Token $oldGeneration $baseline}
+    Denied {Assert-TestVmGrant $id $next.ReservationPath $g.Token $next.Generation $baseline}
+    Denied {Assert-TestVmGrant $id $next.ReservationPath $next.Token $oldGeneration $baseline}
+   }
    elseif($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
    elseif($isPre){
     Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
@@ -253,7 +269,7 @@ try {
   }
   if($case -eq 'PreReadbackFail'){Remove-Item Function:\Get-FileHash}
  }
- Write-Host 'PASS Blocked/expired checked return, bound authority denial, failed return retention and return-only guards'
+ Write-Host 'PASS Blocked/expired checked return, bound authority denial, failed return retention, return-only guards and Reserve after recovery'
 } finally {
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'
  if($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'vilya-recovery-*' -and (Test-Path -LiteralPath $resolved)){Remove-Item -LiteralPath $resolved -Recurse -Force}
