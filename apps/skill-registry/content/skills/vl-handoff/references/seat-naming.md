@@ -24,10 +24,26 @@ source/successor IDs as identity after rename. Naming does not create a Planner,
   readback were observed for vilya-orch and vilya-arch on 2026-10-09 in
   [#329](https://github.com/jerrodtuck/vilya/issues/329#issuecomment-6092252068).
   That evidence does not establish another host or an inaccessible prior source.
-- **Claude Desktop:** existing seat-title guidance uses its verified session
-  directory to resolve exact identity. A directory is not a rename API. Inspect
-  the currently exposed title mechanism and readback before automatic rename;
-  otherwise use the manual fallback. Do not invent a session-management method.
+- **Claude Desktop:** the verified session directory resolves exact identity. A
+  directory is not a rename API. Use the two session title tools in this sequence:
+  1. Discover. Load both tools with ToolSearch:
+     `select:mcp__ccd_session_mgmt__set_session_title,mcp__ccd_session_mgmt__get_session`.
+  2. Rename. Call `set_session_title` with `session_id: self` and the resolved title.
+     For another session, replace `self` with its exact `local_…` ID.
+  3. Read back. Call `get_session` with the same ID. Compare the exact session ID
+     and the title with the requested values. A rename acceptance message alone is
+     not success.
+
+  The app asks for approval before it replaces a title that a human set. An
+  unattended run can get a refusal. This is a permission limit. It is not a reason
+  to enable bypass or to replace a human title preference. If discovery, approval
+  or readback fails, use the manual instruction below. Report the rename as
+  pending. Do not retry again and again. Evidence in
+  [#394](https://github.com/jerrodtuck/vilya/issues/394#issuecomment-7892556953):
+  on 2026-10-23 the operator reported an own-session rename and readback. On
+  2026-12-20 the Planner measured an own-session rename and readback that replaced
+  a title with source `auto`. The rename of another session by its exact ID and the
+  approval prompt for a human-set title are operator-reported, not demonstrated.
 - **Claude CLI and Cursor:** automatic visible-title rename/readback is unverified
   here. Inspect the actual host capability; use it only if supported and verified.
   Do not borrow Codex tools or invent a CLI flag, UI control or Windows bridge.
