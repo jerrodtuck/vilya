@@ -8,6 +8,8 @@ No slot is allocated by installation. Both #402 slots remain Blocked until the p
 $grant = & "$engine/Reserve-TestVm.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -OwnerRepo $repo -Issue $issue -Session $session -Run $run -ExpiresUtc $expiry
 & "$engine/Get-TestVmReservation.ps1" -VmId $vmId
 # Keep grant.Token local. Do not paste it in chat, board fields or command transcripts.
+. "$engine/TestVm.BaselineVerifier.ps1"
+$approvedVerifier = New-TestVmStandardBaselineVerifier -VmId $vmId   # slots 01 and 02; see Standard baseline verifier
 & "$engine/Checkpoint-TestVm.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -RunCheckpointName $runCheckpoint
 & "$engine/Invoke-TestVm.ps1" @scenarioParameters -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -VerifyBaseline $approvedVerifier
 & "$engine/Complete-TestVmReservation.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -Context $returnContext -VerifyBaseline $approvedVerifier
@@ -19,9 +21,43 @@ Return Context binds the same VmId, VmName, CheckpointId, CheckpointName, Creden
 Preserve GuestRoot and context with the owning run, not in public board output.
 The approved verifier is a trusted product/fixture scriptblock accepting Context and returning exactly one Boolean.
 It must independently check restored guest inventory, readiness and disk-chain/baseline identity. A constant true verifier is only a fake-test fixture.
-No default live verifier is supplied. Export, restore or false/uncertain verifier leaves ownership blocked.
+For slots 01 and 02, the standard verifier below is the default. Export, restore or false/uncertain verifier leaves ownership blocked.
 The engine runs the verifier in a bounded child job. Retain its independent evidence; source tests do not establish live restoration.
 Reconcile is read-only: it reports current ownership without force release or takeover.
+
+### Standard baseline verifier
+
+`TestVm.BaselineVerifier.ps1` supplies the standard verifier for the slots in `lab-slots.json`.
+A project supplies only its scenario and its run's `ArtifactsPath`. It does not write a verifier.
+`New-TestVmStandardBaselineVerifier -VmId <slot VM ID>` returns the scriptblock for `-VerifyBaseline`.
+It refuses a VM that is not in `lab-slots.json`.
+The engine sends the scriptblock to its job as text, so the expected values are frozen into it as checked literals.
+
+The verifier returns `$true` only when all of these checks pass, in this order:
+
+| Check | What it reads |
+| --- | --- |
+| Context | Host name, and Context VmId, VmName, CheckpointId and CheckpointName match the slot entry. |
+| VmIdentity | `Get-VM -Id` returns the expected VM ID and name. |
+| BaselineParent | The approved baseline checkpoint exists with its name, and it is the VM's current parent checkpoint. |
+| DiskChain | Each attached disk is a child of the baseline checkpoint's disk at the same controller slot. `Get-VHD` walks each chain to a non-differencing root, and `Test-VHD` passes for every link. |
+| Running, Heartbeat | The VM is Running. Its heartbeat becomes `OkApplicationsHealthy` or `OkApplicationsUnknown` within 60 seconds. |
+| GuestLogin | PowerShell Direct login as `lab-admin` with the protected per-VM DPAPI binding. It uses `Context.CredentialPath` if set, else the default binding path. It does not use a caller credential. |
+| GuestRootContext, GuestInventory, GuestAdmin | Context.GuestRoot is a run folder under `C:\ProgramData\NaryaTestRuns`. One read-only guest probe runs as `lab-admin`, a guest administrator. |
+| GuestComputerName | The guest computer name matches the slot entry. A null entry is not pinned: the check records the observed name and passes. |
+| GuestRootAbsent | The run's GuestRoot is gone after the restore. |
+
+A failed check, an exception or a missing evidence folder returns `$false`. The engine timeout also applies.
+The verifier writes `baseline-verification-<UTC>.json` into Context.ArtifactsPath. It records each check, its result, the failed check and the exception class.
+It records no password, token or exception text.
+
+`lab-slots.json` is the reviewed source of the expected values: host, guest user, VM ID and name, approved baseline checkpoint ID and name, and guest computer name.
+Change it only with a reviewed PR after a new approved baseline. `Test-TestVmLabSlots.ps1` checks it read-only against the host with `Get-VM` and `Get-VMSnapshot`.
+The guest computer names are not pinned yet (TODO #402). Pin each one from the `ObservedComputerName` in that slot's first approved run evidence.
+
+A product that needs more checks can still pass its own reviewed verifier. It must meet the same contract.
+Its verifier can dot-source `TestVm.BaselineVerifier.ps1`, call `Test-TestVmStandardBaseline` first and then add its own checks.
+The session entry (`Invoke-TestVmSession.ps1`) still takes a private, hash-pinned `VerifierPath` script. This verifier does not change that entry.
 
 For guest access, dot-source TestVm.Credential.ps1 and call Register-TestVmCredential with Path and ExpectedUserName.
 A configured path can be %LOCALAPPDATA%/Vilya/Lab/credentials/<host>-<VMGUID>.bin.
@@ -40,6 +76,7 @@ Forwarders must stop if the canonical folder or capability is missing. They must
 
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
+Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of lab-slots.json.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
 
 Normal Invoke-TestVm reads the per-VM CurrentUser DPAPI file without prompting when Credential is omitted. Use guest-local lab-admin; Cyg setup owns pair-unique password and 1Password recovery. Missing/unreadable or mismatched data fails with an explicit enrollment recovery step. The vault is outside normal runs. Both VM IDs require their own bound enrollment file under the actual runner identity.

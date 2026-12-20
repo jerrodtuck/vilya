@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "issue": "https://github.com/jerrodtuck/vilya/issues/402",
+  "measured_date_utc": "2026-12-20",
+  "measurement": "Read-only Get-VM and Get-VMSnapshot on the host. Approved baselines are recorded on #402.",
+  "host_id": "JERROD-WIN-DEV",
+  "guest_user": "lab-admin",
+  "guest_computer_name_note": "TODO(#402): null means not pinned. The verifier records the observed guest computer name in its evidence. Pin the value from the first approved run evidence of each slot.",
+  "slots": [
+    {
+      "slot": "01",
+      "vm_id": "38d3b5ee-bcf9-4b2c-a596-51844545ea74",
+      "vm_name": "narya-lab-win11-01",
+      "baseline_checkpoint_id": "be2db938-6662-4419-af64-ab27a00313c1",
+      "baseline_checkpoint_name": "clean-windows-lab-admin-20261219",
+      "guest_computer_name": null
+    },
+    {
+      "slot": "02",
+      "vm_id": "fdfccd61-8e30-4416-859d-37956b58afa0",
+      "vm_name": "narya-lab-win11-02",
+      "baseline_checkpoint_id": "ba7bdaab-a8d0-4240-8296-9c714bacca81",
+      "baseline_checkpoint_name": "clean-windows-lab-admin-20261219",
+      "guest_computer_name": null
+    }
+  ]
+}
