@@ -85,8 +85,8 @@ It records no password, token or exception text.
 
 `lab-slots.json` is the reviewed source of the expected values: host, guest user, VM ID and name, approved baseline checkpoint ID and name, and guest computer name.
 Change it only with a reviewed PR after a new approved baseline. `Test-TestVmLabSlots.ps1` checks it read-only against the host with `Get-VM` and `Get-VMSnapshot`.
-Slot 02 is pinned to `WINDEV2407EVAL` from its first approved run evidence (#402 comment 7880632020). Slot 01 is not pinned yet.
-Pin slot 01 from the `ObservedComputerName` in its first standard verifier evidence under CygNetMCP #224.
+Both slots are pinned to `WINDEV2407EVAL`. Slot 02 is pinned from its first approved run evidence (#402 comment 7880632020).
+Slot 01 is pinned from the `ObservedComputerName` in its checked recovery return evidence (#402 comment 7881657012, #412).
 Slot identity does not depend on the computer name. The verifier binds VmId, VmName and BaselineCheckpointId (checks VmIdentity and BaselineParent).
 The computer name check proves the expected guest image only. Both slots can have the same name.
 
@@ -166,6 +166,7 @@ Ordinary recovery accepts Blocked, expired Reserved and explicitly interrupted R
 The same token/generation becomes ReturnOnly. This scope denies scenarios and checkpoints while permitting the checked Export/Restore/Ready/Verify return.
 The helper runs under the existing single mutex; transport children never acquire it.
 Successful verified return publishes Available. Failed export, verifier or timeout retains Blocked ownership and consumes that record; fresh reconciliation and authority are required for another attempt.
+An Available lease can keep recovery fields such as `grant_scope` `ReturnOnly` and `recovery_record_hash`. Reserve writes a new record without them (#412).
 Normal healthy returns and independent runtime owners must keep their executing source pin. Adopt a new recovery pin serially, with no overlapping allocation or silent hot swap.
 
 Recovery source check: `powershell -NoProfile -File Test-TestVmRecovery.ps1`. Its authority references are disposable test fixtures, not real recovery approvals.
