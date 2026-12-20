@@ -34,7 +34,10 @@ function Get-TestVmRetainedExportDescriptor($Record,$Lease,[hashtable]$Context) 
  if(-not $manifestPath.StartsWith($root.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Retained manifest outside frozen export root.'}
  $descriptor=[pscustomobject]@{Root=$root;ManifestPath=$manifestPath;ManifestHash=$Record.export_manifest_hash;VmId=$Lease.vm_id;Generation=$Lease.generation;SessionId=$Lease.session;RunId=$Lease.run;GuestRoot=$Context.GuestRoot;RunManifestPath=[IO.Path]::GetFullPath((Join-Path $root $Record.export_run_manifest_relative_path))}
  $manifest=Confirm-TestVmRetainedExport $descriptor
- $run=Get-Content -LiteralPath $descriptor.RunManifestPath -Raw|ConvertFrom-Json
+ # Parse the run receipt from the exact bytes that pass its manifest member hash (#415).
+ $runMember=@($manifest.Members|Where-Object {[IO.Path]::GetFullPath((Join-Path $descriptor.Root $_.RelativePath)) -ieq $descriptor.RunManifestPath})
+ $runFile=Read-TestVmProtectedEvidence $descriptor.RunManifestPath $runMember[0].SHA256
+ $run=[Text.Encoding]::UTF8.GetString($runFile.Bytes).TrimStart([char]0xFEFF)|ConvertFrom-Json
  $restoreFile=Read-TestVmProtectedEvidence $Record.restore_observation_path $Record.restore_observation_hash
  $restore=[Text.Encoding]::UTF8.GetString($restoreFile.Bytes).TrimStart([char]0xFEFF)|ConvertFrom-Json
  if($run.VmId -ne $Lease.vm_id -or $run.CheckpointId -ne $Lease.baseline_checkpoint_id -or $run.GuestRoot -cne $Context.GuestRoot -or $run.Export -cne 'Succeeded' -or $run.Diagnostics -cne 'Succeeded'){throw 'Genuine pre-restore export/diagnostics receipt required.'}

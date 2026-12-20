@@ -275,7 +275,7 @@ The engine checks in this order. The first failure stops before any lease or VM 
 4. The export root is owned by the current runner SID exactly, has a protected ACL and allows only the runner, SYSTEM and Administrators.
 5. Each member has a contained, unique, non-reparse path, the same custody, and its declared length and SHA-256. A missing member stops.
 6. The folder holds exactly the members plus the manifest, and the run receipt is a member.
-7. The run receipt binds VmId, CheckpointId and GuestRoot, with Export=Succeeded and Diagnostics=Succeeded.
+7. The run receipt binds VmId, CheckpointId and GuestRoot, with Export=Succeeded and Diagnostics=Succeeded. The engine parses the receipt from the bytes that passed its member hash, so the receipt must be 1 MB or smaller.
 8. The restore observation matches the lease and GuestRoot. Run finish, restore observation and record observation times are in order.
 
 Only then does the same grant become ReturnOnly. The Export step confirms the retained export again in place of a guest export. Restore, Ready and independent Verify follow.
