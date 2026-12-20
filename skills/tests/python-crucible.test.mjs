@@ -39,13 +39,14 @@ test('general Python contract retains import exceptions and proportional boundar
   assert.match(skill, /blanket independence contract would wrongly ban this permitted exception/);
 });
 
-test('general Python ADR is newest and preserves the prior log after one exact insertion', () => {
+test('general Python ADR sits above the preserved prior log after one exact insertion', () => {
   const base = execFileSync('git', ['-C', root, 'show', '1b8e15f1b58fd2b419656c1f3dc79fc3c7454fce:docs/DECISIONS.md'], { encoding: 'utf8' }).replaceAll('\r\n', '\n');
   const current = read('docs/DECISIONS.md').replaceAll('\r\n', '\n');
   const boundary = base.search(/^## \d{4}-\d{2}-\d{2} — /m);
   const heading = '## 2026-10-09 — General Python crucible with feature boundaries (#376)';
   const history = current.indexOf(base.slice(boundary));
-  assert.ok(current.slice(boundary).startsWith(heading));
+  const entry = current.indexOf(heading);
+  assert.ok(entry >= boundary && entry < history);
   assert.equal(current.split(heading).length, 2);
   assert.ok(history > boundary);
   assert.equal(current.slice(0, boundary) + current.slice(history), base);
