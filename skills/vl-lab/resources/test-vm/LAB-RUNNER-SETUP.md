@@ -58,6 +58,23 @@ installation is retained for explicit reconciliation; do not delete it or rerun
 blindly. A password/batch-logon/GPO failure is a real setup failure. Do not change
 Windows security policy to hide it.
 
+### Reconcile the known failed ownership handoff
+
+If the v2 setup created the dedicated account and copied the frozen files but
+stopped while assigning the empty work directory to that account, do not delete
+the account or installation. The corrected installer accepts explicit
+`-ResumePartialInstallation`, the observed `-ExpectedExistingRunnerSid`, and
+`-PreviousPackagePath` / `-ApprovedPreviousPackageHash`. It requires no existing
+task, exact prior installed-file hashes, no unexpected files or reparse points,
+empty work/credential/inbox directories, and the same enabled local administrator
+account. It preserves the password. Anything else requires separate reconciliation.
+
+The administrator token must already contain `SeRestorePrivilege`. Setup verifies
+that before changes, enables it only around the directory ownership operation,
+and restores the previous token state in `finally`. It grants no user right and
+changes no Windows security policy. Native tests compile and query the helper;
+actual administrator ownership transfer remains setup-time acceptance.
+
 ## Enroll once under the dedicated identity
 
 From a normal command prompt, run the native Windows `runas` command:

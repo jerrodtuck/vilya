@@ -55,20 +55,28 @@ try {
     $action=[pscustomobject]@{Path='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe';Arguments='-NoProfile -NonInteractive -File "C:\fixed\dispatcher.ps1"';WorkingDirectory='C:\fixed'}
     $actions=[pscustomobject]@{Count=1;First=$action}
     $actions|Add-Member -MemberType ScriptMethod -Name Item -Value {param($index) if($index -ne 1){throw 'Invalid action index'}; $this.First}
-    $definition=[pscustomobject]@{Triggers=[pscustomobject]@{Count=0};Actions=$actions;Principal=[pscustomobject]@{UserId='HOST\LabRunner';LogonType=1;RunLevel=1};Settings=[pscustomobject]@{ExecutionTimeLimit='PT1H';MultipleInstances=2}}
-    Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' 'HOST\LabRunner'
+    $fixtureAccount=[Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $fixtureSid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $definition=[pscustomobject]@{Triggers=[pscustomobject]@{Count=0};Actions=$actions;Principal=[pscustomobject]@{UserId=$fixtureAccount;LogonType=1;RunLevel=1};Settings=[pscustomobject]@{ExecutionTimeLimit='PT1H';MultipleInstances=2}}
+    Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' $fixtureAccount
     Assert-Fixture $true 'fixed finite password task definition accepted'
     $definition.Principal.LogonType=2
-    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' 'HOST\LabRunner' } 'S4U cannot silently replace password logon'
+    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' $fixtureAccount } 'S4U cannot silently replace password logon'
     $definition.Principal.LogonType=1
-    $definition.Principal.UserId='HOST\Other'
-    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' 'HOST\LabRunner' } 'different runner identity rejected'
-    $definition.Principal.UserId='HOST\LabRunner'
+    $definition.Principal.UserId='S-1-5-18'
+    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' $fixtureAccount } 'different runner identity rejected'
+    $definition.Principal.UserId=$fixtureSid
+    Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' $fixtureAccount
+    Assert-Fixture $true 'scheduler SID representation resolves to the exact approved account'
+    $definition.Principal.UserId=($fixtureAccount -split '\\')[-1]
+    Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' $fixtureAccount
+    Assert-Fixture $true 'scheduler local account representation resolves to the exact approved account'
+    $definition.Principal.UserId=$fixtureAccount
     $definition.Settings.ExecutionTimeLimit='PT0S'
-    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' 'HOST\LabRunner' } 'unlimited task lifetime rejected'
+    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path $action.Arguments 'C:\fixed' $fixtureAccount } 'unlimited task lifetime rejected'
     $definition.Settings.ExecutionTimeLimit='PT1H'
     $definition.Actions.First.Arguments='-Command anything'
-    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path '-NoProfile -NonInteractive -File "C:\fixed\dispatcher.ps1"' 'C:\fixed' 'HOST\LabRunner' } 'arbitrary task command rejected'
+    Assert-Rejected { Assert-TestVmLabTaskDefinition $definition $action.Path '-NoProfile -NonInteractive -File "C:\fixed\dispatcher.ps1"' 'C:\fixed' $fixtureAccount } 'arbitrary task command rejected'
 
     # Native scheduler definition object only. Never register or start a task.
     $scheduler=New-Object -ComObject 'Schedule.Service'
@@ -85,6 +93,21 @@ try {
     $nativeAction.WorkingDirectory='C:\fixed'
     Assert-TestVmLabTaskDefinition $nativeDefinition $nativeAction.Path $nativeAction.Arguments 'C:\fixed' ([Security.Principal.WindowsIdentity]::GetCurrent().Name)
     Assert-Fixture $true 'native unregistered scheduler definition matches fixed task contract'
+    $testRunner='S-1-5-21-1-2-3-1001';$testCaller='S-1-5-21-1-2-3-1002'
+    $taskAcl="D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1200a9;;;$testRunner)(A;;0x1200a9;;;$testCaller)(A;;FR;;;$testRunner)"
+    Assert-TestVmLabTaskAcl $taskAcl $testRunner $testCaller
+    Assert-Fixture $true 'scheduler-expanded rights and redundant runner-read ACE preserve exact access'
+    Assert-TestVmLabTaskAcl "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGX;;;$testRunner)(A;;GRGX;;;$testCaller)" $testRunner $testCaller
+    Assert-Fixture $true 'requested generic task rights map to the same exact access'
+    Assert-Rejected {Assert-TestVmLabTaskAcl ($taskAcl+'(A;;FR;;;WD)') $testRunner $testCaller} 'unexpected task reader rejected'
+    Assert-Rejected {Assert-TestVmLabTaskAcl ($taskAcl+"(A;;FW;;;$testCaller)") $testRunner $testCaller} 'additional caller task write access rejected'
+
+    # Compile and query token metadata only; never enable a privilege in this fixture.
+    if(-not ('VilyaLabRestorePrivilege' -as [type])){Add-Type -Path (Join-Path $PSScriptRoot 'TestVm.LabSetup.Native.cs')}
+    $hasRestore=[VilyaLabRestorePrivilege]::HasRestorePrivilege()
+    Assert-Fixture ($hasRestore -is [bool]) 'setup privilege availability query is native and read-only'
+    $nativePrivilegeType=[VilyaLabRestorePrivilege].GetNestedType('Privilege',[Reflection.BindingFlags]::NonPublic)
+    Assert-Fixture ([Runtime.InteropServices.Marshal]::SizeOf([Activator]::CreateInstance($nativePrivilegeType)) -eq 16) 'native single-privilege layout is 16 bytes'
 
     # A synthetic, nonexistent guest identity, used only for local DPAPI round-trip.
     # No account is created and no authentication is attempted.
@@ -97,6 +120,17 @@ try {
     $roundTrip=Get-TestVmCredentialFile -Path $credentialPath -ExpectedUserName 'fixture-only-not-a-real-account' -VmId $fixtureVm
     Assert-Fixture ($roundTrip.UserName -ceq $syntheticCredential.UserName) 'local synthetic DPAPI binding round-trip without guest authentication'
     Assert-Rejected { Get-TestVmCredentialFile -Path $credentialPath -ExpectedUserName 'fixture-only-not-a-real-account' -VmId ([guid]::NewGuid()) } 'wrong VM cannot use a local credential binding'
+    $aclTemplate=Get-Acl -LiteralPath $credentialPath
+    $aclTemplate.SetAccessRuleProtection($true,$true)
+    [IO.File]::SetAccessControl($credentialPath,$aclTemplate)
+    $aclTemplate=Get-Acl -LiteralPath $credentialPath
+    $aclCopy=[Security.AccessControl.FileSecurity]::new()
+    $aclSections=[Security.AccessControl.AccessControlSections]'Access,Owner,Group'
+    $aclCopy.SetSecurityDescriptorSddlForm($aclTemplate.GetSecurityDescriptorSddlForm($aclSections),$aclSections)
+    $aclTarget=Join-Path $fixtureRoot 'request.json'
+    [IO.File]::SetAccessControl($aclTarget,$aclCopy)
+    $copiedAcl=Get-Acl -LiteralPath $aclTarget
+    Assert-Fixture ($copiedAcl.AreAccessRulesProtected -and $copiedAcl.GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::All) -ceq $aclTemplate.GetSecurityDescriptorSddlForm([Security.AccessControl.AccessControlSections]::All)) 'fresh security descriptor transfers actual owner and protected DACL to another file'
     $roundTrip=$null;$syntheticCredential=$null;$syntheticPassword=$null
 
     foreach ($name in @('Provision-TestVmLabRunner.ps1','Invoke-TestVmLabDispatcher.ps1','TestVm.LabAdmission.ps1','New-TestVmLabRunnerPackage.ps1','Install-TestVmLabRunnerPackage.ps1','Register-TestVmLabRunnerGuestCredential.ps1')) {

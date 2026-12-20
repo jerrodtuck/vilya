@@ -40,7 +40,5 @@ $taskSddl='D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGX;;;'+$c.RunnerSid+')(A;;GRGX;;;'+$
 $registered.SetSecurityDescriptor($taskSddl,0)
 $actual=$service.GetFolder('\').GetTask($c.TaskName)
 Assert-TestVmLabTaskDefinition $actual.Definition $native $arguments (Join-Path $root 'engine') $c.RunnerAccount
-$expectedAcl=[Security.AccessControl.RawSecurityDescriptor]::new($taskSddl)
-$actualAcl=[Security.AccessControl.RawSecurityDescriptor]::new($actual.GetSecurityDescriptor(4))
-if($expectedAcl.GetSddlForm([Security.AccessControl.AccessControlSections]::Access) -cne $actualAcl.GetSddlForm([Security.AccessControl.AccessControlSections]::Access)){throw 'Installed task access differs; do not submit a job.'}
+Assert-TestVmLabTaskAcl ($actual.GetSecurityDescriptor(4)) $c.RunnerSid $c.CallerSid
 [pscustomobject]@{Disposition='InstalledNotStarted';TaskName=$c.TaskName;Changed=$true;CredentialsEnrolled=$false;VmActions=0;Required='Verify task ACL and dedicated-profile DPAPI enrollment before any independently permitted job submission.'}

@@ -93,8 +93,32 @@ function Assert-TestVmLabTaskDefinition($Definition,[string]$Executable,[string]
  if($Definition.Triggers.Count -ne 0 -or $Definition.Actions.Count -ne 1){throw 'One fixed action with no triggers is required.'}
  $action=$Definition.Actions.Item(1)
  if($action.Path -ine $Executable -or $action.Arguments -cne $Arguments -or $action.WorkingDirectory -ine $WorkingDirectory){throw 'Installed fixed action differs.'}
- if($Definition.Principal.UserId -ine $Account -or [int]$Definition.Principal.LogonType -ne 1 -or [int]$Definition.Principal.RunLevel -ne 1){throw 'Dedicated password-logon highest identity differs.'}
+ $actualIdentity=[string]$Definition.Principal.UserId
+ try {
+  $expectedSid=if($Account -match '^S-1-'){[Security.Principal.SecurityIdentifier]::new($Account).Value}else{[Security.Principal.NTAccount]::new($Account).Translate([Security.Principal.SecurityIdentifier]).Value}
+  $actualSid=if($actualIdentity -match '^S-1-'){[Security.Principal.SecurityIdentifier]::new($actualIdentity).Value}else{[Security.Principal.NTAccount]::new($actualIdentity).Translate([Security.Principal.SecurityIdentifier]).Value}
+ }catch{throw 'Dedicated task identity cannot be resolved.'}
+ if($actualSid -cne $expectedSid -or [int]$Definition.Principal.LogonType -ne 1 -or [int]$Definition.Principal.RunLevel -ne 1){throw 'Dedicated password-logon highest identity differs.'}
  if($Definition.Settings.ExecutionTimeLimit -cne 'PT1H' -or [int]$Definition.Settings.MultipleInstances -ne 2){throw 'Finite nonoverlapping task settings differ.'}
+}
+function Assert-TestVmLabTaskAcl([string]$Sddl,[string]$RunnerSid,[string]$CallerSid) {
+ $descriptor=[Security.AccessControl.RawSecurityDescriptor]::new($Sddl)
+ if($null -eq $descriptor.DiscretionaryAcl){throw 'Task requires an explicit DACL.'}
+ $expected=@{'S-1-5-18'=0x1f01ff;'S-1-5-32-544'=0x1f01ff}
+ $expected[$RunnerSid]=0x1200a9;$expected[$CallerSid]=0x1200a9
+ $actual=@{}
+ foreach($ace in $descriptor.DiscretionaryAcl){
+  if($ace -isnot [Security.AccessControl.CommonAce] -or $ace.AceQualifier -ne [Security.AccessControl.AceQualifier]::AccessAllowed -or $ace.IsCallback -or $ace.AceFlags -ne [Security.AccessControl.AceFlags]::None){throw 'Unexpected task access entry.'}
+  $sid=$ace.SecurityIdentifier.Value
+  if(-not $expected.ContainsKey($sid)){throw 'Unexpected task trustee.'}
+  # Scheduler expands generic file rights and may add redundant runner-read ACEs.
+  $mask=[long]$ace.AccessMask -band 0xffffffffL
+  if($mask -band 0x10000000L){$mask=($mask -band 0xefffffffL) -bor 0x1f01ffL}
+  if($mask -band 0x80000000L){$mask=($mask -band 0x7fffffffL) -bor 0x120089L}
+  if($mask -band 0x20000000L){$mask=($mask -band 0xdfffffffL) -bor 0x1200a0L}
+  $actual[$sid]=([long]$actual[$sid]) -bor $mask
+ }
+ foreach($sid in $expected.Keys){if(-not $actual.ContainsKey($sid) -or $actual[$sid] -ne $expected[$sid]){throw 'Task effective access differs.'}}
 }
 function Copy-TestVmLabJob($Configuration,$Resolved,[string]$Root) {
  $workRoot=Join-Path $Root 'work';$null=Assert-TestVmSessionPrivatePath $workRoot -Directory

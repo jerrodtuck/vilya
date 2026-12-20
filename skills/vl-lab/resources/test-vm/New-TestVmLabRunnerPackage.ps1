@@ -17,7 +17,7 @@ foreach($directory in $ApprovedJobDirectories){
 $null=New-Item -ItemType Directory -Path $destinationFull
 $null=New-Item -ItemType Directory -Path (Join-Path $destinationFull 'engine')
 $null=New-Item -ItemType Directory -Path (Join-Path $destinationFull 'jobs')
-foreach($file in Get-ChildItem -LiteralPath $PSScriptRoot -File|Where-Object {$_.Name -like 'TestVm.*.ps1' -or $_.Name -like '*TestVm*.ps1' -or $_.Name -eq 'TestVm.Session.Native.cs'}){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $destinationFull 'engine')}
+foreach($file in Get-ChildItem -LiteralPath $PSScriptRoot -File|Where-Object {$_.Name -like 'TestVm.*.ps1' -or $_.Name -like '*TestVm*.ps1' -or $_.Name -like 'TestVm.*.cs'}){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $destinationFull 'engine')}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LAB-RUNNER-SETUP.md') -Destination (Join-Path $destinationFull 'LAB-RUNNER-SETUP.md')
 foreach($jobInput in $inputs){Copy-Item -LiteralPath $jobInput.Directory -Destination (Join-Path $destinationFull ('jobs\'+$jobInput.Id)) -Recurse}
 $readyDirectory=Join-Path $destinationFull 'jobs\host-readiness'
