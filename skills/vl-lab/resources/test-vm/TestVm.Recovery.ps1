@@ -39,9 +39,10 @@ function Resume-TestVmReturn {
   $observed=Invoke-TestVmOperationLocked Inspect $Context $TimeoutSeconds
   if($observed.Id -ne $VmId -or $observed.CheckpointId -ne $BaselineCheckpointId -or $observed.State -cne $record.guest_state){throw 'Guest identity or observed state changed.'}
   if($v.PSObject.Properties['recovery_record_hash'] -and $v.recovery_record_hash -eq $actual){throw 'Recovery authority already consumed; reconcile again.'}
-  $preStaging=$null;$existingGuestReturn=$null
+  $preStaging=$null;$existingGuestReturn=$null;$retainedExport=$null
   if($record.PSObject.Properties['return_mode']){
    if($record.return_mode -ceq 'PreStaging'){$preStaging=Get-TestVmPreStagingDescriptor $record $v $Context $actual $holderBoundary}
+   elseif($record.return_mode -ceq 'ExistingVerifiedExport'){$retainedExport=Get-TestVmRetainedExportDescriptor $record $v $Context}
    elseif($record.return_mode -ceq 'RecoverExistingGuestFromOff'){$existingGuestReturn=Get-TestVmOffReturnDescriptor $record $v $Context $TimeoutSeconds $ExpiresUtc $holderBoundary}
    else{throw 'Unsupported explicit recovery mode.'}
   }
@@ -51,7 +52,7 @@ function Resume-TestVmReturn {
   $v|Add-Member -NotePropertyName grant_scope -NotePropertyValue ReturnOnly -Force
   $v|Add-Member -NotePropertyName recovery_record_hash -NotePropertyValue $actual -Force
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
-  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $preStaging $existingGuestReturn
+  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $preStaging $existingGuestReturn $retainedExport
  } finally {$m.ReleaseMutex();$m.Dispose()}
 }
 

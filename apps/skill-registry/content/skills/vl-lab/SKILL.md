@@ -47,7 +47,9 @@ Project safe owner/issue/window/run/state to the board. Failed publication retai
 
 ## Host session
 
-Use the canonical `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>` entry for one finite cycle. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
+There are two documented entries; the execution contract section "Which entry to use" has the table.
+For a product scenario run with a protected plan, use `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>`. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
+For an attended Vilya baseline or maintenance cycle, use the canonical entries with the standard verifier: Reserve, Checkpoint, guarded Ready, Invoke with `-NamePrefix 'narya-lab-'`, Complete.
 
 Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
 Owned child operations run within that session; do not request elevation for each command.
@@ -80,6 +82,7 @@ Guest rollback does not undo external CygNet/database/service writes. Product ow
 Keep Reconcile read-only. For Blocked, expired or interrupted ownership, require independently trusted human recovery authority and protected observed reconciliation evidence.
 Use Resume-TestVmReturn only for checked return under the same token/generation. Explicit PreStaging authority can return an unexpired owned grant after actual guest marker and preflight evidence checks. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
 For an existing staged guest that is Off, RecoverExistingGuestFromOff requires explicit evidence-only boot authority, genuine journal-bound GuestRoot and reviewed startup safety. It never permits product re-entry.
+For an Off slot that was already restored after a genuine export, ExistingVerifiedExport confirms the frozen export in place of a new export; read the contract for its record and checks.
 Read the execution contract for exact record fields, custody and consumed-authority rules. Missing or ambiguous authority preserves unavailable ownership.
 
 ## Evidence and limits

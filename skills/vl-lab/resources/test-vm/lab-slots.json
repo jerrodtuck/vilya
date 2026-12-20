@@ -5,7 +5,7 @@
   "measurement": "Read-only Get-VM and Get-VMSnapshot on the host. Approved baselines are recorded on #402.",
   "host_id": "JERROD-WIN-DEV",
   "guest_user": "lab-admin",
-  "guest_computer_name_note": "TODO(#402): null means not pinned. The verifier records the observed guest computer name in its evidence. Pin the value from the first approved run evidence of each slot.",
+  "guest_computer_name_note": "null means not pinned; the verifier then records the observed name and passes. Slot 02 is pinned from its first approved run evidence (#402 comment 7880632020). Slot 01 is pinned from its first standard verifier evidence under CygNetMCP #224. Slot identity uses VmId, VmName and BaselineCheckpointId, not the computer name; both slots can have the same name.",
   "slots": [
     {
       "slot": "01",
@@ -21,7 +21,7 @@
       "vm_name": "narya-lab-win11-02",
       "baseline_checkpoint_id": "ba7bdaab-a8d0-4240-8296-9c714bacca81",
       "baseline_checkpoint_name": "clean-windows-lab-admin-20261219",
-      "guest_computer_name": null
+      "guest_computer_name": "WINDEV2407EVAL"
     }
   ]
 }

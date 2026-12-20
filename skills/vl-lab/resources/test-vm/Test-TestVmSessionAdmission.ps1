@@ -28,7 +28,8 @@ try{
  $rejection=@(& powershell.exe -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Invoke-TestVmSession.ps1') -PlanPath $planPath -ApprovedPlanHash $badHash -PreflightOnly 2>&1)
  $ErrorActionPreference='Stop'
  Assert ($LASTEXITCODE -ne 0 -and -not(Test-Path $plan.ArtifactsPath)) 'Actual preflight ABI rejection before prompt/lease/VM'
- # Runner prefix guard: the default prefix refuses a lab target; the exact lab prefix passes to WhatIf.
+ # Regression guards for the existing runner prefix guard: they pass on master by design (#410 comment 7880934968).
+ # The default prefix refuses a lab target; the exact lab prefix passes to WhatIf.
  $script:prefixInspects=0;$fixtureVm=[guid]::NewGuid();$fixtureBaseline=[guid]::NewGuid()
  function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){$script:prefixInspects++;@{Name='narya-lab-fixture';Id=$fixtureVm;CheckpointId=$fixtureBaseline}}
  $binding=@{VmName='narya-lab-fixture';VmId=$fixtureVm;ScenarioPath=(Join-Path $root 'scenario.ps1');PayloadPath=$payload;CheckpointName='fixture';Credential=[pscredential]::new('fixture',(ConvertTo-SecureString fixture -AsPlainText -Force));ArtifactsPath=(Join-Path $root 'never-created');GuestOnly=$true;ReservationPath='unused';Token='unused';Generation=1;VerifyBaseline={$true};WhatIf=$true}
