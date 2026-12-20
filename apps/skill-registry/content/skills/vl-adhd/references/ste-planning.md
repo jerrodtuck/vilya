@@ -69,7 +69,7 @@ An absent feature makes its rule inapplicable to that passage, not optional wher
 | 8.4 | Count a list introduction and each subsequent item separately at the applicable sentence limit. |
 | 8.5 | Count a parenthetical group once in its containing sentence. Count its prose separately as another sentence. |
 | 8.6 | Count each number, number with unit, abbreviation, identifier, quoted artifact, fixed title or proper name as one unit. |
-| 8.7 | Count a valid hyphenated group once. Do not create long artificial groups to evade limits. |
+| 8.7 | Count a valid hyphenated group once. Do not create long artificial groups to evade limits. Keep a normal space between words and between a word and a number, identifier or other literal. Do not delete spaces or join words to reduce a count. If a sentence is too long, divide it. |
 | 9.1 | If a replacement changes grammar or meaning, reconstruct the sentence. |
 | 9.2 | Check restricted senses, context, grammatical function and dictionary help in the actual sentence. |
 | 9.3 | Reject invented phrasal verbs. Use only dictionary-approved combinations in their restricted senses. |
