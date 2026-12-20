@@ -1,0 +1,1 @@
+Fix the lab scenario step so that the guest receives the selected entry, scenario.ps1 or continuation.ps1. Before this fix, the guest got no entry and every scenario run failed. Add a focused local check, Test-TestVmScenarioEntry.ps1. Refs #402.

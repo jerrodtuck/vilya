@@ -39,6 +39,7 @@ Product owners must replace generic legacy entries with thin forwarders resolvin
 Forwarders must stop if the canonical folder or capability is missing. They must not preserve a direct legacy mutation fallback.
 
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
+Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
 
 Normal Invoke-TestVm reads the per-VM CurrentUser DPAPI file without prompting when Credential is omitted. Use guest-local lab-admin; Cyg setup owns pair-unique password and 1Password recovery. Missing/unreadable or mismatched data fails with an explicit enrollment recovery step. The vault is outside normal runs. Both VM IDs require their own bound enrollment file under the actual runner identity.
