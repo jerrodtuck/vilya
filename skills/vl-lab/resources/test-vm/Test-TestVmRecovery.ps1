@@ -49,7 +49,7 @@ try {
  $scenario=Join-Path $root 'scenario.ps1';'exit 0'|Set-Content $scenario
  $payload=Join-Path $root 'payload.bin';'fixture'|Set-Content $payload
  $credential=[pscredential]::new('fixture',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))
- foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Retained','RetainedChanged','RetainedVerifier','RetainedBroadAcl')|Where-Object {-not $Only -or $_ -in $Only}){
+ foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Retained','RetainedChanged','RetainedVerifier','RetainedBroadAcl','RetainedReceiptSwap')|Where-Object {-not $Only -or $_ -in $Only}){
   $script:calls=@();$script:fail=''
   $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:fakeBaseline=$baseline
   $g=New-TestVmReservation $id $baseline fixture/repo 402 fixture $case ([datetime]::UtcNow.AddHours(1))
@@ -197,6 +197,24 @@ try {
    [IO.Directory]::SetAccessControl($exportRoot,$broad)
    DeniedFor {Resume-TestVmReturn @parameters} 'Retained root ACL too broad'
    Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash -and ($script:calls -join ',') -eq 'Inspect') 'Broad retained export ACL denied before mutation'
+   continue
+  }
+  if($case -eq 'RetainedReceiptSwap'){
+   # After the member hash check reads the run receipt, put a different valid receipt in its place (#415).
+   $script:receiptSwapped=$false
+   function Get-FileHash {param([string]$Path,[string]$LiteralPath,[string]$Algorithm='SHA256')
+    $target=if($LiteralPath){$LiteralPath}else{$Path}
+    $actualHash=Microsoft.PowerShell.Utility\Get-FileHash -LiteralPath $target -Algorithm $Algorithm
+    if(-not $script:receiptSwapped -and $target -ieq $runFile){
+     $script:receiptSwapped=$true
+     @{VmId=[string]$id;CheckpointId=[string]$baseline;GuestRoot=$context.GuestRoot;Export='Succeeded';Diagnostics='Succeeded';FinishedUtc=[datetime]::Parse($finished).ToUniversalTime().AddSeconds(-1).ToString('o')}|ConvertTo-Json|Set-Content $runFile;Protect-Record $runFile
+    };$actualHash
+   }
+   Denied {Resume-TestVmReturn @parameters}
+   Remove-Item Function:\Get-FileHash
+   Assert $script:receiptSwapped 'Receipt swap fixture ran after the member hash check'
+   Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash) 'Receipt swapped after its hash check is refused before lease change'
+   Assert (@($script:calls|Where-Object {$_ -eq 'Restore'}).Count -eq 0) 'Receipt swapped after its hash check cannot reach Restore'
    continue
   }
   if($case -eq 'RetainedVerifier'){$parameters.VerifyBaseline={param($c)$false}}
