@@ -86,7 +86,7 @@ export const NODES: Record<string, FlowNode> = {
     title: "Review & merge",
     c: "--merge",
     bodyHtml: `
-    <p>The operator's side of the handshake — <b>nothing merges without you</b>. Finish (or night-shift) leaves an open PR; this skill lands it:</p>
+    <p>The operator's side of the handshake — <b>nothing merges without you</b>, except a <code>tests-only</code> PR that passes every gate under a standing merge authorization you recorded for the repo (default: none). Finish (or night-shift) leaves an open PR; this skill lands it:</p>
     <ul><li><b>Triage first</b> — CI status, the crucible signal + test counts in the PR's Verification section, diff size. Most loop PRs merge on review alone.</li>
     <li><b>Post-dispatch corrections are merge-gate items</b> — never chip-messaging items. Verify rulings/amendments/stand-downs reached the PR body / code / docs; if absent and the chip is done, attributed squash note or hold merge. Send-to-chip is best-effort only and never load-bearing.</li>
     <li><b>Smoke is yours by default</b> — confirm you already smoked in the feature worktree. The agent does <b>not</b> launch the app unless you ask (optional prep for unfamiliar / night-shift PRs).</li>

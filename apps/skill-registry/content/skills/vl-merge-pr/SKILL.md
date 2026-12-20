@@ -61,7 +61,9 @@ legacy removal/kill advice. Sidebar chat archival does not archive a worktree.
 > leaves them overnight **unreviewed** (morning batch — not chip as-they-open review);
 > [/vl-prune](../vl-prune/SKILL.md) cleans Cursor + Claude (chip `claude/*` and night-shift
 > `feat|fix|docs/*`) worktrees after squash. This skill is the operator's side of the
-> handshake — **nothing merges without it**. Repo / test command / default branch come from
+> handshake — **nothing merges without the operator's turn**, with one exception: a valid
+> [standing merge authorization](#standing-merge-authorization) that the operator recorded
+> in advance for a `tests-only` PR. Repo / test command / default branch come from
 > this repo's `docs/project-tracking/GITHUB-PROJECTS.md` config block.
 > [/vl-adhd](../vl-adhd/SKILL.md) (shared writing policy — load it).
 
@@ -309,6 +311,69 @@ substitute for returning.
   hits Permission denied on an eligible row, see [/vl-prune](../vl-prune/SKILL.md) §5a —
   leftover `cursor-agent-worker` may hold `--worker-dir`; `/vl-prune --apply` kills matching
   PIDs (no second ask) and re-removes.
+
+## Standing merge authorization
+
+This section is the one exception to the operator merge turn (#379, option B, operator
+ruling 2026-12-20). One rule applies on all three orch hosts: `/vl-orch-claude`,
+`$vl-orch-codex` and `/vl-orch-cursor`. A recorded authorization is operator merge
+authorization that the operator gave in advance. Without a valid record, each merge keeps
+its operator turn, as in §1–§4.
+
+Before a merge without an operator turn, check every item below. If one item fails or you
+cannot check it, do not merge.
+
+1. **Opt in.** Read the `Merge authorization` row in the repo's Repo config
+   (`docs/project-tracking/GITHUB-PROJECTS.md`). A missing row, an empty value, the value
+   `none` or an unreadable row means no authorization.
+2. **Record.** The row must link a dated entry in `docs/DECISIONS.md` of the same repo. The
+   entry must say that the operator decided it. A record in another repo gives no authorization.
+3. **Where to read.** Read the row and the entry from the default branch at merge time.
+   Never read them from the PR branch.
+4. **Class.** Only an issue whose kickoff declares merge routing `tests-only` qualifies. A
+   missing routing does not qualify. `local-smoke` and `live-only` always go to the operator.
+   For a qualifying PR, this item replaces the §2 operator confirmation that no smoke is owed.
+5. **Minimum gates.** All of these must hold:
+   1. The PR body carries `Closes #<N>` for the owning issue.
+   2. Run the repo Test command on the PR head. It must pass. Keep the counts for the merge note.
+   3. A PR that changes code carries a crucible signal of `Ready` with no blockers.
+   4. The owning issue has no `needs:decision` label. Each ruling posted after dispatch is
+      in the PR (§1, post-dispatch corrections).
+   5. GitHub reports the PR mergeable, and no check is red. A check that has not finished
+      cannot be checked (item 11).
+   6. The PR does not change `docs/DECISIONS.md`, unless an architect ruling on the owning
+      issue covers that change.
+6. **Add, never remove.** A repo record can add a gate or a protected path. It cannot remove
+   or weaken a gate in item 5.
+7. **Never qualifies.** A PR that changes the `Merge authorization` row, the authorizing
+   record or the text of this skill never qualifies.
+8. **Who.** Only the orch seat merges under this rule. Night-shift, the architect, the
+   Planner and workers never merge under it.
+9. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
+   post a merge note on the owning issue. The note names the record and gives the test counts.
+10. **Revoke.** The operator revokes by removing the row, or with the comment that the record
+    names. Check both before each merge. A revocation applies to the next merge.
+11. **Fail closed.** If one item fails or you cannot check it, do not merge. Tell the operator
+    which item failed. The normal operator turn applies.
+
+| Scenario | Required result |
+| --- | --- |
+| No row, empty value or `none` | Operator turn |
+| Row present, record missing or in another repo | Operator turn |
+| Routing `local-smoke`, `live-only` or missing | Operator turn |
+| PR changes the row, the record or the merge skill text | Operator turn |
+| A gate fails or cannot be checked | Operator turn |
+| Row and record valid, routing `tests-only`, all gates hold | Orch merges the pinned head and posts the merge note |
+| Operator revoked | Operator turn |
+
+Merge note shape (on the owning issue, after the §4c merge returns success):
+
+```text
+Merged PR #<n> under standing merge authorization: <record link> (row read from <default branch> at <sha>).
+Tested head <sha>; routing tests-only; Test command <command>: <counts>; crucible Ready.
+```
+
+The §5 return, board check and prune handoff still apply after the merge.
 
 ## Honesty bar
 

@@ -148,6 +148,12 @@ function buildConfigSections(config: GithubProjectsConfig): string {
       config.customComponentPolicy.trim(),
       "repo rule and authoritative approval record; explicitly `n/a` with why no special approval gate applies",
     ],
+    // Merge authority is an operator decision: keep a recorded row exactly, never invent one.
+    [
+      "**Merge authorization**",
+      config.mergeAuthorization.trim(),
+      "optional; `none`, or the PR class plus a link to the operator-decided dated entry in this repo's `docs/DECISIONS.md` (see `/vl-merge-pr` Standing merge authorization); blank or `none` means no authorization",
+    ],
     [
       "Default branch",
       backtick(orPlaceholder(config.defaultBranch, PLACEHOLDER.defaultBranch)),

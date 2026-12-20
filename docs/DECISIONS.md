@@ -2,6 +2,32 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-20 — Standing merge authorization for tests-only PRs, narrow and opt-in (#379)
+
+**Decision:** Option B. The Vilya skills honor a standing merge authorization that a repo records, narrowly. The rule is one shared section in `skills/vl-merge-pr/SKILL.md` ("Standing merge authorization"). Only `tests-only` PRs qualify, only on the orch seat, only with a `Merge authorization` row and an operator-decided dated `docs/DECISIONS.md` entry in the same repo, and only when every minimum gate holds. If one item fails or cannot be checked, the orch does not merge and the operator turn applies. Night-shift never merges. Vilya's own row is `none` (decided by the operator, 2026-12-20, operator-direct relayed via `vilya-orch`: "Go with option B for #379.").
+
+Two parts are defaults, not operator words. The operator can change either before the implementation merges:
+1. **Hosts:** one rule for all three orch hosts (Claude Code, Codex, Cursor), not Cursor only.
+2. **Rules:** rules 1 to 8 of the Planner's decision request apply as written.
+
+**Options considered:**
+1. (A) No. Each merge keeps its operator turn — cost: each PR waits for an operator turn. Tirith PRs #28, #29 and #30 each waited. The Tirith record keeps no effect.
+2. **(B) Yes, narrow** — cost: no human reads the diff before a `tests-only` merge. The tests, the crucible and the gates are the only review. New rules to keep correct on three hosts. ← chosen
+3. (C) Yes, broad: any merge routing — cost: `local-smoke` needs a human at the screen, and `live-only` needs the live environment. A wrong merge has no human check at all. Not planned.
+
+**Why:** The operator asked to stop the babysitting of tests-only merges (#379 request 3). Option B reuses the gates that the operator decided in the Tirith record as the fixed minimum and keeps every other routing with the operator. One shared rule cannot drift between hosts.
+
+**Consequences:**
+- No repo gains a merge right from this entry. A repo opts in only with its own row and its own operator-decided record. Vilya has no row value other than `none`.
+- The Planner's merge routing becomes load-bearing. A wrong `tests-only` routing in a kickoff removes the human check for that PR.
+- The shared minimum protects only `docs/DECISIONS.md`. A repo record adds its own protected paths (Planner consult note 2).
+- The record must be in the same repo as the row. The `jerrodtuck/tirith-frontend` row links the `tirith-engine` entry, so it has no effect until that repo has its own entry (consult note 3).
+- The `jerrodtuck/tirith-engine` record of 2026-10-17 can take effect when the Tirith seats load the new skill text. A Tirith entry quotes the operator on 2026-11-03: "Approving PRs is my decision with /vl-merge-pr". The operator confirms or revokes that record in `tirith-engine`; this entry does neither.
+- Setup → Regenerate keeps a recorded `Merge authorization` value exactly and never writes one.
+- No merge ran under the rule in #379. The first real use is in a repo that records a row.
+
+**Evidence:** #379 comments 7892559059 (Planner decision request, options, rules 1 to 8), 7892696712 (operator ruling, option B), 7892836574 (kickoff, verification plan and consult notes).
+
 ## 2026-12-20 — One elevated session per lab cycle; admin runner retired (#402)
 
 **Decision:** Keep the design on master: one elevated Windows PowerShell 5.1 session for each lab cycle, thus one UAC prompt for each session. Retire the `NaryaLabRunner` account, scheduled task, profile and `C:\ProgramData\NaryaLabRunner`. Branch `codex/402-runner-setup` (`57ea47b`) is superseded and will not be merged (decided by the operator, 2026-12-20).

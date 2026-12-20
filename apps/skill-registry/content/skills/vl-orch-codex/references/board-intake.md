@@ -1,7 +1,7 @@
 # Board intake and adaptive watches (#384)
 
 Read this contract with the applicable host adapter before intake or parked-watch changes.
-This contract covers #379 requests 1 and 2 once. Standing merge authorization remains separate and unresolved.
+This contract covers #379 requests 1 and 2 once. Request 3, standing merge authorization, is one shared rule in [vl-merge-pr](../../vl-merge-pr/SKILL.md#standing-merge-authorization).
 The owning issue holds direction, questions, rulings, plans and evidence. Local state holds transport bookkeeping only.
 
 ## Publish and consume a handoff
