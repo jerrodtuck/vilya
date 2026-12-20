@@ -214,7 +214,7 @@ Legacy chat dispatch: requests retain ranked-triage meaning; board polling requi
 Unmarked and record-only sources never dispatch. Pending intake never bypasses plan, dependency or authority gates.
 When parking a fork, require the worker's options on the owning issue and needs:decision before returning.
 Register that issue for answer, edit and label reconciliation. Keep the same question durable; do not repeat unchanged wakes.
-Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). Without a valid record, each merge keeps its operator turn.
+Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422) is a second shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). Without a valid record or a current grant, each merge keeps its operator turn.
 
 ## Your job
 

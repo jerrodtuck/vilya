@@ -2,6 +2,32 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-20 — Temporary operator merge grant for tests-only PRs, given in the orch's own chat (#422)
+
+**Decision:** The Vilya skills honor a temporary merge grant that the operator gives in the chat of the orch that merges. The rule is its own section in `skills/vl-merge-pr/SKILL.md` ("Temporary operator grant"), next to "Standing merge authorization". It covers only `tests-only` PRs that pass every minimum gate of the standing rule. It never covers `local-smoke`, `live-only`, lab or host work, or a PR that changes the merge rules or an authorization record. The grant ends at the operator's next message in that chat, at an end that the operator stated, or when the orch cannot quote the grant. Each merge leaves a note on the owning issue that quotes the grant. Night-shift never merges. The operator confirmed the scope on 2026-12-20 ("Scope is right", operator-direct in the `vilya-orch` chat, relayed via the #422 issue body and found by the Planner's transcript search).
+
+Four parts are defaults from the Planner's consult notes, not operator words. The operator can change each before the implementation merges:
+1. **No separate grant record.** Each merge note quotes the grant. After a crash or a new session, the grant is gone.
+2. **Time limit.** An end that the operator states ends the grant. No limit is added when the operator states none.
+3. **Lab or host work.** Work that runs on or changes a lab VM or the host computer, and code or instructions that control them, for example a file under `skills/vl-lab/`.
+4. **Unclear words.** They give no grant. The orch asks one question, and no answer means no grant.
+
+**Options considered:**
+1. (A) No temporary grant. Only a standing record or a per-PR operator turn merges — cost: the orch refuses or ignores the operator's chat permission, and tests-only PRs wait while the operator is away.
+2. **(B) A narrow temporary grant: `tests-only`, every standing gate, its own source, end and fail-closed rules** — cost: no human reads the diff of a covered PR before it merges. One more rule to keep correct on three hosts. ← chosen
+3. (C) A broad grant: any routing, or any words such as "whatever you need" — cost: `local-smoke` needs a human at the screen, `live-only` needs the live environment, and the orch decides merge rights from words that do not name a merge. Outside the scope that the operator confirmed.
+
+**Why:** The operator said on 2026-12-20 (operator-direct, `vilya-orch` chat): "sometimes i do give permission to orch to merge without my perm because i am going to be [away] but don't want to be a blocker." The skill named only the standing record, so an orch that followed the text could refuse that permission. Option B reuses the standing rule's class and gates by link, so the two exceptions cannot drift apart.
+
+**Consequences:**
+- No merge right exists until the operator writes a grant in an orch's own chat. This entry, the issue and the PR are not grants.
+- A grant does not survive a new session, a crash or lost context. The operator gives a new one.
+- Merge notes quote operator chat text on the owning issue. In a public repo that quote is public.
+- The early check against 2026-12-20 shows that this rule would not have merged PRs #416–#419. #416 is `live-only`, #417 is `local-smoke`, and #418 and #419 change files under `skills/vl-lab/`. #419 also carried `Refs #413`, not `Closes`.
+- No merge ran under a grant in #422. The first real use is the proof.
+
+**Evidence:** #422 issue body (scope and operator quotes) and comment 7895635311 (Planner kickoff, verification plan and consult notes 1 to 4); prior entry `2026-12-20 — Standing merge authorization for tests-only PRs, narrow and opt-in (#379)`; PR #421 (`fb080e2`).
+
 ## 2026-12-20 — Standing merge authorization for tests-only PRs, narrow and opt-in (#379)
 
 **Decision:** Option B. The Vilya skills honor a standing merge authorization that a repo records, narrowly. The rule is one shared section in `skills/vl-merge-pr/SKILL.md` ("Standing merge authorization"). Only `tests-only` PRs qualify, only on the orch seat, only with a `Merge authorization` row and an operator-decided dated `docs/DECISIONS.md` entry in the same repo, and only when every minimum gate holds. If one item fails or cannot be checked, the orch does not merge and the operator turn applies. Night-shift never merges. Vilya's own row is `none` (decided by the operator, 2026-12-20, operator-direct relayed via `vilya-orch`: "Go with option B for #379.").
