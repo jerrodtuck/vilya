@@ -32,7 +32,7 @@ Read the [execution contract](resources/test-vm/README.md) before invocation. Pr
 For slots 01 and 02 the default verifier is the shipped standard baseline verifier, `resources/test-vm/TestVm.BaselineVerifier.ps1`, with the reviewed slot values in `resources/test-vm/lab-slots.json`.
 A product writes its own reviewed verifier only when it needs extra checks. That verifier must meet the same contract.
 Use elevated Windows PowerShell 5.1 with Hyper-V and PowerShell Direct. Without the authorized host route, STOP before reservation or mutation.
-Vilya owns this engine. Anor product scenarios remain product-owned. Legacy Anor copies are not forwarding yet; external adoption remains unverified.
+Vilya owns this engine. Anor product scenarios remain product-owned. The 2026-12-20 [consumer check](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882658639) found one legacy copy, Anor `scripts/test-vm/`. It changes VMs with no reservation check and does not forward to this engine. That gap is open with the Anor board on [anor #825](https://github.com/jerrodtuck/anor/issues/825) ([finding](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882662028)). CygNetMCP has no VM mutator; its seats run this engine directly. The `jestrion` organization is not verified. On that date the host skill folders did not hold this skill; the operator install and its readback are owed on [#413](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882653154).
 Never use those legacy copies to bypass canonical ownership or a host gate.
 
 ## Status and reservation
