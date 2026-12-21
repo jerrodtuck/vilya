@@ -58,7 +58,7 @@ function Resume-TestVmReturn {
   # An unstarted return has no GuestRoot. The verifier gets an engine-made run folder that no run staged (#425).
   $hostEvidence=$preStaging
   if($unstarted){$Context.GuestRoot=$unstarted.VerifierGuestRoot;$hostEvidence=$unstarted}
-  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $hostEvidence $existingGuestReturn $retainedExport $freeSpace
+  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $hostEvidence $existingGuestReturn $retainedExport -CheckedFreeSpace $freeSpace
  } finally {$m.ReleaseMutex();$m.Dispose()}
 }
 

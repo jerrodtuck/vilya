@@ -49,7 +49,7 @@ Reconcile is read-only: it reports current ownership without force release or ta
 
 Each run checkpoint takes about 17–22 GB. Before #424 the return kept every run checkpoint, and on 2026-12-21 drive C: filled up. The checked return now removes the run checkpoints that its own run made (#424, #410 item 4).
 
-**Record.** `Checkpoint-TestVm.ps1` creates the checkpoint, reads it back and adds its ID and name to the lease field `run_checkpoints`, in creation order. A failed record write is a failed checkpoint step; its error names the checkpoint ID.
+**Record.** `Checkpoint-TestVm.ps1` creates the checkpoint, reads it back and adds its ID, name and disk paths to the lease field `run_checkpoints`, in creation order. A failed record write is a failed checkpoint step; its error names the checkpoint ID.
 The session path uses the same entry, so a session run checkpoint is recorded too. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
 
 **Return order.** Export, Restore, Ready, Verify, then the removal, then Verify again, then the Clean journal and the Available lease.
@@ -65,7 +65,7 @@ These checks mean that the checkpoint is a leaf of the tree, so Hyper-V deletes 
 The transport action `RemoveRunCheckpoint` refuses to run outside a checked return (Context `ReturnOnly` and lease `Returning`), and it refuses a checkpoint that the lease does not record.
 
 **Wait.** After the removal call, a bounded loop waits until the checkpoint is not listed, its disk files are gone and the VM reports no merge. A reported merge is recorded as `merge_observed`.
-A removal error, a wait timeout or a failed second verification leaves the lease `Blocked`. The record stays in the lease, so a later recovery return tries again. A recorded checkpoint that is already absent counts as removed (`Absent`).
+A removal error, a wait timeout or a failed second verification leaves the lease `Blocked`. The record stays in the lease, so a later recovery return tries again. A recorded checkpoint that is already absent counts as removed (`Absent`) only after the same wait: its recorded disk files are gone and no merge is reported.
 
 **Evidence.** Each return with a record writes `run-checkpoint-removal-<UTC>.json` into Context.ArtifactsPath, also after a failure (`completed` false). It lists each checkpoint with its disposition (`Removed`, `Absent` or `Retained`), reason, `merge_observed` and the elapsed time. The lease field `run_checkpoint_outcomes` holds the same list. Neither holds a token.
 Do not delete run checkpoints by hand under a grant.

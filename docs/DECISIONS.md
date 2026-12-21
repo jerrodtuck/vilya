@@ -5,10 +5,10 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 ## 2026-12-21 — Remove each run's own checkpoint at the checked return, and gate cycles on free space (#424)
 
 **Decision:** The checked return removes the run checkpoints that its own run recorded, after the first baseline verification passes, and verifies again before it releases the slot. Reserve and each return refuse below a configured free-space minimum. This delivers #424 items 1–3 and the deferred #410 item 4.
-- `Checkpoint-TestVm.ps1` records each run checkpoint ID and name in the lease (`run_checkpoints`). A lease with no record has no removal.
+- `Checkpoint-TestVm.ps1` records each run checkpoint ID, name and disk paths in the lease (`run_checkpoints`). A lease with no record has no removal.
 - New return order: Export, Restore, Ready, Verify, remove (newest first), Verify, Clean journal, Available.
 - A recorded checkpoint is removed only when its ID and name match one checkpoint, it is not the baseline, not the current parent and has no child. Any other is retained and recorded with its reason, and the return continues.
-- A removal error, a wait timeout or a failed second verification leaves the lease `Blocked`. An absent recorded checkpoint counts as removed in a later recovery return.
+- A removal error, a wait timeout or a failed second verification leaves the lease `Blocked`. An absent recorded checkpoint counts as removed in a later recovery return, after the same wait for its disk files and any merge.
 - Free-space minimums: 40 GB for Reserve and 10 GB for a return, host values in `lab-slots.json`. The gate covers Complete, every Resume mode and both session returns, and refuses before any lease write.
 
 Four parts are consult-note defaults from the Planner, not operator words. The operator can change each on #424:

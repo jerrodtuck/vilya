@@ -12,7 +12,7 @@ function Get-TestVmFreeSpaceMinimum {
  $block=$data.PSObject.Properties['free_space_minimum_gb']
  if(-not $block){return $default}
  if($block.Value -isnot [pscustomobject]){throw 'Invalid free_space_minimum_gb in lab-slots.json; the call is refused.'}
- foreach($name in $block.Value.PSObject.Properties.Name){if($name -cnotin @('reserve','return')){throw 'Unknown free_space_minimum_gb key in lab-slots.json; the call is refused.'}}
+ foreach($name in @($block.Value.PSObject.Properties | ForEach-Object {$_.Name})){if($name -cnotin @('reserve','return')){throw 'Unknown free_space_minimum_gb key in lab-slots.json; the call is refused.'}}
  $entry=$block.Value.PSObject.Properties[$Stage.ToLowerInvariant()]
  if(-not $entry){return $default}
  $value=$entry.Value

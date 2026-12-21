@@ -42,7 +42,7 @@ function Invoke-TestVmSessionOwnedReturn($State,$Grant,$Context) {
    $v.state='Returning';Write-TestVmLease $Grant.ReservationPath $v
   }
   $null=Assert-TestVmGrant $Context.VmId $Grant.ReservationPath $Grant.Token $Grant.Generation $Context.CheckpointId -ReturnOperation
-  Invoke-TestVmCheckedReturnLocked $v $Context.VmId $Context.CheckpointId $Grant.ReservationPath $Grant.Token $Grant.Generation $Context (Invoke-TestVmSessionVerifier $plan) $plan.OperationTimeoutSeconds $null $null $null $freeSpace
+  Invoke-TestVmCheckedReturnLocked $v $Context.VmId $Context.CheckpointId $Grant.ReservationPath $Grant.Token $Grant.Generation $Context (Invoke-TestVmSessionVerifier $plan) $plan.OperationTimeoutSeconds -CheckedFreeSpace $freeSpace
  }finally{$m.ReleaseMutex();$m.Dispose()}
 }
 function Get-TestVmSessionPredicates($Plan,$Grant) {

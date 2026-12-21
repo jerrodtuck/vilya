@@ -49,7 +49,7 @@ function Invoke-TestVmOperationLocked {
                 # Only this run's recorded checkpoint, after the verified restore (#424). Every check runs again here.
                 $substage='RunCheckpointRemoval'
                 . ([scriptblock]::Create($removalSource))
-                return (Invoke-TestVmRunCheckpointRemovalCore -VmId $c.VmId -VmName $c.VmName -BaselineCheckpointId $c.CheckpointId -RunCheckpointId $c.RunCheckpointId -RunCheckpointName $c.RunCheckpointName -WaitSeconds ([math]::Max(1,$timeoutSeconds-5)))
+                return (Invoke-TestVmRunCheckpointRemovalCore -VmId $c.VmId -VmName $c.VmName -BaselineCheckpointId $c.CheckpointId -RunCheckpointId $c.RunCheckpointId -RunCheckpointName $c.RunCheckpointName -RecordedDisks ([string[]]@($c['RunCheckpointDisks'] | Where-Object {$_})) -WaitSeconds ([math]::Max(1,$timeoutSeconds-5)))
             }
             if ($action -eq 'Preflight' -and $vm.State -ne 'Running') { throw 'Start the designated guest before credential preflight.' }
             if ($action -eq 'Ready' -and $vm.State -ne 'Running') { Start-VM -VM $vm }

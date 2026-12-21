@@ -65,7 +65,7 @@ function Remove-VMSnapshot{param($VMSnapshot,[switch]$Confirm)
 }
 function Assert-TestVmAdministrator {}
 function Reset-Hv([guid]$Baseline){$script:hv=@{Snaps=@(New-FakeSnapshot $Baseline 'baseline');Parent=$Baseline;Removed=@();Stuck=$false;MergePolls=0}}
-function Invoke-Core([guid]$Baseline,[guid]$Target,[string]$Name,[int]$Wait=5){Invoke-TestVmRunCheckpointRemovalCore -VmId ([guid]::NewGuid()) -VmName 'narya-test-fixture' -BaselineCheckpointId $Baseline -RunCheckpointId $Target -RunCheckpointName $Name -WaitSeconds $Wait -PollMilliseconds 50}
+function Invoke-Core([guid]$Baseline,[guid]$Target,[string]$Name,[int]$Wait=5,[string[]]$Disks=@()){Invoke-TestVmRunCheckpointRemovalCore -VmId ([guid]::NewGuid()) -VmName 'narya-test-fixture' -BaselineCheckpointId $Baseline -RunCheckpointId $Target -RunCheckpointName $Name -WaitSeconds $Wait -PollMilliseconds 50 -RecordedDisks $Disks}
 
 # An ordinary approved recovery record for the Resume cases (the same shape as Test-TestVmRecovery.ps1).
 function Protect-Record($Path){
@@ -94,6 +94,7 @@ $cases=[ordered]@{
   $records=@((Get-Lease $s).run_checkpoints)
   Assert ($records.Count -eq 2 -and $records[0].name -ceq 'run-a' -and $records[1].name -ceq 'run-b') 'Records keep creation order'
   Assert ([guid]$records[0].id -eq $first.Id -and [guid]$records[1].id -eq $second.Id) 'Records hold the read-back checkpoint IDs'
+  Assert ($records[0].PSObject.Properties['disks'] -and $records[1].PSObject.Properties['disks']) 'Records hold the checkpoint disk paths'
   DeniedFor {New-TestVmRunCheckpointLocked -VmId $s.Id -BaselineCheckpointId $s.Baseline -ReservationPath $s.Grant.ReservationPath -Token $s.Grant.Token -Generation $s.Grant.Generation -RunCheckpointName 'run-a'} 'replacement prohibited'
   # A failed record write is a failed checkpoint step, and its error names the created checkpoint ID.
   $realWrite=${function:Write-TestVmLease};$message=''
@@ -158,6 +159,18 @@ $cases=[ordered]@{
   $baseline=[guid]::NewGuid();Reset-Hv $baseline
   $result=Invoke-Core $baseline ([guid]::NewGuid()) 'run-a'
   Assert ($result.Disposition -eq 'Absent' -and -not @($script:hv.Removed).Count) 'Core reports an unlisted checkpoint as Absent without a removal call'
+ }
+ T7bAbsentWaitsForFilesAndMerge={
+  # A checkpoint that is no longer listed counts as removed only when its recorded files are gone and no merge is reported.
+  $baseline=[guid]::NewGuid();Reset-Hv $baseline;$target=[guid]::NewGuid()
+  $file=Join-Path $root ([guid]::NewGuid().ToString('N')+'.avhdx');'disk'|Set-Content $file
+  DeniedFor {Invoke-Core $baseline $target 'run-a' 1 @($file)} 'did not finish'
+  Remove-Item -LiteralPath $file -Force
+  $script:hv.MergePolls=3
+  $result=Invoke-Core $baseline $target 'run-a' 5 @($file)
+  Assert ($result.Disposition -eq 'Absent' -and $result.MergeObserved -and $script:hv.MergePolls -eq 0 -and -not @($script:hv.Removed).Count) 'Absent waits until no merge is reported'
+  $v=[pscustomobject]@{run_checkpoints=@([pscustomobject]@{id=[string]$target;name='run-a';disks=@(5)})}
+  DeniedFor {Get-TestVmRunCheckpointRecord $v} 'Invalid run checkpoint record'
  }
  T8RemovalChecks={
   $baseline=[guid]::NewGuid();$target=[guid]::NewGuid()
@@ -241,6 +254,8 @@ $cases=[ordered]@{
   Assert ((Get-TestVmFreeSpaceMinimum Reserve (Join-Path $root 'absent.json')).MinimumGB -eq 40 -and (Get-TestVmFreeSpaceMinimum Return (Join-Path $root 'absent.json')).MinimumGB -eq 10) 'Code defaults without a file'
   '{"version":1}'|Set-Content $file
   Assert ((Get-TestVmFreeSpaceMinimum Reserve $file).Source -eq 'CodeDefault') 'Code default without a value'
+  '{"free_space_minimum_gb":{}}'|Set-Content $file
+  Assert ((Get-TestVmFreeSpaceMinimum Reserve $file).Source -eq 'CodeDefault' -and (Get-TestVmFreeSpaceMinimum Return $file).MinimumGB -eq 10) 'Code defaults for an empty block'
   '{"free_space_minimum_gb":{"reserve":55.5}}'|Set-Content $file
   Assert ((Get-TestVmFreeSpaceMinimum Reserve $file).MinimumGB -eq 55.5 -and (Get-TestVmFreeSpaceMinimum Reserve $file).Source -eq 'lab-slots.json' -and (Get-TestVmFreeSpaceMinimum Return $file).MinimumGB -eq 10) 'File value, and the default for the other stage'
   foreach($bad in @('{"free_space_minimum_gb":{"reserve":"40"}}','{"free_space_minimum_gb":{"reserve":0}}','{"free_space_minimum_gb":{"return":-1}}','{"free_space_minimum_gb":{"reserv":40}}','{"free_space_minimum_gb":40}','{"free_space_minimum_gb":{"return":null}}')){

@@ -5,5 +5,6 @@ param([Parameter(Mandatory)][guid]$VmId,[Parameter(Mandatory)][guid]$BaselineChe
 $m=Enter-TestVmLock $VmId
 try {
  # Creates the run checkpoint and records its ID and name in the lease, so the checked return can remove it (#424).
- New-TestVmRunCheckpointLocked -VmId $VmId -BaselineCheckpointId $BaselineCheckpointId -ReservationPath $ReservationPath -Token $Token -Generation $Generation -RunCheckpointName $RunCheckpointName -Cmdlet $PSCmdlet
+ # The entry writes nothing to the pipeline, as before #424; the session lifecycle calls it without capturing output.
+ $null=New-TestVmRunCheckpointLocked -VmId $VmId -BaselineCheckpointId $BaselineCheckpointId -ReservationPath $ReservationPath -Token $Token -Generation $Generation -RunCheckpointName $RunCheckpointName -Cmdlet $PSCmdlet
 } finally {$m.ReleaseMutex();$m.Dispose()}
