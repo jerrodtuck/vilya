@@ -6,12 +6,13 @@ No slot is allocated by installation. Both #402 slots remain Blocked until the p
 
 ### Which entry to use
 
-There is one engine and two documented entries. Both need one elevated Windows PowerShell 5.1 session for the complete cycle.
+There is one engine, two documented cycle entries and one operator-only reset entry. Each cycle needs one elevated Windows PowerShell 5.1 session for the complete cycle.
 
 | Cycle | Entry | Verifier |
 | --- | --- | --- |
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
 | Attended Vilya baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for slots 01 and 02 |
+| Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot 01` or `-Slot 02` (see Operator reset) | Standard baseline verifier for slots 01 and 02 |
 
 ### Attended cycle with the canonical entries
 
@@ -61,7 +62,7 @@ The removal runs only after the first verification passes. It takes the recorded
 - It is not the current parent of the VM.
 - It has no child checkpoint.
 
-These checks mean that the checkpoint is a leaf of the tree, so Hyper-V deletes its disk files and needs no merge. A checkpoint that fails a check is retained: the return records it, with its reason, in the lease field `retained_checkpoints` and in the receipt, and then continues. No guarded entry removes a retained checkpoint; each case needs an operator exception on its issue.
+These checks mean that the checkpoint is a leaf of the tree, so Hyper-V deletes its disk files and needs no merge. A checkpoint that fails a check is retained: the return records it, with its reason, in the lease field `retained_checkpoints` and in the receipt, and then continues. No guarded entry of a cycle removes a retained checkpoint. The operator reset removes each checkpoint below the baseline (see Operator reset).
 The transport action `RemoveRunCheckpoint` refuses to run outside a checked return (Context `ReturnOnly` and lease `Returning`), and it refuses a checkpoint that the lease does not record.
 
 **Wait.** After the removal call, a bounded loop waits until the checkpoint is not listed, its disk files are gone and the VM reports no merge. A reported merge is recorded as `merge_observed`.
@@ -166,7 +167,55 @@ All migrated files were inspected at local source 2ead4ef9691befac7d21f35d8348a4
 
 No Anor history was adopted or mutated; product scenarios remain outside this folder.
 
+## Operator reset
+
+`Reset-LabSlot.ps1` returns one lab slot on this host to its verified baseline (#429). It is the operator's usual path for a slot that ends `Blocked`, stays `Reserved` after a broken cycle, or holds checkpoints below its baseline.
+The operator being at the keyboard and approving UAC is the approval. No recovery record, hash pin or worker session is necessary.
+
+```powershell
+# Operator only, at an interactive elevated Windows PowerShell console (powershell.exe, not ISE):
+& "$engine/Reset-LabSlot.ps1" -Slot 01
+& "$engine/Reset-LabSlot.ps1" -Slot 01 -Force   # only for an unexpired Reserved lease or an unreadable lease file
+```
+
+**Who runs it.** Only the operator runs it, directly at the prompt. A session plan, a scenario and a worker script never call it. A worker never runs it or puts it in a brief.
+Before any read of the lease or the VM, the command refuses in each of these cases, and the refusal changes nothing:
+- The process is not elevated.
+- The host is not interactive: the Windows session is not interactive, the host is not the console (`ConsoleHost`), PowerShell started with `-NonInteractive`, or standard input is redirected. Session processes start with `-NonInteractive`.
+- A script calls it: a script frame other than `Reset-LabSlot.ps1` and `TestVm.SlotReset.ps1` is on the PowerShell call stack.
+
+**Checks before the first change.** Each refusal changes nothing:
+- The slot is in `lab-slots.json`, and its `host_id` is this host.
+- The protected guest credential of the VM loads. The reset asks for no password.
+- No live process holds the VM lock (`Global\NaryaTestVm-<VMId>`). `-Force` does not override a live holder. An abandoned lock, left by a process that ended, is accepted and recorded.
+- An unexpired `Reserved` lease needs `-Force`. The refusal prints the owner, the issue and the expiry. `-Force` ends that cycle: its next engine call fails at the grant check.
+- An unreadable lease file needs `-Force`. The reset then copies the old file, with any token value removed, to its log folder, and starts at generation 1.
+- The VM with the recorded ID has the recorded name. The baseline checkpoint with the recorded ID has the recorded name.
+
+**What it prints first.** The lease state, generation, owner, issue, session, run and expiry; the journal state (a `Dirty` journal means guest results that no one exported); the VM state and current parent; each checkpoint that it deletes; and each checkpoint that it keeps, with the reason. It asks no question.
+
+**The reset, under the VM lock.**
+1. It writes the lease as its own return-only grant (`Returning`, `grant_scope` `ReturnOnly`) with the old generation plus 1 and a new token. This ends each older grant. The lease records the checkpoints below the baseline in `run_checkpoints`, so the existing removal action accepts them.
+2. `Restore` restores the recorded baseline. It turns the VM off first.
+3. The existing removal (see Run checkpoints) deletes each checkpoint below the baseline, a child before its parent, with all its checks. The baseline and its ancestors, such as `clean-windows`, stay. A checkpoint that is not below the baseline (a side branch) also stays. A checkpoint that a removal check retains is printed with its reason, and the reset continues.
+4. `Ready` starts the VM.
+5. The standard baseline verifier runs once, with an engine-made placeholder GuestRoot. Its evidence goes into the log folder.
+6. Pass: the Clean journal, then the `Available` lease with an empty token. Exit code 0.
+
+A failed step writes the lease `Blocked` with an empty token, prints the failed step (and the failed verifier check), and exits 1. Run the command again; there is no attempt limit. The free-space gate does not stop a reset, because a reset frees space.
+
+**Result and log.** The command prints the lease state, generation, journal, VM state and the checkpoint list after the reset. Each run that passes the checks has one folder, `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC>`, with `reset.json` (the state before, the deleted and kept checkpoints, each step, each removal result, the verifier result and the state after), the removal receipt and the verifier evidence. No token, password or credential data goes into the log or the output.
+
+**Status.** The lease field `last_operator_reset` holds the start and end time, the result (`Released` or `Blocked`), the ended lease (state, generation, owner, issue, session, run, expiry), the `-Force` value, whether the lock was abandoned, the new generation, the failed step and the log path. `Get-TestVmReservation` and `Reconcile-TestVmReservation` return it, and Reserve copies it into each later lease.
+When a worker's grant fails and the status shows `last_operator_reset` with `ended.generation` equal to the worker's own generation, an operator reset ended that grant. The worker stops and reports. It starts no recovery work.
+
+**What it discards.** Guest results that no one exported are lost. When they are important, use a checked-return recovery mode (below) before the reset. The rule "never edit or release a lease file by hand" stays; this command is the one supported release outside the checked return.
+
+Reset source check: `powershell -NoProfile -File Test-TestVmSlotReset.ps1`. It uses fake Hyper-V commands and needs no VM and no elevation.
+
 ## Explicit checked-return recovery
+
+For a slot on this host, the operator reset above is the usual path. The recovery modes below stay for a return whose guest evidence must be kept.
 
 `Reconcile-TestVmReservation` remains read-only. `Resume-TestVmReturn.ps1` is an exceptional checked-return entry, not a force unlock.
 Its trusted caller must possess actual human-approved recovery for the exact owner, reservation and return action.

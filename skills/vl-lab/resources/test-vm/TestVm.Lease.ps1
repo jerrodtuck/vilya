@@ -34,20 +34,22 @@ function New-TestVmReservation {
     if($VmId -eq [guid]::Empty -or $BaselineCheckpointId -eq [guid]::Empty -or -not $OwnerRepo -or -not $Issue -or -not $Session -or -not $Run -or $ExpiresUtc.ToUniversalTime() -le [datetime]::UtcNow){throw 'Exact identities and future expiry required.'}
     $m=Enter-TestVmLock $VmId
     try {
-        $path=Get-TestVmLeasePath $VmId; $generation=1
+        $path=Get-TestVmLeasePath $VmId; $generation=1; $old=$null
         if(Test-Path -LiteralPath $path){$old=Read-TestVmLease $path;if($old.state -ne 'Available'){throw 'Existing ownership requires reconciliation.'};$generation=[long]$old.generation+1}
         $journal=Join-Path (Get-TestVmStateRoot) "$VmId.json"
         if(Test-Path -LiteralPath $journal){$dirty=Get-Content -LiteralPath $journal -Raw|ConvertFrom-Json;if($dirty.State -ne 'Clean'){throw 'Dirty journal requires reconciliation.'}}
         # Below the reserve minimum, Reserve writes no lease (#424).
         $freeSpace=Assert-TestVmFreeSpace $VmId Reserve
         $v=[ordered]@{version=1;host_id=$env:COMPUTERNAME;vm_id=[string]$VmId;owner_repo=$OwnerRepo;issue=$Issue;session=$Session;run=$Run;token=[guid]::NewGuid().ToString('N');generation=$generation;expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o');baseline_checkpoint_id=[string]$BaselineCheckpointId;state='Reserved';evidence_paths=@();free_space_at_reserve=(ConvertTo-TestVmFreeSpaceRecord $freeSpace)}
+        # A worker with an older grant can still see that an operator reset ended it (#429, condition 3).
+        if($old -and $old.PSObject.Properties['last_operator_reset']){$v.last_operator_reset=$old.last_operator_reset}
         Write-TestVmLease $path $v
         [pscustomobject]@{ReservationPath=$path;Token=$v.token;Generation=$generation;FreeSpace=$freeSpace}
     } finally {$m.ReleaseMutex();$m.Dispose()}
 }
 function Get-TestVmReservation([guid]$VmId) {
     $m=Enter-TestVmLock $VmId
-    try {Read-TestVmLease (Get-TestVmLeasePath $VmId) | Select-Object version,host_id,vm_id,owner_repo,issue,session,run,generation,expires_utc,baseline_checkpoint_id,state,evidence_paths} finally {$m.ReleaseMutex();$m.Dispose()}
+    try {Read-TestVmLease (Get-TestVmLeasePath $VmId) | Select-Object version,host_id,vm_id,owner_repo,issue,session,run,generation,expires_utc,baseline_checkpoint_id,state,evidence_paths,last_operator_reset} finally {$m.ReleaseMutex();$m.Dispose()}
 }
 function Reconcile-TestVmReservation([guid]$VmId) {
     # Read-only evidence. Expiry or missing process never releases ownership.

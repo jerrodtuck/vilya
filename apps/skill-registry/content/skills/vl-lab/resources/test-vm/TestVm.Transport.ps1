@@ -9,7 +9,8 @@ function Invoke-TestVmOperation {
 # Windows PowerShell 5.1 boundary: all Hyper-V/PS Direct calls run in bounded jobs.
 function Invoke-TestVmOperationLocked {
     param([string]$Action, [hashtable]$Context, [int]$TimeoutSeconds)
-    if ($Action -ne 'Inspect') {
+    # Inspect and ListCheckpoints only read; they need no grant.
+    if ($Action -notin @('Inspect','ListCheckpoints')) {
         $grant=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId -ReturnOperation:($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly -and $Action -in @('Export','Restore','Ready','RemoveRunCheckpoint'))
         if ($Action -eq 'RemoveRunCheckpoint') {
             # Only inside a checked return, and only a checkpoint that this run's lease records.
@@ -35,6 +36,12 @@ function Invoke-TestVmOperationLocked {
                 $snap = @(Get-VMSnapshot -VM $vm[0] | Where-Object { $_.Name -ceq $c.CheckpointName })
                 if ($snap.Count -ne 1) { throw 'Expected one exact checkpoint.' }
                 return @{Name=$vm[0].Name; Id=$vm[0].Id; CheckpointId=$snap[0].Id;State=[string]$vm[0].State}
+            }
+            if ($action -eq 'ListCheckpoints') {
+                # Read-only (#429): the VM with this exact ID and each of its checkpoints. It changes nothing.
+                $vm = Get-VM -Id $c.VmId
+                $checkpoints = @(Get-VMSnapshot -VM $vm | ForEach-Object { @{Id=[string]$_.Id; Name=[string]$_.Name; ParentSnapshotId=[string]$_.ParentSnapshotId; Disks=@($_.HardDrives | ForEach-Object { [string]$_.Path } | Where-Object { $_ })} })
+                return @{Id=[string]$vm.Id; Name=[string]$vm.Name; State=[string]$vm.State; ParentSnapshotId=[string]$vm.ParentSnapshotId; Checkpoints=$checkpoints}
             }
             $vm = Get-VM -Id $c.VmId
             if ($vm.Name -cne $c.VmName) { throw 'VM renamed.' }
