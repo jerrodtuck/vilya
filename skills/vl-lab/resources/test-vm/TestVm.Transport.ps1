@@ -10,10 +10,17 @@ function Invoke-TestVmOperation {
 function Invoke-TestVmOperationLocked {
     param([string]$Action, [hashtable]$Context, [int]$TimeoutSeconds)
     if ($Action -ne 'Inspect') {
-        $null=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId -ReturnOperation:($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly -and $Action -in @('Export','Restore','Ready'))
+        $grant=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId -ReturnOperation:($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly -and $Action -in @('Export','Restore','Ready','RemoveRunCheckpoint'))
+        if ($Action -eq 'RemoveRunCheckpoint') {
+            # Only inside a checked return, and only a checkpoint that this run's lease records.
+            if (-not ($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly) -or $grant.state -ne 'Returning') { throw 'Run checkpoint removal runs only inside a checked return.' }
+            if (@(Get-TestVmRunCheckpointRecord $grant | Where-Object {[guid]$_.id -eq [guid]$Context.RunCheckpointId -and [string]$_.name -ceq [string]$Context.RunCheckpointName}).Count -ne 1) { throw 'Checkpoint is not recorded by this run.' }
+        }
     }
-    $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds -ScriptBlock {
-        param($action, $c, $timeoutSeconds)
+    # The removal job runs the same reviewed function that the tests exercise (TestVm.RunCheckpoint.ps1).
+    $removalSource=if($Action -eq 'RemoveRunCheckpoint'){'function Invoke-TestVmRunCheckpointRemovalCore {'+${function:Invoke-TestVmRunCheckpointRemovalCore}.ToString()+'}'}else{''}
+    $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds,$removalSource -ScriptBlock {
+        param($action, $c, $timeoutSeconds, $removalSource)
         $ErrorActionPreference = 'Stop'
         $session = $null
         $substage='Connect'
@@ -37,6 +44,12 @@ function Invoke-TestVmOperationLocked {
                 if ($vm.State -ne 'Off') { Stop-VM -VM $vm -TurnOff -Force }
                 Restore-VMSnapshot -VMSnapshot $snap[0] -Confirm:$false
                 return
+            }
+            if ($action -eq 'RemoveRunCheckpoint') {
+                # Only this run's recorded checkpoint, after the verified restore (#424). Every check runs again here.
+                $substage='RunCheckpointRemoval'
+                . ([scriptblock]::Create($removalSource))
+                return (Invoke-TestVmRunCheckpointRemovalCore -VmId $c.VmId -VmName $c.VmName -BaselineCheckpointId $c.CheckpointId -RunCheckpointId $c.RunCheckpointId -RunCheckpointName $c.RunCheckpointName -RecordedDisks ([string[]]@($c['RunCheckpointDisks'] | Where-Object {$_})) -WaitSeconds ([math]::Max(1,$timeoutSeconds-5)))
             }
             if ($action -eq 'Preflight' -and $vm.State -ne 'Running') { throw 'Start the designated guest before credential preflight.' }
             if ($action -eq 'Ready' -and $vm.State -ne 'Running') { Start-VM -VM $vm }

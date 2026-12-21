@@ -7,6 +7,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\TestVm.SessionIO.ps1"
 $root=Join-Path $env:TEMP ('vilya-recovery-'+[guid]::NewGuid().ToString('N'))
 function Get-TestVmStateRoot {$root}
+function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]1TB}} # #424 gate: fake measurement, ample space
 function Assert($condition,$message){if(-not $condition){Write-Host $message;throw $message}}
 function Denied([scriptblock]$Action){$denied=$false;try{& $Action|Out-Null}catch{$denied=$true};Assert $denied 'Expected denied recovery'}
 function DeniedFor([scriptblock]$Action,[string]$Pattern){$message='';try{& $Action|Out-Null}catch{$message=$_.Exception.Message};Assert ($message -match $Pattern) "Expected denial matching '$Pattern'; observed '$message'"}

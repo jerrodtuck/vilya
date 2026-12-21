@@ -32,6 +32,8 @@ function Invoke-TestVmSessionOwnedReturn($State,$Grant,$Context) {
   $v=Read-TestVmLease $Grant.ReservationPath
   if($v.token -cne $Grant.Token -or $v.generation -ne $Grant.Generation -or $v.session -cne $plan.SessionId -or $v.run -cne $plan.RunId -or $v.vm_id -ne $plan.VmId -or $v.baseline_checkpoint_id -ne $plan.BaselineCheckpointId){throw 'Active controller grant custody changed.'}
   if([datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow){throw 'Expired active controller grant cannot be renewed implicitly.'}
+  # Below the return minimum, refuse before any lease write (#424).
+  $freeSpace=Assert-TestVmFreeSpace $Context.VmId Return
   if($v.state -eq 'Blocked'){
    if(-not $plan.PSObject.Properties['RecoveryAuthorityRef'] -or -not $plan.RecoveryAuthorityRef){throw 'Active failed-run recovery authority absent.'}
    $identity=Invoke-TestVmOperationLocked Inspect $Context $plan.OperationTimeoutSeconds
@@ -40,7 +42,7 @@ function Invoke-TestVmSessionOwnedReturn($State,$Grant,$Context) {
    $v.state='Returning';Write-TestVmLease $Grant.ReservationPath $v
   }
   $null=Assert-TestVmGrant $Context.VmId $Grant.ReservationPath $Grant.Token $Grant.Generation $Context.CheckpointId -ReturnOperation
-  Invoke-TestVmCheckedReturnLocked $v $Context.VmId $Context.CheckpointId $Grant.ReservationPath $Grant.Token $Grant.Generation $Context (Invoke-TestVmSessionVerifier $plan) $plan.OperationTimeoutSeconds
+  Invoke-TestVmCheckedReturnLocked $v $Context.VmId $Context.CheckpointId $Grant.ReservationPath $Grant.Token $Grant.Generation $Context (Invoke-TestVmSessionVerifier $plan) $plan.OperationTimeoutSeconds -CheckedFreeSpace $freeSpace
  }finally{$m.ReleaseMutex();$m.Dispose()}
 }
 function Get-TestVmSessionPredicates($Plan,$Grant) {

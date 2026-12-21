@@ -5,6 +5,11 @@
   "measurement": "Read-only Get-VM and Get-VMSnapshot on the host. Approved baselines are recorded on #402.",
   "host_id": "JERROD-WIN-DEV",
   "guest_user": "lab-admin",
+  "free_space_minimum_gb": {
+    "reserve": 40,
+    "return": 10
+  },
+  "free_space_note": "Host minimums in GB (2^30 bytes) for the free-space gate (#424). Reserve refuses below reserve; each checked return refuses below return, before it writes Returning. The gate measures each volume that holds a disk file of the VM and uses the smallest value. Without a value the code defaults are 40 and 10.",
   "guest_computer_name_note": "null means not pinned; the verifier then records the observed name and passes. Both slots are pinned. Slot 02 is pinned from its first approved run evidence (#402 comment 7880632020). Slot 01 is pinned from its standard verifier evidence in its checked recovery return (#402 comment 7881657012, #412). Slot identity uses VmId, VmName and BaselineCheckpointId, not the computer name; both slots can have the same name.",
   "slots": [
     {

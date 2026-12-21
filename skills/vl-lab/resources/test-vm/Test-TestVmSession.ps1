@@ -10,6 +10,7 @@ $root=Join-Path $env:TEMP ('vilya-session-'+[guid]::NewGuid().ToString('N'))
 New-TestVmSessionDirectory $root
 function Assert($condition,$message){if(-not $condition){throw $message}}
 function Get-TestVmStateRoot {$script:stateRoot}
+function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]1TB}} # #424 gate: fake measurement, ample space
 function Assert-TestVmSessionSupervision($State){if($script:lost){throw 'Fake supervision lost'}}
 function Test-TestVmSessionSupervision($State){-not $script:lost}
 function New-TestVmSessionCheckpoint($Plan,$Grant){$script:checkpoints++}

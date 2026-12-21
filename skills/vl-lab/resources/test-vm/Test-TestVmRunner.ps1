@@ -6,6 +6,7 @@ $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('narya-vm-tests-' + [guid]::Ne
 New-Item -ItemType Directory $testRoot | Out-Null
 $script:stateRoot = Join-Path $testRoot 'state'
 function Get-TestVmStateRoot { $script:stateRoot }
+function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]1TB}} # #424 gate: fake measurement, ample space
 $script:id = [guid]::NewGuid()
 $script:snapshot = [guid]::NewGuid()
 $script:calls = @()

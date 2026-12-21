@@ -4,6 +4,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.Progress.ps1"
 . "$PSScriptRoot\TestVm.SessionIO.ps1"
 . "$PSScriptRoot\TestVm.Lease.ps1"
+. "$PSScriptRoot\TestVm.FreeSpace.ps1"
+. "$PSScriptRoot\TestVm.RunCheckpoint.ps1"
 . "$PSScriptRoot\TestVm.Recovery.ps1"
 . "$PSScriptRoot\TestVm.PreStaging.ps1"
 . "$PSScriptRoot\TestVm.OffRecovery.ps1"

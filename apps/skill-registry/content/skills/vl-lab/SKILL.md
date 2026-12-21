@@ -68,13 +68,17 @@ Only approved initial setup uses interactive enrollment. Do not print passwords,
 
 Keep the immutable approved baseline distinct from a run checkpoint. Record actual host/VM/checkpoint identities and reset/retention information. Never replace a clean baseline with dirty state.
 Under the current grant, create the run checkpoint through the accepted guarded entry, then invoke the existing approved scenario. Preserve the grant across linked restarts and attended commands.
+The guarded entry records the run checkpoint ID and name in the lease. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
+Reserve refuses below the configured free-space minimum and writes no lease. Read the execution contract sections "Run checkpoints" and "Free-space gate".
 No VM creation/deletion, baseline replacement, force recovery or provisioning follows from this skill. Use existing ordinary run authorization; stop for real elevated-access, ownership or destructive-scope gates.
 
 ## Return and release
 
 Export required evidence before reset. Under the same reservation restore the selected approved baseline, then verify actual guest readiness, baseline-specific inventory and disk-chain integrity. A successful command exit alone proves neither restore nor readiness.
 The standard verifier does these checks for slots 01 and 02. It writes its evidence into the run's own artifacts folder from Context.
-Only after all checks pass mark Available and relinquish the grant. Failed export, failed restore, interruption or uncertain verification retains Blocked/unavailable ownership; no automatic force or retry.
+After the verification passes, the return removes the run checkpoints that this run recorded, newest first, and verifies again. It removes only a recorded leaf checkpoint that is not a baseline and not the current parent. It retains and records any other.
+Each return refuses below the configured free-space minimum before it writes Returning.
+Only after all checks pass mark Available and relinquish the grant. Failed export, failed restore, failed removal, interruption or uncertain verification retains Blocked/unavailable ownership; no automatic force or retry.
 Guest rollback does not undo external CygNet/database/service writes. Product owners retain their cleanup obligations. Preserve the protected source and other slot.
 
 ## Recovery boundary
