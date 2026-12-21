@@ -49,7 +49,7 @@ Reconcile is read-only: it reports current ownership without force release or ta
 
 Each run checkpoint takes about 17–22 GB. Before #424 the return kept every run checkpoint, and on 2026-12-21 drive C: filled up. The checked return now removes the run checkpoints that its own run made (#424, #410 item 4).
 
-**Record.** `Checkpoint-TestVm.ps1` creates the checkpoint, reads it back and adds its ID, name and disk paths to the lease field `run_checkpoints`, in creation order. A failed record write is a failed checkpoint step; its error names the checkpoint ID.
+**Record.** `Checkpoint-TestVm.ps1` creates the checkpoint, reads it back (with a fresh VM object until Hyper-V lists it, at most 30 s) and adds its ID, name and disk paths to the lease field `run_checkpoints`, in creation order. A failed record write is a failed checkpoint step; its error names the checkpoint ID.
 The session path uses the same entry, so a session run checkpoint is recorded too. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
 
 **Return order.** Export, Restore, Ready, Verify, then the removal, then Verify again, then the Clean journal and the Available lease.

@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 
 # Creates the run checkpoint under the grant, reads it back and records its ID and name in the lease, in creation order.
 function New-TestVmRunCheckpointLocked {
- param([guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[string]$RunCheckpointName,[System.Management.Automation.PSCmdlet]$Cmdlet)
+ param([guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[string]$RunCheckpointName,[System.Management.Automation.PSCmdlet]$Cmdlet,[int]$ReadbackSeconds=30,[int]$ReadbackPollMilliseconds=250)
  $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId
  Assert-TestVmAdministrator
  if(-not $RunCheckpointName -or $RunCheckpointName -match '[\r\n\x00]'){throw 'Run checkpoint name required.'}
@@ -13,8 +13,15 @@ function New-TestVmRunCheckpointLocked {
  if(-not @(Get-VMSnapshot -VM $vm | Where-Object {$_.Id -eq $BaselineCheckpointId}).Count){throw 'Baseline missing.'}
  if($Cmdlet -and -not $Cmdlet.ShouldProcess([string]$VmId,'Create per-run checkpoint')){return}
  Checkpoint-VM -VM $vm -SnapshotName $RunCheckpointName
- $created=@(Get-VMSnapshot -VM $vm | Where-Object {$_.Name -ceq $RunCheckpointName})
- if($created.Count -ne 1 -or [guid]$created[0].Id -eq $BaselineCheckpointId){throw "Run checkpoint readback failed ($($created.Count) checkpoints named '$RunCheckpointName': $(@($created|ForEach-Object {[string]$_.Id}) -join ', ')); the checkpoint step failed."}
+ # Hyper-V can list a new checkpoint a moment after Checkpoint-VM returns (slot 01, 2026-12-21: one immediate read found none).
+ # Read back with a fresh VM object until the checkpoint is listed, within a bound.
+ $timer=[Diagnostics.Stopwatch]::StartNew()
+ while($true){
+  $created=@(Get-VMSnapshot -VM (Get-VM -Id $VmId) | Where-Object {$_.Name -ceq $RunCheckpointName})
+  if($created.Count -or $timer.Elapsed.TotalSeconds -ge $ReadbackSeconds){break}
+  Start-Sleep -Milliseconds $ReadbackPollMilliseconds
+ }
+ if($created.Count -ne 1 -or [guid]$created[0].Id -eq $BaselineCheckpointId){throw "Run checkpoint readback failed ($($created.Count) checkpoints named '$RunCheckpointName' after $([int]$timer.Elapsed.TotalSeconds) s: $(@($created|ForEach-Object {[string]$_.Id}) -join ', ')); the checkpoint step failed, and a checkpoint that Hyper-V lists later is not recorded."}
  # The disk paths let a later return wait for their deletion even when the checkpoint is no longer listed.
  $disks=@($created[0].HardDrives | ForEach-Object {[string]$_.Path} | Where-Object {$_})
  $entry=[pscustomobject]@{id=[string]$created[0].Id;name=[string]$created[0].Name;disks=$disks;recorded_utc=[datetime]::UtcNow.ToString('o')}

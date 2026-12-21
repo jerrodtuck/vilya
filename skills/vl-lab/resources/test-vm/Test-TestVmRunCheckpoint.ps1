@@ -55,8 +55,12 @@ function Get-Receipt($Slot){@(Get-ChildItem -LiteralPath $Slot.Artifacts -Filter
 $script:hv=@{}
 function New-FakeSnapshot([guid]$Id,[string]$Name,$Parent=$null,[string]$File=$null){[pscustomobject]@{Id=$Id;Name=$Name;ParentSnapshotId=$Parent;HardDrives=@(if($File){[pscustomobject]@{Path=$File}})}}
 function Get-VM{param($Id) $status='Operating normally';if($script:hv.MergePolls -gt 0){$script:hv.MergePolls--;$status='Merging disks (50%)'};[pscustomobject]@{Id=$Id;Name='narya-test-fixture';ParentSnapshotId=$script:hv.Parent;Status=$status;OperationalStatus=@('Ok');HardDrives=@()}}
-function Get-VMSnapshot{param($VM) @($script:hv.Snaps)}
-function Checkpoint-VM{param($VM,$SnapshotName) $script:hv.Snaps=@($script:hv.Snaps)+@(New-FakeSnapshot ([guid]::NewGuid()) $SnapshotName)}
+# ListLag: the number of reads after Checkpoint-VM that do not yet list the new checkpoint, as Hyper-V did on slot 01.
+function Get-VMSnapshot{param($VM)
+ if(@($script:hv.Pending).Count){if($script:hv.ListLag -gt 0){$script:hv.ListLag--}else{$script:hv.Snaps=@($script:hv.Snaps)+@($script:hv.Pending);$script:hv.Pending=@()}}
+ @($script:hv.Snaps)
+}
+function Checkpoint-VM{param($VM,$SnapshotName) $new=New-FakeSnapshot ([guid]::NewGuid()) $SnapshotName;if($script:hv.ListLag -gt 0){$script:hv.Pending=@($new)}else{$script:hv.Snaps=@($script:hv.Snaps)+@($new)}}
 function Remove-VMSnapshot{param($VMSnapshot,[switch]$Confirm)
  $script:hv.Removed=@($script:hv.Removed)+@([string]$VMSnapshot.Name)
  if($script:hv.Stuck){return}
@@ -64,7 +68,7 @@ function Remove-VMSnapshot{param($VMSnapshot,[switch]$Confirm)
  foreach($disk in @($VMSnapshot.HardDrives)){Remove-Item -LiteralPath $disk.Path -Force}
 }
 function Assert-TestVmAdministrator {}
-function Reset-Hv([guid]$Baseline){$script:hv=@{Snaps=@(New-FakeSnapshot $Baseline 'baseline');Parent=$Baseline;Removed=@();Stuck=$false;MergePolls=0}}
+function Reset-Hv([guid]$Baseline){$script:hv=@{Snaps=@(New-FakeSnapshot $Baseline 'baseline');Parent=$Baseline;Removed=@();Stuck=$false;MergePolls=0;ListLag=0;Pending=@()}}
 function Invoke-Core([guid]$Baseline,[guid]$Target,[string]$Name,[int]$Wait=5,[string[]]$Disks=@()){Invoke-TestVmRunCheckpointRemovalCore -VmId ([guid]::NewGuid()) -VmName 'narya-test-fixture' -BaselineCheckpointId $Baseline -RunCheckpointId $Target -RunCheckpointName $Name -WaitSeconds $Wait -PollMilliseconds 50 -RecordedDisks $Disks}
 
 # An ordinary approved recovery record for the Resume cases (the same shape as Test-TestVmRecovery.ps1).
@@ -104,6 +108,17 @@ $cases=[ordered]@{
   $created=@($script:hv.Snaps|Where-Object {$_.Name -ceq 'run-c'})
   Assert ($created.Count -eq 1 -and $message -match 'lease record failed' -and $message -match [regex]::Escape([string]$created[0].Id)) "A failed record write names the created checkpoint ID; observed '$message'"
   Assert (@((Get-Lease $s).run_checkpoints).Count -eq 2) 'The lease keeps only the recorded checkpoints'
+ }
+ T1bReadbackWaitsForListing={
+  # Slot 01 on 2026-12-21: Hyper-V created the checkpoint, but one immediate read listed none. The readback must wait for the listing.
+  $s=New-Slot;Reset-Hv $s.Baseline;$script:hv.ListLag=3
+  $created=New-TestVmRunCheckpointLocked -VmId $s.Id -BaselineCheckpointId $s.Baseline -ReservationPath $s.Grant.ReservationPath -Token $s.Grant.Token -Generation $s.Grant.Generation -RunCheckpointName 'run-a' -ReadbackSeconds 5 -ReadbackPollMilliseconds 50
+  $records=@((Get-Lease $s).run_checkpoints)
+  Assert ($records.Count -eq 1 -and [guid]$records[0].id -eq $created.Id -and $records[0].name -ceq 'run-a') 'A checkpoint listed late is read back and recorded'
+  # A checkpoint that is never listed fails within the bound and is not recorded.
+  $script:hv.ListLag=1000000;$timer=[Diagnostics.Stopwatch]::StartNew()
+  DeniedFor {New-TestVmRunCheckpointLocked -VmId $s.Id -BaselineCheckpointId $s.Baseline -ReservationPath $s.Grant.ReservationPath -Token $s.Grant.Token -Generation $s.Grant.Generation -RunCheckpointName 'run-b' -ReadbackSeconds 1 -ReadbackPollMilliseconds 50} 'readback failed'
+  Assert ($timer.Elapsed.TotalSeconds -lt 10 -and @((Get-Lease $s).run_checkpoints).Count -eq 1) 'Bounded readback, and no record for an unlisted checkpoint'
  }
  T2ReturnOrder={
   $s=New-Slot @('run-a');Complete-Slot $s
