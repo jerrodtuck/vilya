@@ -83,6 +83,7 @@ Keep Reconcile read-only. For Blocked, expired or interrupted ownership, require
 Use Resume-TestVmReturn only for checked return under the same token/generation. Explicit PreStaging authority can return an unexpired owned grant after actual guest marker and preflight evidence checks. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
 For an existing staged guest that is Off, RecoverExistingGuestFromOff requires explicit evidence-only boot authority, genuine journal-bound GuestRoot and reviewed startup safety. It never permits product re-entry.
 For an Off slot that was already restored after a genuine export, ExistingVerifiedExport confirms the frozen export in place of a new export; read the contract for its record and checks.
+For a return that failed before any GuestRoot existed, Unstarted uses host-only protected evidence and a Clean baseline journal, and refuses a Dirty journal, a GuestRoot or a guest marker claim.
 Read the execution contract for exact record fields, custody and consumed-authority rules. Missing or ambiguous authority preserves unavailable ownership.
 
 ## Evidence and limits

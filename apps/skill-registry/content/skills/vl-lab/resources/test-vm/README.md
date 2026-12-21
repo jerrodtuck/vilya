@@ -206,6 +206,44 @@ The receipt explicitly says scenario_ran=false. No GuestRoot is fabricated and n
 Each copy and the final receipt are read back and hash-verified before Restore, Ready and independent verification.
 Export/readback failure retains Blocked ownership and preserved partial evidence; it cannot publish Available.
 
+### Return that failed before any GuestRoot
+
+The explicit Resume mode `Unstarted` returns a slot whose session stopped before any GuestRoot or guest staging, and whose own Unstarted return then failed (#425).
+Example: a session ended in `PolicyRefusal` at its preflight, then its return failed. The journal stays Clean at the baseline, and the VM can be Off.
+It uses host-only protected evidence in the same shape as the session's internal Unstarted return. It needs no running guest, no GuestRoot and no guest marker.
+Keep every ordinary protected-record, exact owner/grant/VM/baseline, terminated-holder, journal-hash, evidence-hash, current Inspect and consumed-authority check.
+Eligibility is unchanged: Blocked, expired Reserved or interrupted Returning. A healthy unexpired Reserved grant is refused.
+
+The approved record additionally binds:
+
+| Field | Required value |
+| --- | --- |
+| return_mode, stage | `Unstarted` and `BeforeGuestRoot` |
+| unstarted_observation_path, unstarted_observation_hash | Protected host observation of the unstarted stop, and its pinned SHA-256 |
+| additional_evidence | Optional. At most 4 entries, each with only `path` and `hash`, for protected files that the export also copies |
+
+The observation has only the fields that the session writes to its `unstarted-observation.json`: version, host_id, vm_id, baseline_checkpoint_id, generation, run, stage, disposition, reason_code, product_evidence_path, product_evidence_hash and observed_utc.
+The original session file can thus be the observation, if it passes the custody checks.
+
+The engine checks in this order. The first failure stops before any lease or VM change.
+1. The record stage is `BeforeGuestRoot`. The record has no `guest_root` field, no field whose name contains `marker`, and no `boot_*` or `startup_safety_*` field.
+2. Context has no GuestRoot. A caller value is refused.
+3. The journal `<VMId>.json` exists, its State is Clean and its CheckpointId equals the lease baseline. An absent journal, a Dirty journal and a different baseline are refused.
+4. The observation passes the protected-evidence checks: 1 MB or smaller, no reparse path, owner and ACL limited to the runner SID, Administrators and SYSTEM, and its pinned hash.
+5. The observation has only the known fields, version 1, and the host, VM, baseline, generation and run of the lease. Its stage is `BeforeGuestRoot`.
+6. Its observed_utc is not before the holder boundary and not in the future.
+7. Its disposition is `PolicyRefusal` or `PreflightError`. Its reason_code matches `^[A-Za-z][A-Za-z0-9_.-]{0,63}$`.
+8. Each added evidence file passes the same protected-evidence checks.
+
+Only then does the same grant become ReturnOnly. The return order is host evidence export, Restore, Ready, Verify.
+The host export writes the protected copies and a receipt with `mode` `Unstarted`, `stage` `BeforeGuestRoot`, `scenario_ran` false and `marker_state` `NotCreatedByController`.
+Restore turns the VM off if necessary and restores the baseline, so the guest that Ready boots is the baseline.
+
+The standard verifier needs a run-folder GuestRoot for its checks GuestRootContext and GuestRootAbsent. This return has none.
+The engine therefore makes a new `C:\ProgramData\NaryaTestRuns\<32-hex>` value and gives it to the verifier in Context.GuestRoot. No run staged that folder.
+The receipt names it in `verifier_guest_root`, with `verifier_guest_root_kind` `PlaceholderNeverStaged`.
+A failed export, Restore, Ready or verifier retains Blocked ownership and the Clean journal, and consumes the record. Another attempt needs a new record and a new pin.
+
 ### Existing staged guest evidence while the VM is Off
 
 The explicit Resume mode `RecoverExistingGuestFromOff` permits one bounded boot solely to retrieve genuine existing evidence.
