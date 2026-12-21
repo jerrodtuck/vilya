@@ -47,9 +47,39 @@ Reconcile is read-only: it reports current ownership without force release or ta
 
 ### Run checkpoints
 
-Each run adds one run checkpoint through `Checkpoint-TestVm.ps1`. `Complete-TestVmReservation.ps1` does not remove it, so the checkpoint count grows by one per run.
-Removal would add a destructive Hyper-V write to the return path and can change the disk chain that the verifier walks. It needs its own test and live proof.
-Removal after a verified return is deferred to a later issue (#410 item 4). Do not delete run checkpoints by hand under a grant.
+Each run checkpoint takes about 17–22 GB. Before #424 the return kept every run checkpoint, and on 2026-12-21 drive C: filled up. The checked return now removes the run checkpoints that its own run made (#424, #410 item 4).
+
+**Record.** `Checkpoint-TestVm.ps1` creates the checkpoint, reads it back and adds its ID and name to the lease field `run_checkpoints`, in creation order. A failed record write is a failed checkpoint step; its error names the checkpoint ID.
+The session path uses the same entry, so a session run checkpoint is recorded too. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
+
+**Return order.** Export, Restore, Ready, Verify, then the removal, then Verify again, then the Clean journal and the Available lease.
+The removal runs only after the first verification passes. It takes the recorded checkpoints newest first. A lease with no record (for example, a lease written before #424) has no removal, and its return is unchanged.
+
+**Checks.** The removal runs inside the bounded Hyper-V job. It removes a recorded checkpoint only when all of these are true:
+- One checkpoint on the VM has the recorded ID, it has the recorded name, and no other checkpoint has that name.
+- It is not the baseline checkpoint of the grant.
+- It is not the current parent of the VM.
+- It has no child checkpoint.
+
+These checks mean that the checkpoint is a leaf of the tree, so Hyper-V deletes its disk files and needs no merge. A checkpoint that fails a check is retained: the return records it, with its reason, in the lease field `retained_checkpoints` and in the receipt, and then continues. No guarded entry removes a retained checkpoint; each case needs an operator exception on its issue.
+The transport action `RemoveRunCheckpoint` refuses to run outside a checked return (Context `ReturnOnly` and lease `Returning`), and it refuses a checkpoint that the lease does not record.
+
+**Wait.** After the removal call, a bounded loop waits until the checkpoint is not listed, its disk files are gone and the VM reports no merge. A reported merge is recorded as `merge_observed`.
+A removal error, a wait timeout or a failed second verification leaves the lease `Blocked`. The record stays in the lease, so a later recovery return tries again. A recorded checkpoint that is already absent counts as removed (`Absent`).
+
+**Evidence.** Each return with a record writes `run-checkpoint-removal-<UTC>.json` into Context.ArtifactsPath, also after a failure (`completed` false). It lists each checkpoint with its disposition (`Removed`, `Absent` or `Retained`), reason, `merge_observed` and the elapsed time. The lease field `run_checkpoint_outcomes` holds the same list. Neither holds a token.
+Do not delete run checkpoints by hand under a grant.
+
+### Free-space gate
+
+A run checkpoint and a full run each need space. Reserve and each checked return measure the free space of each volume that holds a disk file of the VM (current disks, checkpoint disks and their parents), and use the smallest value.
+- Reserve refuses below the reserve minimum. It writes no lease.
+- Each return refuses below the return minimum, before it writes `Returning`. The lease keeps its state, so the caller can free space and call again. This covers `Complete-TestVmReservation.ps1`, `Resume-TestVmReturn.ps1` (before the renewal, so the recovery record is not consumed) and both session returns.
+- A refusal names the volume, the measured free space and the minimum. A passed gate returns the measured value, and the lease records it in `free_space_at_reserve` and `free_space_at_return`.
+
+`lab-slots.json` holds the host minimums in `free_space_minimum_gb` (`reserve`, `return`), in GB of 2^30 bytes. Without a value the code defaults apply: 40 GB for Reserve and 10 GB for a return.
+An invalid value or an unknown key refuses the call. Do not lower a minimum to pass a gate.
+The measurement is one function, `Get-TestVmFreeSpace`, which the fake-boundary tests replace. A measurement that fails also refuses the call.
 
 ### Guest clock
 
@@ -110,6 +140,7 @@ Product owners must replace generic legacy entries with thin forwarders resolvin
 Forwarders must stop if the canonical folder or capability is missing. They must not preserve a direct legacy mutation fallback.
 
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
+Test-TestVmRunCheckpoint.ps1 checks the run checkpoint record, the removal at the checked return (order, checks, wait, retained and absent checkpoints, recovery) and the free-space gate with fake Hyper-V commands. It uses no VM. Each suite that reserves or returns replaces `Get-TestVmFreeSpace` with an ample fake value.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
 Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of lab-slots.json.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
@@ -359,8 +390,8 @@ Version1 plan fields:
 - NamePrefix is required. It is the literal approved VM name prefix, for example `narya-lab-` for lab slots. Admission applies the runner name guard to VmName and NamePrefix before any elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
 - AuthorityRef, ReturnAuthorityRef and GuestConsentAuthorityRef identify separately approved finite actions; host elevation grants no guest approval.
 - ArtifactsPath is a new private per-run directory outside PayloadPath. DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
-- PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps.
-- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256. The set includes TestVm.RetainedExport.ps1. Re-pin and re-approve every plan after an engine change.
+- PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps. A return with a recorded run checkpoint adds one bounded removal step per checkpoint and a second verification, each up to one operation ceiling; admission does not check that sum, so set ReturnTimeoutSeconds above six operation ceilings for one checkpoint (#424).
+- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256. The set includes TestVm.RetainedExport.ps1, TestVm.FreeSpace.ps1 and TestVm.RunCheckpoint.ps1. Re-pin and re-approve every plan after an engine change.
 - PreflightPath/PreflightHash, ScenarioPath/ScenarioHash, VerifierPath/VerifierHash are exact protected role pins. Context-only roles accept solely Context; scenario accepts the existing PayloadPath/ResultsPath/SecretsPath ABI.
 - PayloadPath is a private directory. PayloadFiles is the complete array of {Path: relative member, Hash: SHA256}; duplicates, extras and reparse entries are rejected.
 - CheckpointName is the unique run checkpoint name; BuildId identifies the frozen build. Optional CredentialPath selects an existing per-VM DPAPI binding; normal reads never enroll or prompt.

@@ -2,6 +2,36 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-21 — Remove each run's own checkpoint at the checked return, and gate cycles on free space (#424)
+
+**Decision:** The checked return removes the run checkpoints that its own run recorded, after the first baseline verification passes, and verifies again before it releases the slot. Reserve and each return refuse below a configured free-space minimum. This delivers #424 items 1–3 and the deferred #410 item 4.
+- `Checkpoint-TestVm.ps1` records each run checkpoint ID and name in the lease (`run_checkpoints`). A lease with no record has no removal.
+- New return order: Export, Restore, Ready, Verify, remove (newest first), Verify, Clean journal, Available.
+- A recorded checkpoint is removed only when its ID and name match one checkpoint, it is not the baseline, not the current parent and has no child. Any other is retained and recorded with its reason, and the return continues.
+- A removal error, a wait timeout or a failed second verification leaves the lease `Blocked`. An absent recorded checkpoint counts as removed in a later recovery return.
+- Free-space minimums: 40 GB for Reserve and 10 GB for a return, host values in `lab-slots.json`. The gate covers Complete, every Resume mode and both session returns, and refuses before any lease write.
+
+Four parts are consult-note defaults from the Planner, not operator words. The operator can change each on #424:
+1. A checkpoint that fails a removal check is retained, recorded and the slot is released (not left `Blocked`).
+2. The minimums are 40 GB and 10 GB. The 10 GB value has no measurement yet.
+3. The return verifies before and after the removal.
+4. No option keeps a run checkpoint; no guarded entry removes a retained checkpoint (amendment 1).
+
+**Options considered:**
+1. (A) Keep every run checkpoint (the earlier behavior) — cost: about 17–22 GB per run, and a full drive paused slot 02 on 2026-12-21.
+2. **(B) Remove only this run's recorded leaf checkpoints inside the checked return, between two verifications, with a free-space gate** — cost: a destructive Hyper-V write in the return path, a lease format addition and new `SourcePins`. ← chosen
+3. (C) A separate cleanup entry for named checkpoints — cost: more code in a destructive path. Amendment 1 removed it, because a one-time reset run did that cleanup.
+
+**Why:** The issue measured 79–85 GB of run checkpoints per slot. The one-time reset (#424 comment 7899837279) freed 79.24 GB on slot 01 and measured that Hyper-V deletes a leaf checkpoint in at most 0.2 s with no merge.
+
+**Consequences:**
+- The `SourcePins` hashes of `Checkpoint-TestVm.ps1`, `TestVm.Lease.ps1`, `TestVm.Recovery.ps1`, `TestVm.Runner.ps1`, `TestVm.SessionEngine.ps1` and `TestVm.Transport.ps1` change, and `TestVm.FreeSpace.ps1` and `TestVm.RunCheckpoint.ps1` are new pinned files. Every session plan and recovery record must be pinned and approved again.
+- The #414 plan's checkpoint M1, made by a direct call, has no record and stays. Its run checkpoint then has a child and is retained.
+- Session admission still checks four operation ceilings for the return. A return with a recorded checkpoint can use six.
+- Four existing suites got one line each that replaces the measurement with an ample value (orchestrator ruling, #424 comment 7901215250). No assertion changed.
+
+**Evidence:** #424 issue body; Planner plan comment 7899546855 and amendment 1 comment 7899627660; reset report comment 7899837279; orchestrator ruling comment 7901215250; `Test-TestVmRunCheckpoint.ps1`.
+
 ## 2026-12-20 — Temporary operator merge grant for tests-only PRs, given in the orch's own chat (#422)
 
 **Decision:** The Vilya skills honor a temporary merge grant that the operator gives in the chat of the orch that merges. The rule is its own section in `skills/vl-merge-pr/SKILL.md` ("Temporary operator grant"), next to "Standing merge authorization". It covers only `tests-only` PRs that pass every minimum gate of the standing rule. It never covers `local-smoke`, `live-only`, lab or host work, or a PR that changes the merge rules or an authorization record. The grant ends at the operator's next message in that chat, at an end that the operator stated, or when the orch cannot quote the grant. Each merge leaves a note on the owning issue that quotes the grant. Night-shift never merges. The operator confirmed the scope on 2026-12-20 ("Scope is right", operator-direct in the `vilya-orch` chat, relayed via the #422 issue body and found by the Planner's transcript search).

@@ -38,9 +38,11 @@ function New-TestVmReservation {
         if(Test-Path -LiteralPath $path){$old=Read-TestVmLease $path;if($old.state -ne 'Available'){throw 'Existing ownership requires reconciliation.'};$generation=[long]$old.generation+1}
         $journal=Join-Path (Get-TestVmStateRoot) "$VmId.json"
         if(Test-Path -LiteralPath $journal){$dirty=Get-Content -LiteralPath $journal -Raw|ConvertFrom-Json;if($dirty.State -ne 'Clean'){throw 'Dirty journal requires reconciliation.'}}
-        $v=[ordered]@{version=1;host_id=$env:COMPUTERNAME;vm_id=[string]$VmId;owner_repo=$OwnerRepo;issue=$Issue;session=$Session;run=$Run;token=[guid]::NewGuid().ToString('N');generation=$generation;expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o');baseline_checkpoint_id=[string]$BaselineCheckpointId;state='Reserved';evidence_paths=@()}
+        # Below the reserve minimum, Reserve writes no lease (#424).
+        $freeSpace=Assert-TestVmFreeSpace $VmId Reserve
+        $v=[ordered]@{version=1;host_id=$env:COMPUTERNAME;vm_id=[string]$VmId;owner_repo=$OwnerRepo;issue=$Issue;session=$Session;run=$Run;token=[guid]::NewGuid().ToString('N');generation=$generation;expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o');baseline_checkpoint_id=[string]$BaselineCheckpointId;state='Reserved';evidence_paths=@();free_space_at_reserve=(ConvertTo-TestVmFreeSpaceRecord $freeSpace)}
         Write-TestVmLease $path $v
-        [pscustomobject]@{ReservationPath=$path;Token=$v.token;Generation=$generation}
+        [pscustomobject]@{ReservationPath=$path;Token=$v.token;Generation=$generation;FreeSpace=$freeSpace}
     } finally {$m.ReleaseMutex();$m.Dispose()}
 }
 function Get-TestVmReservation([guid]$VmId) {
@@ -62,8 +64,12 @@ function Complete-TestVmReservation {
 }
 
 # Internal: caller already owns the VM mutex and has validated the grant.
-function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null,$ValidatedExistingGuestReturn=$null,$ValidatedRetainedExport=$null) {
+# A caller that writes the lease before this call passes the gate result it measured first, in CheckedFreeSpace.
+function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds,$ValidatedPreStagingEvidence=$null,$ValidatedExistingGuestReturn=$null,$ValidatedRetainedExport=$null,$CheckedFreeSpace=$null) {
+  # Below the return minimum, the return refuses before it writes Returning (#424). The lease keeps its state.
+  $freeSpace=if($CheckedFreeSpace){$CheckedFreeSpace}else{Assert-TestVmFreeSpace $VmId Return}
   $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
+  $v|Add-Member -NotePropertyName free_space_at_return -NotePropertyValue (ConvertTo-TestVmFreeSpaceRecord $freeSpace) -Force
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
   try {
    if($ValidatedExistingGuestReturn){
@@ -77,6 +83,11 @@ function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpoi
     else{Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null}
    }
    Invoke-TestVmBaselineVerification $VerifyBaseline $Context $TimeoutSeconds
+   # Only after the baseline is proven: remove this run's recorded checkpoints, then verify the chain again (#424).
+   if(@(Get-TestVmRunCheckpointRecord $v).Count){
+    $null=Invoke-TestVmRunCheckpointRemovalLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $TimeoutSeconds
+    Invoke-TestVmBaselineVerification $VerifyBaseline $Context $TimeoutSeconds
+   }
    $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
    Write-TestVmJournal (Join-Path (Get-TestVmStateRoot) "$VmId.json") @{State='Clean';CheckpointId=[string]$BaselineCheckpointId;Artifacts=$Context.ArtifactsPath}
    $v.state='Available';$v.token='';$v.evidence_paths=@($Context.ArtifactsPath);Write-TestVmLease $ReservationPath $v

@@ -48,6 +48,8 @@ function Resume-TestVmReturn {
    else{throw 'Unsupported explicit recovery mode.'}
   }
   if($v.state -notin @('Blocked','Returning') -and -not ($v.state -eq 'Reserved' -and ([datetime]::Parse($v.expires_utc).ToUniversalTime() -le [datetime]::UtcNow -or $preStaging))){throw 'Ordinary healthy grant cannot be recovered.'}
+  # Below the return minimum, refuse before the renewal: the lease and the record stay unconsumed (#424).
+  $freeSpace=Assert-TestVmFreeSpace $VmId Return
   # Only now may authority renew the same grant for return, never scenario work.
   $v.expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o')
   $v|Add-Member -NotePropertyName grant_scope -NotePropertyValue ReturnOnly -Force
@@ -56,7 +58,7 @@ function Resume-TestVmReturn {
   # An unstarted return has no GuestRoot. The verifier gets an engine-made run folder that no run staged (#425).
   $hostEvidence=$preStaging
   if($unstarted){$Context.GuestRoot=$unstarted.VerifierGuestRoot;$hostEvidence=$unstarted}
-  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $hostEvidence $existingGuestReturn $retainedExport
+  Invoke-TestVmCheckedReturnLocked $v $VmId $BaselineCheckpointId $ReservationPath $Token $Generation $Context $VerifyBaseline $TimeoutSeconds $hostEvidence $existingGuestReturn $retainedExport $freeSpace
  } finally {$m.ReleaseMutex();$m.Dispose()}
 }
 
