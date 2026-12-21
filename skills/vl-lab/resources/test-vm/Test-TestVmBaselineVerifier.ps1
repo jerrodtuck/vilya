@@ -36,10 +36,10 @@ function Invoke-Command {[CmdletBinding()]param($Session,$ArgumentList,[scriptbl
 function Remove-PSSession {[CmdletBinding()]param($Session)}
 function Get-TestVmCredentialFile($Path,$ExpectedUserName,$VmId){[pscredential]::new($ExpectedUserName,(ConvertTo-SecureString $secret -AsPlainText -Force))}
 
-function Invoke-Case([string]$Name,[scriptblock]$Change,[hashtable]$CaseExpected=$expected){
+function Invoke-Case([string]$Name,[scriptblock]$Change,[hashtable]$CaseExpected=$expected,[string]$CaseGuestRoot=$guestRoot){
  Reset-Fixture;& $Change
  $artifacts=Join-Path $root $Name;New-Item -ItemType Directory -Path $artifacts|Out-Null
- $context=@{VmId=$vmId;VmName='narya-lab-fixture';CheckpointId=$baselineId;CheckpointName='clean-fixture';GuestRoot=$guestRoot;ArtifactsPath=$artifacts}
+ $context=@{VmId=$vmId;VmName='narya-lab-fixture';CheckpointId=$baselineId;CheckpointName='clean-fixture';GuestRoot=$CaseGuestRoot;ArtifactsPath=$artifacts}
  $out=@(Test-TestVmStandardBaseline -Context $context -Expected $CaseExpected -HeartbeatWaitSeconds 1)
  Assert ($out.Count -eq 1 -and $out[0] -is [bool]) "$Name returns exactly one Boolean"
  $files=@(Get-ChildItem -LiteralPath $artifacts -Filter 'baseline-verification-*.json')
@@ -62,6 +62,12 @@ try {
  $r=Invoke-Case 'unpinned-name' {} $unpinned
  $observed=@($r.Evidence.Checks|Where-Object Name -eq 'GuestComputerName')[0].Observed
  Assert ($r.Result -eq $true -and $observed.ObservedComputerName -eq 'LAB-FIXTURE' -and $observed.Pinned -eq $false) 'Unpinned name passes and records the observed name'
+
+ # The unstarted Resume mode (#425) gives the verifier an engine-made GuestRoot that no run staged.
+ $placeholder=New-TestVmVerifierGuestRoot
+ $r=Invoke-Case 'unstarted-placeholder' {} $expected $placeholder
+ $guestChecks=@($r.Evidence.Checks|Where-Object {$_.Name -in @('GuestRootContext','GuestRootAbsent') -and $_.Passed})
+ Assert ($r.Result -eq $true -and $guestChecks.Count -eq 2 -and $r.Evidence.Context.GuestRoot -ceq $placeholder -and $placeholder -cne $guestRoot) 'Unstarted placeholder GuestRoot passes GuestRootContext and GuestRootAbsent'
 
  # Pinned names in the real slot file (#412). Evidence: #402 comments 7880632020 (slot 02) and 7881657012 (slot 01).
  $pinned=@{'01'='WINDEV2407EVAL';'02'='WINDEV2407EVAL'}
@@ -103,7 +109,7 @@ try {
 
  $denied=$false;try{New-TestVmStandardBaselineVerifier -VmId ([guid]::NewGuid()) -SlotsPath $slots|Out-Null}catch{$denied=$true}
  Assert $denied 'Unknown VM gets no standard verifier'
- Write-Host 'PASS standard baseline verifier: pass, unpinned name, pinned slot names, parent, chain, login, GuestRoot, exception, evidence, job boundary'
+ Write-Host 'PASS standard baseline verifier: pass, unpinned name, unstarted placeholder GuestRoot, pinned slot names, parent, chain, login, GuestRoot, exception, evidence, job boundary'
 } finally {
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'
  if($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'vilya-baseline-verifier-*' -and (Test-Path -LiteralPath $resolved)){Remove-Item -LiteralPath $resolved -Recurse -Force}
