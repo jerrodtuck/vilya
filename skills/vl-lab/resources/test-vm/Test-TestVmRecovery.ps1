@@ -144,11 +144,11 @@ try {
    $observationPath=New-UnstartedObservation @{}
    $record.unstarted_observation_path=$observationPath;$record.unstarted_observation_hash=(Get-FileHash $observationPath).Hash
    $record.additional_evidence=@(@{path=$productCopy;hash=(Get-FileHash $productCopy).Hash})
-   $parametersVerifier={param($c) Set-Content -LiteralPath (Join-Path $c.ArtifactsPath ('verifier-guestroot-'+[string]$c.VmId+'.txt')) -Value $c.GuestRoot;$true}
+   $unstartedVerifier={param($c) Set-Content -LiteralPath (Join-Path $c.ArtifactsPath ('verifier-guestroot-'+[string]$c.VmId+'.txt')) -Value $c.GuestRoot;$true}
   }
   $record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
   $parameters=@{VmId=$id;BaselineCheckpointId=$baseline;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run=$case;ReconciliationPath=$recordPath;ApprovedRecordHash=(Get-FileHash $recordPath).Hash;ApprovedAuthorityRef=$record.authority_ref;ExpiresUtc=[datetime]::UtcNow.AddMinutes(10);Context=$context;VerifyBaseline={param($c)$true};TimeoutSeconds=5}
-  if($isUnstarted){$parameters.VerifyBaseline=$parametersVerifier}
+  if($isUnstarted){$parameters.VerifyBaseline=$unstartedVerifier}
   $priorHash=(Get-FileHash $g.ReservationPath).Hash
   foreach($key in @('Token','Generation','OwnerRepo','ApprovedAuthorityRef','ApprovedRecordHash')){
    $bad=$parameters.Clone();$bad[$key]=if($key -eq 'Generation'){999}elseif($key -eq 'ApprovedRecordHash'){'0'*64}else{'wrong'}
