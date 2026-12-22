@@ -108,6 +108,7 @@ jobs:
       - run: node apps/skill-registry/scripts/sync-skills.mjs
       - run: node apps/skill-registry/scripts/sync-github-projects-template.mjs
       - run: node apps/skill-registry/scripts/sync-night-shift-template.mjs
+      - run: node apps/skill-registry/scripts/sync-lab-runbook.mjs
       - name: Require committed generation parity
         run: |
           git diff --exit-code -- apps/skill-registry/content
