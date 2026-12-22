@@ -62,7 +62,15 @@ If it reports that it cannot read the VM or the lease, run the same command in a
 
 1. Make a payload folder, for example `$HOME\lab-payload`.
 2. Put exactly one `.msi` or `.exe` file in it.
-3. Optional: put the silent switches on one line in `args.txt` in the same folder. Without that file, the scenario uses `/qn` for an `.msi` file and `/quiet` for an `.exe` file.
+3. Put the installer's silent switches on one line in `args.txt` in the same folder. The switches depend on the installer type. If they are wrong, the installer opens a window in the guest and waits for a click that never comes. Common switches:
+
+   | Installer type | Silent switches |
+   | --- | --- |
+   | Inno Setup | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
+   | NSIS | `/S` |
+   | MSI | `/qn` |
+
+   Without `args.txt`, the scenario uses `/qn` for an `.msi` file. For an `.exe` file it looks for an Inno Setup or NSIS marker in the file and uses that type's switches. For any other `.exe` file it uses `/quiet`. `result.json` records the type it found and the switches it used.
 4. Run the check in the section above. Continue only if it passes.
 5. In a normal Windows PowerShell window (not elevated), run:
 
@@ -93,7 +101,7 @@ Each run has its own folder, `%LOCALAPPDATA%\Vilya\Lab\runs\<slot>-<UTC time>`. 
 | `summary.json` | The outcome, the stage where a run stopped, the scenario exit code and the final lease state |
 | `stages.jsonl` | One line for each stage of the run |
 | `transcript.txt` | The text of the elevated window |
-| `artifacts\results\result.json` | The installer name, its arguments and its exit code |
+| `artifacts\results\result.json` | The installer name, the installer type, the switches used and where they came from, and the exit code |
 | `artifacts\results\installed-programs.json` | The programs installed in the guest after the installer ran |
 | `artifacts\results\install.log` | The installer log, for an `.msi` file only |
 | `artifacts\baseline-verification-<UTC>.json` | Each check of the restored baseline |

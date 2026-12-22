@@ -216,19 +216,32 @@ try {
     Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L11 nothing runs'
     Write-Host 'PASS L11 a scenario time limit above 3000 seconds is refused'
 
-    # L10 The example scenario with a fake installer that exits 0 and one that exits 5: files and exit code.
+    # L10 The example scenario with fake installers: exit code, files, and the silent switches by detected installer type (#430 live run 1).
+    # Marker = text compiled into the fake (a .NET string constant, stored as UTF-16); Tail = ASCII bytes appended after the program.
     $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    foreach ($exit in 0, 5) {
-        $case = Join-Path $root "example-$exit"
+    $cases = @(
+        @{ Name = 'plain-0'; Exit = 0; Marker = ''; Tail = ''; ArgsTxt = $null; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
+        @{ Name = 'plain-5'; Exit = 5; Marker = ''; Tail = ''; ArgsTxt = $null; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
+        @{ Name = 'inno'; Exit = 0; Marker = 'Inno Setup Setup Data (6.2.0)'; Tail = ''; ArgsTxt = $null; Type = 'Inno Setup'; Arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'; Source = 'default for Inno Setup' }
+        @{ Name = 'nsis'; Exit = 0; Marker = ''; Tail = 'Nullsoft Install System v3.08'; ArgsTxt = $null; Type = 'NSIS'; Arguments = '/S'; Source = 'default for NSIS' }
+        @{ Name = 'inno-args'; Exit = 0; Marker = 'Inno Setup Setup Data (6.2.0)'; Tail = ''; ArgsTxt = '/SILENT /DIR=C:\Example'; Type = 'Inno Setup'; Arguments = '/SILENT /DIR=C:\Example'; Source = 'args.txt' }
+    )
+    foreach ($c in $cases) {
+        $case = Join-Path $root "example-$($c.Name)"
         $casePayload = Join-Path $case 'payload'; $caseResults = Join-Path $case 'results'
         New-Item -ItemType Directory -Path $casePayload, $caseResults | Out-Null
-        Add-Type -TypeDefinition "public static class FakeInstaller$exit { public static int Main(string[] a) { return $exit; } }" -OutputAssembly (Join-Path $casePayload 'fake-setup.exe') -OutputType ConsoleApplication
+        $fake = Join-Path $casePayload 'fake-setup.exe'
+        $class = 'FakeInstaller' + ($c.Name -replace '\W', '')
+        Add-Type -TypeDefinition "public static class $class { public const string Marker = `"$($c.Marker)`"; public static int Main(string[] a) { return $($c.Exit); } }" -OutputAssembly $fake -OutputType ConsoleApplication
+        if ($c.Tail) { $tail = [Text.Encoding]::ASCII.GetBytes($c.Tail); $s = [IO.File]::Open($fake, 'Append'); try { $s.Write($tail, 0, $tail.Length) } finally { $s.Dispose() } }
+        if ($null -ne $c.ArgsTxt) { Set-Content -LiteralPath (Join-Path $casePayload 'args.txt') -Value $c.ArgsTxt -Encoding ASCII }
         & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $examplePath -PayloadPath $casePayload -ResultsPath $caseResults -SecretsPath (Join-Path $case 'none.clixml')
         $scenarioExit = $LASTEXITCODE
-        Assert ($scenarioExit -eq $exit) "L10 the scenario exits with the installer exit code $exit (got $scenarioExit)"
+        Assert ($scenarioExit -eq $c.Exit) "L10 $($c.Name): the scenario exits with the installer exit code $($c.Exit) (got $scenarioExit)"
         $resultJson = Get-Content -LiteralPath (Join-Path $caseResults 'result.json') -Raw | ConvertFrom-Json
-        Assert ($resultJson.Installer -eq 'fake-setup.exe' -and $resultJson.ExitCode -eq $exit -and $resultJson.Arguments -eq '/quiet') "L10 result.json records the installer, /quiet and exit code $exit"
-        Assert (Test-Path -LiteralPath (Join-Path $caseResults 'installed-programs.json') -PathType Leaf) 'L10 installed-programs.json is written'
+        Assert ($resultJson.Installer -eq 'fake-setup.exe' -and $resultJson.ExitCode -eq $c.Exit) "L10 $($c.Name): result.json records the installer and exit code"
+        Assert ($resultJson.InstallerType -eq $c.Type -and $resultJson.Arguments -eq $c.Arguments -and $resultJson.ArgumentsSource -eq $c.Source) "L10 $($c.Name): result.json records type '$($c.Type)', switches '$($c.Arguments)' from '$($c.Source)' (got '$($resultJson.InstallerType)', '$($resultJson.Arguments)', '$($resultJson.ArgumentsSource)')"
+        Assert (Test-Path -LiteralPath (Join-Path $caseResults 'installed-programs.json') -PathType Leaf) "L10 $($c.Name): installed-programs.json is written"
         $null = Get-Content -LiteralPath (Join-Path $caseResults 'installed-programs.json') -Raw | ConvertFrom-Json
     }
     $empty = Join-Path $root 'example-empty'; New-Item -ItemType Directory -Path (Join-Path $empty 'payload'), (Join-Path $empty 'results') | Out-Null
@@ -238,7 +251,7 @@ try {
     $emptyExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     Assert ($emptyExit -ne 0 -and $errorText -match 'Put exactly one \.msi or \.exe in the payload folder \(found 0\)\.') 'L10 an empty payload folder fails with its own message'
-    Write-Host 'PASS L10 the example scenario records the installer result and exit code'
+    Write-Host 'PASS L10 the example scenario picks silent switches by installer type and records the result and exit code'
 
     Write-Host "Test-TestVmLabTest: all checks passed ($script:passed assertions)."
 } finally {
