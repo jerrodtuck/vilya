@@ -2,6 +2,45 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-21 — One operator reset command returns a lab slot; a recovery record is optional on this host (#429)
+
+**Decision:** The operator resets a lab slot on this host with one elevated command, `Reset-LabSlot.ps1 -Slot 01|02 [-Force]`. The command restores the recorded baseline, deletes only the checkpoints below it, starts the VM, runs the standard verifier and releases the lease `Available` (new generation, empty token) only when each step passes. Otherwise the lease stays `Blocked` with no grant, and the operator can run it again. For slots on this host, the operator's own elevated run is the recovery authority; a recovery record and a hash pin are not necessary. The architect accepted each Planner recommendation (Q1 A, Q2 C, Q3 A, Q4 B, Q5 A, Q6 B) with four conditions, and the operator ruled "all recommended" (operator-direct, relayed on #429).
+- Q1 A: only the operator runs it. It refuses without elevation, in a non-interactive host and when a script calls it (condition 1).
+- Q2 C: the five recovery modes and `Resume-TestVmReturn.ps1` stay unchanged. No new mode.
+- Q3 A: a short local log in `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC>`. The command prints what it discards before the first change and asks no question. No token, password or credential data goes into the log or the output (condition 2).
+- Q4 B: it refuses while a live process holds the VM lock. An unexpired `Reserved` lease needs `-Force`. The read-only status shows `last_operator_reset` (condition 3).
+- Q5 A: no person or agent edits or releases a lease file by hand. This command is the one supported release outside the checked return.
+- Q6 B: `Available` keeps one meaning: baseline restored, VM `Running`, verifier passed (condition 4).
+- The delete rule deletes only checkpoints below the recorded baseline. `clean-windows`, the parent of the baseline, stays (Planner correction, accepted).
+
+`skills/vl-lab/SKILL.md` changes three rules. "Recovery boundary": for a slot on this host, the operator's elevated run of the command is the recovery authority. The skill-level "no force recovery" rule names the operator reset as the one exception. "Return and release" keeps "no automatic force or retry": the engine never starts a reset.
+
+Five parts are Planner consult-note defaults, not operator words. The operator or the architect can change each on #429:
+1. The calling-script check refuses when a script frame other than the entry and its engine file is on the call stack.
+2. A checkpoint that a removal check retains is printed with its reason, and the slot is released if the verifier passes.
+3. An unreadable (with `-Force`) or absent lease starts at generation 1. The token check keeps an old grant invalid.
+4. The log folder is `%LOCALAPPDATA%\Vilya\Lab\resets\`, with no `-LogRoot` parameter on the entry.
+5. The order is restore, delete, start, verify, with one verifier run.
+
+**Options considered:**
+1. Q1, who runs it: **(A) the operator only** ← chosen; (B) also a worker script that the operator approved — cost: a reset inside a script that the operator did not read line by line.
+2. Q2, what it replaces: (A) remove `Resume-TestVmReturn.ps1` and the five modes — cost: a large deletion in guarded code and no path that keeps the evidence of a blocked guest; (B) keep the modes — cost: their code and tests stay; **(C) as B, no new mode, decide the removal after real resets** ← chosen.
+3. Q3, evidence: **(A) a short local log, print before the change** ← chosen — cost: guest results that no one exported are lost; (B) also refuse a `Dirty` journal without a switch — cost: one more switch.
+4. Q4, an active lease: (A) refuse only for a live lock holder — cost: a reset can break an attended cycle with no warning; **(B) as A, and an unexpired `Reserved` lease needs `-Force`** ← chosen; (C) always continue — cost: two programs change the VM at the same time.
+5. Q6, the end state: (A) stop after restore and release — cost: `Available` would not mean a verified baseline, and the next session needs one more elevated start; **(B) start, verify, release only on pass** ← chosen — cost: one boot and one verifier run per reset.
+
+**Why:** The operator's direction is to stop making the lab more difficult than it needs to be. The lab is two slots on the operator's own machine, and the operator approves UAC for each elevated step. The recovery-record process cost four cycles on two slots on 2026-12-20/21, each with a worker session, a hash approval and an elevated command.
+
+**Consequences:**
+- New pinned file `TestVm.SlotReset.ps1`. The `SourcePins` hashes of `TestVm.Lease.ps1` (status field, Reserve copies `last_operator_reset`) and `TestVm.Transport.ps1` (one read-only action, `ListCheckpoints`) change. Every session plan and recovery record must be pinned and approved again. `Reset-LabSlot.ps1` is not a pinned name.
+- `Assert-TestVmGrant`, `Enter-TestVmLock`, `Invoke-TestVmCheckedReturnLocked` and each recovery mode are unchanged. The reset takes the VM lock with its own code, because it must accept an abandoned lock.
+- A forced reset ends the cycle that holds the lease; its next engine call fails at the grant check. A reset discards guest results that no one exported; when they matter, use a recovery mode first.
+- A `Blocked` slot stops unattended cycles (#414) until the operator runs the reset. Recovery stays with the operator.
+- The free-space gate does not stop a reset.
+- Outcome checkpoint (architect): after the live run on each slot and the first real reset of a blocked slot, the architect compares the cost with the record cycles of 2026-12-20/21 and then puts the removal of the recovery modes (Q2 A) to the operator.
+
+**Evidence:** #429 issue body; Planner options comment 7921800340; architect rulings and conditions comment 7922047768; Planner kickoff and verify plan comment 7922251117; operator ruling comment 7922425047; `Test-TestVmSlotReset.ps1` (S1–S15). Earlier entries: 2026-12-19 and 2026-12-20 (#402) and 2026-12-21 (#424).
+
 ## 2026-12-21 — Remove each run's own checkpoint at the checked return, and gate cycles on free space (#424)
 
 **Decision:** The checked return removes the run checkpoints that its own run recorded, after the first baseline verification passes, and verifies again before it releases the slot. Reserve and each return refuse below a configured free-space minimum. This delivers #424 items 1–3 and the deferred #410 item 4.

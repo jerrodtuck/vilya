@@ -27,7 +27,7 @@ Explicit formats and fixed output contracts win; presentation grants no new auth
 ## Canonical implementation and host gate
 
 Resolve the complete installed skill folder. All hosts use its `resources/test-vm` directory as the single executable implementation.
-The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Checkpoint-TestVm.ps1`, `Invoke-TestVm.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1` and exceptional `Resume-TestVmReturn.ps1`.
+The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Checkpoint-TestVm.ps1`, `Invoke-TestVm.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1`, exceptional `Resume-TestVmReturn.ps1` and the operator-only `Reset-LabSlot.ps1`.
 Read the [execution contract](resources/test-vm/README.md) before invocation. Product configuration supplies exact host, VM, baseline, approved scenario and artifact paths.
 For slots 01 and 02 the default verifier is the shipped standard baseline verifier, `resources/test-vm/TestVm.BaselineVerifier.ps1`, with the reviewed slot values in `resources/test-vm/lab-slots.json`.
 A product writes its own reviewed verifier only when it needs extra checks. That verifier must meet the same contract.
@@ -70,7 +70,7 @@ Keep the immutable approved baseline distinct from a run checkpoint. Record actu
 Under the current grant, create the run checkpoint through the accepted guarded entry, then invoke the existing approved scenario. Preserve the grant across linked restarts and attended commands.
 The guarded entry records the run checkpoint ID and name in the lease. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
 Reserve refuses below the configured free-space minimum and writes no lease. Read the execution contract sections "Run checkpoints" and "Free-space gate".
-No VM creation/deletion, baseline replacement, force recovery or provisioning follows from this skill. Use existing ordinary run authorization; stop for real elevated-access, ownership or destructive-scope gates.
+No VM creation/deletion, baseline replacement, force recovery or provisioning follows from this skill. The one exception is the operator's own reset in "Operator reset" below; a worker never runs it. Use existing ordinary run authorization; stop for real elevated-access, ownership or destructive-scope gates.
 
 ## Return and release
 
@@ -81,9 +81,24 @@ Each return refuses below the configured free-space minimum before it writes Ret
 Only after all checks pass mark Available and relinquish the grant. Failed export, failed restore, failed removal, interruption or uncertain verification retains Blocked/unavailable ownership; no automatic force or retry.
 Guest rollback does not undo external CygNet/database/service writes. Product owners retain their cleanup obligations. Preserve the protected source and other slot.
 
+## Operator reset
+
+`Reset-LabSlot.ps1 -Slot 01` (or `-Slot 02`) is the operator's reset path for a lab slot on this host ([#429](https://github.com/jerrodtuck/vilya/issues/429)). Read the execution contract section "Operator reset".
+Only the operator runs it, directly at an interactive elevated Windows PowerShell console. A session plan, a scenario and a worker script never call it. A worker never runs it or asks for it in a brief.
+The command refuses without elevation, in a non-interactive host and when a script calls it. A refusal changes nothing.
+It restores the recorded baseline and removes only the checkpoints below it. The baseline and its ancestors, such as `clean-windows`, stay.
+Then it starts the VM and runs the standard verifier. It releases the lease `Available` with a new generation and no token only when each step passes.
+Otherwise the lease stays `Blocked` with no grant, and the operator can run the command again. The engine never starts a reset.
+It refuses while a live process holds the VM lock. An unexpired `Reserved` lease or an unreadable lease file needs `-Force`.
+Before the first change it prints the lease, the journal and each checkpoint that it discards. It asks no question.
+The reset discards guest results that no one exported. When those results are important, use a checked-return recovery mode before the reset.
+The read-only status shows `last_operator_reset`. When a worker's grant fails and that field names the worker's own generation as ended, the worker stops and reports. It starts no recovery work.
+No person or agent edits or releases a lease file by hand. This command is the one supported release outside the checked return.
+
 ## Recovery boundary
 
 Keep Reconcile read-only. For Blocked, expired or interrupted ownership, require independently trusted human recovery authority and protected observed reconciliation evidence.
+For a slot on this host, the operator's own elevated run of `Reset-LabSlot.ps1` is that authority. A recovery record and a hash pin are not necessary ([#429](https://github.com/jerrodtuck/vilya/issues/429#issuecomment-7922047768)).
 Use Resume-TestVmReturn only for checked return under the same token/generation. Explicit PreStaging authority can return an unexpired owned grant after actual guest marker and preflight evidence checks. Its renewed ReturnOnly grant cannot execute scenarios or checkpoints.
 For an existing staged guest that is Off, RecoverExistingGuestFromOff requires explicit evidence-only boot authority, genuine journal-bound GuestRoot and reviewed startup safety. It never permits product re-entry.
 For an Off slot that was already restored after a genuine export, ExistingVerifiedExport confirms the frozen export in place of a new export; read the contract for its record and checks.
