@@ -11,7 +11,7 @@ There is one engine, two documented cycle entries and one operator-only reset en
 | Cycle | Entry | Verifier |
 | --- | --- | --- |
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
-| Attended Vilya baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for slots 01 and 02 |
+| Attended Vilya baseline or maintenance cycle | The canonical entries below, in one elevated session. Its one-command form is `Invoke-LabTest.ps1` (see the lab runbook `docs/lab/RUNBOOK.md`) | Standard baseline verifier for slots 01 and 02 |
 | Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot 01` or `-Slot 02` (see Operator reset) | Standard baseline verifier for slots 01 and 02 |
 
 ### Attended cycle with the canonical entries
@@ -35,6 +35,7 @@ Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 
 The start step uses the same grant-bound `Ready` operation that Complete uses. It starts the guest and waits for its heartbeat.
 `Complete-TestVmReservation.ps1` leaves the guest Running at the approved baseline, because its Ready step starts the guest before Verify.
 Do not stop the guest after release. A stop after release has no grant.
+Each guest shuts itself down about 60 minutes after it boots, so a scenario and its return must end within about 55 minutes of the last boot (#424 comment 7902408180). `Invoke-LabTest.ps1` refuses a `-ScenarioTimeoutSeconds` above 3000.
 
 The attended default ResetPolicy is Before: Complete owns checked final return. Explicit BeforeAndAfter remains compatible but may remove guest evidence before a later Complete; do not use it for an attended return.
 The existing runner parameters supply ScenarioPath, PayloadPath, CheckpointName, exact VmName/VmId, Credential, ArtifactsPath and GuestOnly.
@@ -142,6 +143,7 @@ Forwarders must stop if the canonical folder or capability is missing. They must
 
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
 Test-TestVmRunCheckpoint.ps1 checks the run checkpoint record, the removal at the checked return (order, checks, wait, retained and absent checkpoints, recovery) and the free-space gate with fake Hyper-V commands. It uses no VM. Each suite that reserves or returns replaces `Get-TestVmFreeSpace` with an ample fake value.
+Test-TestVmLabTest.ps1 checks `Invoke-LabTest.ps1` (the one-command attended cycle) and the installer example `examples/installer/scenario.ps1` with fake engine entries. It uses no VM and no elevation.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
 Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of lab-slots.json.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.

@@ -37,7 +37,8 @@ try {
       unverified.push(`Owner-specific campaign verification required: ${file}; historical suites need exact private-origin artifacts and are excluded from these CI gates`);
     }
     if (file.startsWith('apps/skill-registry/content/') || file.startsWith('skills/') ||
-        file === 'docs/project-tracking/GITHUB-PROJECTS.md' || file.startsWith('docs/project-tracking/templates/')) {
+        file === 'docs/project-tracking/GITHUB-PROJECTS.md' || file.startsWith('docs/project-tracking/templates/') ||
+        file === 'docs/lab/RUNBOOK.md') {
       selected.skills = selected.registry = true;
       reasons.push(`shared delivery and registry consumers: ${file}`);
     } else if (file.startsWith('apps/skill-registry/')) {

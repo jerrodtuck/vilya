@@ -50,6 +50,7 @@ Project safe owner/issue/window/run/state to the board. Failed publication retai
 There are two documented entries; the execution contract section "Which entry to use" has the table.
 For a product scenario run with a protected plan, use `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>`. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
 For an attended Vilya baseline or maintenance cycle, use the canonical entries with the standard verifier: Reserve, Checkpoint, guarded Ready, Invoke with `-NamePrefix 'narya-lab-'`, Complete.
+`resources/test-vm/Invoke-LabTest.ps1` runs that attended cycle as one command with one UAC prompt; the [lab runbook](https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md) shows how to run it.
 
 Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
 Owned child operations run within that session; do not request elevation for each command.
