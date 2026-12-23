@@ -29,6 +29,7 @@ export function OverviewView() {
         <b>same</b> chain unattended. One <code>GITHUB-PROJECTS.md</code> per
         repo; Claude Code, Cursor and Codex share the board and quality contracts.
       </p>
+      <p className="note"><Link href="/setup#update-skills"><b>Update all Vilya skills</b></Link> from any project with <code>$vl-update</code> in Codex or <code>/vl-update</code> in Claude Code or Cursor.</p>
 
       <p className="note">On <Link href="/orch?host=codex">Codex desktop</Link>, the separate Planner owns kickoff and verification; the orch consumes settled plans and dispatches isolated implementation chips. Start with <Link href="/setup?host=codex">Codex setup</Link> and <Link href="/architect?host=codex">architect entry</Link>, then <Link href="/planner?host=codex">Planner entry</Link> and <Link href="/orch?host=codex">orch handoff</Link>. Codex CLI and a new unattended backend are deferred.</p>
 
