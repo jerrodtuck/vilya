@@ -44,8 +44,7 @@ See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live si
 
 - **Skills are user-level** — link once per machine (`scripts/install-skills.*`):
   each `~/.claude/skills/<name>` is a junction/symlink to the repo's
-  `skills/<name>`, so skill merges are live on `git pull` with nothing to
-  re-run. Cursor scans that directory as a compatibility root, so the same
+  `skills/<name>`, so existing links update on `git pull`. Cursor scans that directory as a compatibility root, so the same
   `SKILL.md` runs in both tools from one install. (A second install root in
   `~/.cursor/skills` would double-list skills in Cursor — `--include-cursor`
   exists only for old Cursor builds.)
@@ -57,6 +56,17 @@ See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live si
   `/merge-pr`. `/update-docs` is routing only.
 - **The registry app** reads `skills/` as its source of truth (via `SKILLS_DIR`)
   and surfaces each skill's version history from git.
+
+## Update skills from any project
+
+Run `$vl-update` in Codex or `/vl-update` in Claude Code or Cursor once per
+machine. Git and Node.js 18+ are required. The updater fast-forwards the linked
+Vilya checkout on master and adds missing links in existing installs. It
+preserves conflicting entries. Open a fresh session to pick up new skills.
+
+For an older linked install, run `git pull --ff-only` on master in Vilya,
+then `node skills/vl-update/update.cjs`. Append `--root "<absolute skills directory>"`
+for custom roots. See [Setup](https://vilya.jerrodtuck.com/setup#update-skills).
 
 ## Codex desktop
 

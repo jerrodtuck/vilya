@@ -1,3 +1,4 @@
+import { UpdateSkills } from "@/shared/ui/update-skills";
 // Feature slice: setup — install + per-repo guide (server component).
 import { Suspense } from "react";
 import { SkillDownload } from "./skill-download";
@@ -166,6 +167,7 @@ export function SetupView() {
         work bought — skills with
         no hardcoded repo details can live anywhere and adapt at runtime.
       </p>
+      <UpdateSkills setup />
 
       <div className="split">
         <div className="lvl global">
@@ -196,9 +198,8 @@ export function SetupView() {
         <code>scripts/install-skills.(sh|ps1)</code> links each{" "}
         <code>skills/&lt;name&gt;</code> (the source of truth) into that single
         directory as a junction/symlink, and both tools pick it up. Run it{" "}
-        <b>once per machine</b> (again only if the repo moves on disk): the
-        installed skill <i>is</i> the repo file, so skill merges are live on{" "}
-        <code>git pull</code> — nothing to re-run. Existing copies from the old
+        <b>once per machine</b>. Existing links reflect changes after{" "}
+        <code>git pull</code>. Existing copies from the old
         copy mode are migrated automatically. Installing to{" "}
         <code>~/.cursor/skills</code>{" "}
         as well would double-list every skill in Cursor&apos;s slash menu.

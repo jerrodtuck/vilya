@@ -66,7 +66,7 @@ describe("rendered teaching preserves facts and precise evidence limits", () => 
   it.each(["codex", "cc", "cursor"])("renders whole-folder update and separate adoption guidance for %s", host => {
     current.host = host;
     const html = renderToStaticMarkup(<SetupView />);
-    for (const fact of ["New folders require rerunning", "complete folder", "resolved vl-adhd and vl-present", "manifest-only", "session adoption"]) expect(html).toContain(fact);
+    for (const fact of ["$vl-update", "/vl-update", "node skills/vl-update/update.cjs", "New folders require rerunning", "complete folder", "resolved vl-adhd and vl-present", "manifest-only", "session adoption"]) expect(html).toContain(fact);
     if (host === "codex") {expect(html).toContain("-IncludeCodex");expect(html).toContain("$vl-present");}
   });
 });
