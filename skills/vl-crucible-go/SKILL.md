@@ -190,9 +190,10 @@ Blockers unless the author justifies clearly. Each rule names its source. A rule
    names ([package names](https://go.dev/wiki/CodeReviewComments#package-names)). It does not
    name the layer packages; that part is a *Vilya convention*.
 3. **Reach into the hidden parts of another slice** — a slice exports a small surface, and another
-   slice uses that surface only. Three findings: an import of a package that the owning slice does
-   not offer as its surface; a query on the tables of another slice; an exported identifier that
-   exists only to let another slice reach inside. Hide the parts in `<feature>/internal/`.
+   slice uses that surface only. Four findings: an import of a package that the owning slice does
+   not offer as its surface; a query on the tables of another slice; a read of the files of
+   another slice by path, also from a test; an exported identifier that exists only to let another
+   slice reach inside. Hide the parts in `<feature>/internal/`.
    Code can import a package below an `internal` directory only if it shares the import path above
    that directory ([internal packages](https://pkg.go.dev/cmd/go#hdr-Internal_packages)).
    So `internal/` at the module root does not separate slices: each package below the module root
@@ -257,8 +258,9 @@ import "example.com/shop/internal/billing/store" // the storage of another slice
 Refactor the second example in two steps. First, move the package to
 `internal/billing/internal/store`, so that the compiler refuses the import. Second, let `orders`
 declare a small interface for the one call that it needs, and let `main` supply `billing.Service`.
-A query on the billing tables from `orders` is the same fault without an import; the compiler and
-the lint rule do not show it, so read the queries.
+A query on the billing tables from `orders`, or a read of a billing file by its path, is the same
+fault without an import. The compiler and the lint rule do not show it, so read the queries and
+the file paths.
 
 ---
 
@@ -312,8 +314,9 @@ In a repo that did **not** start sliced (one large `main` package, or module-wid
 - **Pre-existing layer packages are legacy, not a regression** — flag them 🟡 as a *migration
   candidate* ("this touched `services/invoice.go`; when you next own this flow, move it into the
   `billing` package"), never 🔴 merely for their existing structure.
-- The one hard rule that still bites: growing a legacy layer package for a **new** feature is
-  🔴 — new feature work belongs in its slice even while the old core is layered.
+- The one hard rule that still bites: growing a legacy layer package or a large `main` package
+  for a **new** feature is 🔴 — new feature work belongs in its slice even while the old core is
+  layered. A change to an existing legacy feature in its present place is 🟡, not 🔴.
 - Move old code one slice at a time. Do not demand a full rewrite, and do not make one in a
   feature PR.
 - A small command or a protocol library does not need artificial packages.
@@ -369,7 +372,7 @@ Correct behavior is not enough. Withhold `Ready` while any of these stand:
 - an obvious missed simplification on a visible path
 - an unjustified file-size explosion
 - feature logic or feature-specific IO in shared
-- **new** feature work added to a legacy layer package instead of a slice
+- **new** feature work added to a legacy layer package or a large `main` package instead of a slice
 
 Good phrases:
 

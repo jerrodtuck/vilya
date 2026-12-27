@@ -37,6 +37,8 @@ test('Go contract retains the guards against too strict a review', () => {
   assert.match(skill, /Pre-existing layer packages are legacy, not a regression/);
   assert.match(skill, /A file named `handler\.go` inside a\s+feature package is not a finding/);
   assert.match(skill, /so a cycle is never a finding/);
+  assert.match(skill, /a read of the files of\s+another slice by path, also from a test/);
+  assert.match(skill, /A change to an existing legacy feature in its present place is 🟡, not 🔴/);
   assert.match(skill, /Review each Go module as its own unit/);
   assert.match(skill, /This skill installs no tool/);
 });
