@@ -84,8 +84,11 @@ function scan(checkout, location, skip) {
  * `notChecked` names each location that the check did not see.
  */
 export function report(worktrees) {
-  const first = real(worktrees[0]);
-  const mainClone = path.resolve(path.dirname(git(first, "rev-parse", "--path-format=absolute", "--git-common-dir").trim()));
+  // A given path can be an orphan folder or can be gone. The current folder is the last anchor.
+  const commonDir = folder => { try { return git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir").trim(); } catch { return ""; } };
+  const first = [...worktrees.map(real), process.cwd()].find(commonDir);
+  if (!first) throw new Error("no given path and not the current folder is in a git repository");
+  const mainClone = path.resolve(path.dirname(commonDir(first)));
   const configFile = [first, mainClone].map(root => path.join(root, CONFIG)).find(file => fs.existsSync(file));
   const localFolder = localFolderName(configFile ? fs.readFileSync(configFile, "utf8") : "");
   const localPath = path.join(mainClone, localFolder);

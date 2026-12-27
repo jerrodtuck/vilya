@@ -66,11 +66,12 @@ test('honors the Local folder row, and says so when it cannot check a folder', t
   const orphan = path.join(main, 'keep', 'not-a-worktree');
   fs.mkdirSync(orphan);
 
-  const result = report([tree, orphan]);
+  const gone = path.join(main, '..', 'gone');
+  const result = report([gone, tree, orphan]);
   assert.equal(result.localFolder, 'keep');
   assert.deepEqual(paths(result, 'main clone'), [path.join(main, 'local') + path.sep]);
-  assert.equal(result.notChecked.length, 2);
-  assert.ok(result.notChecked[1].startsWith(orphan));
+  assert.equal(result.notChecked.length, 3);
+  assert.ok(result.notChecked[1].startsWith(gone) && result.notChecked[2].startsWith(orphan));
 
   assert.equal(localFolderName(''), 'local');
   assert.equal(localFolderName('| **Local folder** |  | optional |'), 'local');
