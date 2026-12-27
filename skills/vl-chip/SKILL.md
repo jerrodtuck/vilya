@@ -23,6 +23,8 @@ Verify repo and actual role, preserve explicit human titles, and use supported
 exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownership
 before canonical naming; titles grant no ownership or archival authority.
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and
@@ -229,6 +231,8 @@ Include each item in the actual dispatch prompt, even with inherited history:
 - Name full resolved resource paths and require reading the shared contracts; never replace
   required sources with optional links or summaries.
 
+- **Local files (#435)**: give the absolute path of `local/` of the main clone, with the name from the config row `Local folder` if the repository has one. Require the [local files rule](../vl-handoff/references/local-files.md). The worker writes each file that does not belong in git to that path, never to its worktree.
+
 - Require the worker to read/apply full vl-adhd and vl-present from the resolved complete folders; Codex uses $vl-adhd / $vl-present or explicit source fallback. Preserve the full brief, literals, evidence, authority and stops.
 
 - Seat delivery: include the full Seat resolution and durable decision requests contract above: record questions on the issue at handoff, treat queued sends as unconfirmed, and re-read answers before escalation or ending work.
@@ -389,6 +393,7 @@ history or repeatedly duplicate whole contracts and plans. Include:
   retain original-start on recovery so worker commits are excluded.
 
 - **Repo + path** and the default branch.
+- **Local files (#435)**: give the absolute path of `local/` of the main clone, with the name from the config row `Local folder` if the repository has one. Require the [local files rule](../vl-handoff/references/local-files.md). The worker writes each file that does not belong in git to that path, never to its worktree.
 - **Issue #<N>** with its full goal + acceptance — do not make the chip re-derive it.
 - **Plan artifacts** — if the issue is `plan:ready`, cite the exact kickoff + verify-plan
   comments and locked decisions as required reading, then state the task-specific outcome,

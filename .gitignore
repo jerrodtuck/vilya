@@ -3,6 +3,9 @@ node_modules/
 /package-lock.json
 .DS_Store
 
+# Local files that do not belong in git (skills/vl-handoff/references/local-files.md)
+/local/
+
 # Claude Code agent-view worktrees
 .claude/worktrees/
 

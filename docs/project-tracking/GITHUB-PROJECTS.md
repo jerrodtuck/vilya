@@ -209,6 +209,7 @@ separate integration gate. Cursor cross-seat messaging absence/parity is not inf
 | **Component baseline** | `none` — no configured external component library | the repo's library/design system, location and constraints, or explicitly `none` |
 | **Custom component policy** | `n/a` — no separate component-approval gate configured; normal architecture/review requirements apply | repo rule and authoritative approval record, or explicitly `n/a` with why no special gate applies |
 | **Merge authorization** | `none` | optional; `none`, or the PR class plus a link to the operator-decided dated entry in this repo's `docs/DECISIONS.md` (see `/vl-merge-pr` Standing merge authorization); blank or `none` means no authorization |
+| **Local folder** |  | optional; another name for the folder of local files that do not belong in git; blank or no row means `local/` (see the local files rule in `vl-handoff`) |
 | Default branch | `master` | `git remote show origin` |
 
 Status option ids (fill after first setup):

@@ -230,3 +230,5 @@ routing change on `/evaluation`; update affected skills only when evidence chang
 route. This avoids repeating a full model tournament for every release.
 
 Apply the shared [one-action ownership contract](../../vl-handoff/references/action-ownership.md) to planning handoffs and status.
+
+Apply the shared [local files rule](../../vl-handoff/references/local-files.md) to each file that does not belong in git.

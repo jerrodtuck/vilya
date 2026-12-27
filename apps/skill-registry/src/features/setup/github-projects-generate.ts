@@ -154,6 +154,12 @@ function buildConfigSections(config: GithubProjectsConfig): string {
       config.mergeAuthorization.trim(),
       "optional; `none`, or the PR class plus a link to the operator-decided dated entry in this repo's `docs/DECISIONS.md` (see `/vl-merge-pr` Standing merge authorization); blank or `none` means no authorization",
     ],
+    // An empty cell means the default folder name; regeneration must not write one.
+    [
+      "**Local folder**",
+      config.localFolder.trim() === "" ? "" : codeValue(config.localFolder, ""),
+      "optional; another name for the folder of local files that do not belong in git; blank or no row means `local/` (see the local files rule in `vl-handoff`)",
+    ],
     [
       "Default branch",
       backtick(orPlaceholder(config.defaultBranch, PLACEHOLDER.defaultBranch)),

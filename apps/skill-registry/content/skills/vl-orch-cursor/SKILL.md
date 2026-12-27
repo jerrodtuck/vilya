@@ -17,6 +17,8 @@ codex-prerequisites: "Cursor host and its documented Task/worktree/monitor capab
 
 Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and
