@@ -13,7 +13,7 @@ export const PAGE_FILES: Record<string, string> = {
 };
 
 /** The heading id that GitHub gives the same heading text. */
-export function headingId(html: string): string {
+function headingId(html: string): string {
   return html
     .replace(/<[^>]+>/g, "")
     .replace(/&[a-z#0-9]+;/gi, "")
