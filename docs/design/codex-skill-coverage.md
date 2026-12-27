@@ -1,6 +1,6 @@
 # Codex skill coverage
 
-**Created: 2026-10-03** · **Last updated: 2026-12-14**
+**Created: 2026-10-03** · **Last updated: 2026-12-27**
 Owning issue: [#330](https://github.com/jerrodtuck/vilya/issues/330).
 Parent: [#329](https://github.com/jerrodtuck/vilya/issues/329).
 
@@ -50,6 +50,7 @@ Source tests and registry gate results are recorded in the owning PR/issue.
 | [vl-crucible-blazor](../../skills/vl-crucible-blazor/SKILL.md) | shared-compatible | $vl-crucible-blazor | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | Unchanged blazor architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |
 | [vl-crucible-django](../../skills/vl-crucible-django/SKILL.md) | shared-compatible | $vl-crucible-django | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | Unchanged django architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |
 | [vl-crucible-fastapi](../../skills/vl-crucible-fastapi/SKILL.md) | shared-compatible | $vl-crucible-fastapi | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | Unchanged fastapi architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |
+| [vl-crucible-go](../../skills/vl-crucible-go/SKILL.md) | shared-compatible | $vl-crucible-go | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | Go architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |
 | [vl-crucible-ml](../../skills/vl-crucible-ml/SKILL.md) | shared-compatible | $vl-crucible-ml | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | Unchanged ml architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |
 | [vl-crucible-nextjs](../../skills/vl-crucible-nextjs/SKILL.md) | shared-compatible | $vl-crucible-nextjs | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | Unchanged nextjs architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |
 | [vl-crucible-python](../../skills/vl-crucible-python/SKILL.md) | shared-compatible | $vl-crucible-python | Matching stack source/diff and test toolchain; review authority does not grant implementation or merge authority. | General Python architecture, quality and remediation contract; read and apply directly. | Reviewed; runtime pending; shared contract references |

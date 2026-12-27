@@ -27,6 +27,7 @@ vilya/
 │   ├── crucible-django/        # review: same, Django dialect
 │   ├── crucible-python/        # review: general Python packages, CLI, automation/jobs
 │   ├── crucible-ml/            # review: same, Python ML/data dialect
+│   ├── crucible-go/            # review: Go packages, one package per feature
 │   ├── planner/                # autonomous: drain needs:plan → plan:ready (Fable)
 │   └── night-shift/            # autonomous: daytime chain → opens PRs
 ├── apps/
@@ -52,6 +53,7 @@ See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live si
   loop on gets its own `docs/project-tracking/GITHUB-PROJECTS.md` (board ids,
   shared-file rules, night-shift Actions topology).
 - **Python selection:** choose `vl-crucible-python` for general packages, CLI tools, automation and jobs; use the matching FastAPI, Django or ML variant for specialized projects. Select one variant per repo.
+- **Go selection:** choose `vl-crucible-go` for Go services, commands and libraries. A small command or a protocol library is exempt from its slice rules.
 - **Happy path:** `/start-feature` → implement → crucible → `/finish-feature` →
   `/merge-pr`. `/update-docs` is routing only.
 - **The registry app** reads `skills/` as its source of truth (via `SKILLS_DIR`)
