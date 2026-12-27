@@ -195,6 +195,41 @@ completion report. The labels come from [/vl-chip](../vl-chip/SKILL.md) §2e
 A shared app host is not this branch's item; it stays probe-never-manage
 ([/vl-chip](../vl-chip/SKILL.md) §2b). Leftovers from failed close-outs are `/vl-prune`'s job.
 
+## 7b. Local files close-out — report leftovers (#437)
+
+The [local files rule](../vl-handoff/references/local-files.md) puts each local file in the
+local folder of the main clone. This step reports each path that the work unit left in
+another location. The check reads git state and prints paths. It deletes, moves and copies nothing.
+
+1. After the last commit of the branch, run the bundled [local-leftovers.mjs](scripts/local-leftovers.mjs):
+
+   ```bash
+   node <absolute-vl-finish-feature>/scripts/local-leftovers.mjs "<absolute worktree path>"
+   ```
+
+   The script finds the main clone with the command of the rule. It reads the optional
+   `Local folder` row of the Repo config. Without a value, the folder is `local/`.
+2. Read the output. Each `LEFTOVER` line names one path and its kind:
+
+   | Kind | Meaning | Action |
+   |------|---------|--------|
+   | `untracked` | Git does not track the path and does not ignore it | Commit a file that belongs in git. Move each other file to the local folder. |
+   | `ignored` | Git ignores the path, and it is not known build output | Move a result to `local/evidence/<issue>/` of the main clone. |
+   | `ignored, listed in .worktreeinclude` | A setting that the host copied into the worktree | Leave it. Report the path only, never the content. |
+
+   A line with the location `main clone` can belong to another session. Report it. Do not move it.
+3. If you moved or committed a file, run the script again.
+4. Copy each remaining `LEFTOVER` line and each `NOT CHECKED` line into the completion comment (§8).
+
+The script does not list known build output. The one definition is `KNOWN_BUILD_OUTPUT` in
+the script. Do not write a second list in a skill or a brief.
+
+The check sees only the worktree and the main clone. It does not search the locations of the
+items in the rule section "What this rule does not move". A `NOT CHECKED` line names each
+location that the check did not see. Do not report full coverage.
+
+If the script prints `STOP`, report that the local files check did not run, with the error.
+
 ## 8. Completion report — observed, not intended
 
 When this skill opens a PR, the chip/worker completion comment on the issue must state the
@@ -202,6 +237,8 @@ keyword **observed** in the created PR body (after §7), e.g. `observed: Closes 
 or `observed: Refs #317 in PR body` — **never** the keyword the brief/template intended.
 §7 failed or keyword still absent → do not claim success; say the keyword is missing.
 When §7a ran, the comment also lists the Docker items removed and any removal that failed.
+The comment gives the §7b result: each `LEFTOVER` line and each `NOT CHECKED` line, or the
+statement that the check did not run.
 
 ## Honesty bar
 
@@ -209,6 +246,7 @@ Report failed tests, skipped steps, crucible findings not yet fixed, and "not li
 plainly. A completion comment that asserts `Closes #<N>` / `Refs #<N>` without a §7 read-back
 is a defect — same bar as "a comment is a claim, not proof," applied to the claim-producing side.
 Do not report done while this branch's labelled Docker items remain, unless the report names them.
+Do not report "no leftover files" without the §7b output, and do not omit its `NOT CHECKED` lines.
 
 ## Proportional TEST verification
 
