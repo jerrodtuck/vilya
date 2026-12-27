@@ -84,5 +84,12 @@ Each repository has these two lines. Setup generates both with the configured fo
 
 The rule text stays in Vilya only. A repository does not copy it.
 
+## Adoption in a repository (#438)
+
+The first seat that starts in a repository without one of the two lines reports that and proposes both lines.
+The same seat offers the operator a list of the old files of that repository.
+Follow the [adoption procedure](local-files-adoption.md) for both steps.
+Nothing is moved or deleted without the operator's yes for that list.
+
 Instruction delivery and source checks do not prove that a session obeys this rule.
 Record actual observed behavior separately.

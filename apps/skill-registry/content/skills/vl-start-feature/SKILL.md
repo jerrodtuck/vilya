@@ -43,6 +43,9 @@ At the start, read `.gitignore` and the agent instruction files (`AGENTS.md`, `C
 The [local files rule](../vl-handoff/references/local-files.md#the-two-lines-of-a-repository) gives the two lines that each repository has.
 If the `.gitignore` line or the pointer line is absent, report that and propose the change through the normal PR path.
 Do not commit the lines by yourself. Site Setup generates both lines.
+In the same report, offer the operator the old-file list of the repository (#438).
+Follow the [adoption procedure](../vl-handoff/references/local-files-adoption.md).
+Do not move or delete an old file without the operator's yes for that list.
 
 ## Codex desktop path
 
