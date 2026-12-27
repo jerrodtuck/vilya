@@ -23,6 +23,8 @@ Verify repo and actual role, preserve explicit human titles, and use supported
 exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownership
 before canonical naming; titles grant no ownership or archival authority.
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

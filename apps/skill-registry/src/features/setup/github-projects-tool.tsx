@@ -14,12 +14,13 @@ import {
   usualFill,
 } from "./github-projects-defaults";
 import { generateSlim } from "./github-projects-generate";
+import { LocalFolderLines } from "./local-folder-lines";
 import { parseConfig } from "./github-projects-parse";
 
 /** Policy fields remain editable; clearing them explicitly records an unknown value. */
 function isPolicyField(key: string): boolean {
   return ["componentBaseline", "customComponentPolicy", "mergeAuthorization",
-    "migrationTool", "migrationCommand", "migrationStatus"].includes(key);
+    "localFolder", "migrationTool", "migrationCommand", "migrationStatus"].includes(key);
 }
 
 /** Checklist key → config override. Empty non-policy fields mean "no override". */
@@ -51,6 +52,7 @@ export function overridesToPartial(overrides: FieldOverrides): Partial<GithubPro
       case "componentBaseline":
       case "customComponentPolicy":
       case "mergeAuthorization":
+      case "localFolder":
       case "defaultBranch":
       case "typeFieldLine":
       case "priorityFieldLine":
@@ -197,6 +199,12 @@ export function GithubProjectsTool({
       </p>
 
       <p className="muted">
+        Local folder is optional. Blank means <code>local/</code>, the folder of
+        the main clone for local files that do not belong in git. Enter a value
+        only if this repository needs another name.
+      </p>
+
+      <p className="muted">
         Migration fields are optional repo settings, never stack defaults. Blank
         means unknown. Record the actual tool and verified application command;
         if the runner is missing, mark it pending and link its follow-up issue in
@@ -327,6 +335,8 @@ export function GithubProjectsTool({
         </button>
       </div>
       <pre className="gpout">{generated}</pre>
+
+      <LocalFolderLines localFolder={merged.localFolder} />
 
       <p className="muted" style={{ lineHeight: 1.55 }}>
         The generated file is the whole per-repo contract — process (chains,

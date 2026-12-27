@@ -13,6 +13,8 @@ Use `$vl-lab` on Codex or `/vl-lab` on Claude Code and Cursor.
 Read the actual host adapter: [Codex](references/codex.md), [Claude Code](references/claude-code.md), [Cursor](references/cursor.md).
 Installation does not allocate a VM or authorize a run.
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

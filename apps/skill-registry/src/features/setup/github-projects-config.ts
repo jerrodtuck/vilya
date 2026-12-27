@@ -26,6 +26,8 @@ export interface GithubProjectsConfig {
   customComponentPolicy: string;
   /** Standing merge authorization row; empty means no row (no authorization). */
   mergeAuthorization: string;
+  /** Optional other name for the local folder; empty means the default `local/` (#435). */
+  localFolder: string;
   defaultBranch: string;
   statusOptions: StatusOptionIds;
   /** Raw Type field line from the native-fields block (may be empty). */
@@ -69,6 +71,7 @@ export function emptyConfig(): GithubProjectsConfig {
     componentBaseline: "",
     customComponentPolicy: "",
     mergeAuthorization: "",
+    localFolder: "",
     defaultBranch: "",
     statusOptions: { ...EMPTY_STATUS_OPTIONS },
     typeFieldLine: "",
@@ -103,6 +106,7 @@ export function mergeConfig(
     componentBaseline: overrides.componentBaseline?.trim() ?? parsed.componentBaseline,
     customComponentPolicy: overrides.customComponentPolicy?.trim() ?? parsed.customComponentPolicy,
     mergeAuthorization: overrides.mergeAuthorization?.trim() ?? parsed.mergeAuthorization,
+    localFolder: overrides.localFolder?.trim() ?? parsed.localFolder,
     defaultBranch: pick(overrides.defaultBranch, parsed.defaultBranch),
     statusOptions: {
       todo: pick(statusOverrides?.todo, parsed.statusOptions.todo),
@@ -162,6 +166,7 @@ export function configChecklist(config: GithubProjectsConfig): ChecklistItem[] {
     item("componentBaseline", "Component baseline", config.componentBaseline),
     item("customComponentPolicy", "Custom component policy", config.customComponentPolicy),
     item("mergeAuthorization", "Merge authorization", config.mergeAuthorization),
+    item("localFolder", "Local folder", config.localFolder),
     item("defaultBranch", "Default branch", config.defaultBranch),
     item("status.todo", "Status · Todo", so.todo),
     item("status.inProgress", "Status · In Progress", so.inProgress),

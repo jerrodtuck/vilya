@@ -9,6 +9,8 @@ codex-prerequisites: "Existing supported unattended launcher; no Codex executor 
 
 # Night Shift — autonomous loop
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

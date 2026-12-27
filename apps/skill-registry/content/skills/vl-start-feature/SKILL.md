@@ -17,6 +17,8 @@ Verify repo and actual role, preserve explicit human titles, and use supported
 exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownership
 before canonical naming; titles grant no ownership or archival authority.
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and
@@ -34,6 +36,13 @@ Explicit formats and fixed output contracts win; presentation grants no new auth
 Before any brief, board mutation, checkout creation (including managed create_worktree), or spawn, require a fresh successful issue read with exact intended repo/number/URL and OPEN state (normalize CLI/REST casing). Reuse the current same-attempt read; extend existing reads with state/identity rather than duplicate API calls. CLOSED, unknown/malformed/wrong identity, auth or network failure stops before mutations. Queue filters, ready labels, board Status and priority overrides never substitute. Do not auto-reopen: the operator must reopen intentional closed work or use a new issue. Revalidate after pauses, handoffs and resumes. Workers recheck before implementation.
 
 Apply the [vl-chip preflight recipe](../vl-chip/SKILL.md#tested-preflight-recipe) and carry the recorded issue identity, base and original-start evidence into the worker brief. Before implementation, resolve the brief base and record the actual original starting commit as full immutable SHAs. Check equality/ancestry against that original start, not a later worker HEAD. If the base is missing, diverged, history is incomplete or Git errors, stop and reconcile. For an ancestor base inspect full messages in brief-base..original-start, bounded to 256 commits; larger ranges stop for a scoped reconciliation. Exact local #N, owner/repo#N or matching GitHub issue URL references are possible duplicate signals: reconcile delivered substance, never assume shipped from a number alone. Do not match #690/#169 for #69 or another repo's reference. Resume with the recorded original start so worker commits are not misclassified as pre-existing shipped work.
+
+## Local folder lines (#435)
+
+At the start, read `.gitignore` and the agent instruction files (`AGENTS.md`, `CLAUDE.md` or the equivalent of the host) at the repository root.
+The [local files rule](../vl-handoff/references/local-files.md#the-two-lines-of-a-repository) gives the two lines that each repository has.
+If the `.gitignore` line or the pointer line is absent, report that and propose the change through the normal PR path.
+Do not commit the lines by yourself. Site Setup generates both lines.
 
 ## Codex desktop path
 

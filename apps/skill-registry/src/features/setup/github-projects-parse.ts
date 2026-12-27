@@ -286,6 +286,7 @@ export function parseConfig(markdown: string): GithubProjectsConfig {
     componentBaseline: get(repo, "component baseline"),
     customComponentPolicy: get(repo, "custom component policy"),
     mergeAuthorization: get(repo, "merge authorization"),
+    localFolder: get(repo, "local folder"),
     defaultBranch: firstNonEmpty(
       get(repo, "default branch"),
       prose.defaultBranch ?? ""
