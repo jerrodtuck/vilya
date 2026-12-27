@@ -2,6 +2,36 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-27 — Go crucible: slice rules with a named source for each rule (#443)
+
+**Decision:** Add `vl-crucible-go` as the Go variant. Its slice rules are Vilya design intent. Each rule names its go.dev or golangci-lint source, or it is marked as a Vilya convention. The operator asked for the variant on 2026-12-27 (operator-direct, recorded in the body of #443). The Planner corrected the proposed rules in the plan on #443. The worker checked them against the sources on 2026-12-27.
+
+**Options considered:**
+1. Keep manual Go review with no variant — cost: no shared standard for a Go repo, and no review that names slice faults.
+2. **Add a Go variant that marks each rule as a Go rule or as a Vilya convention** — cost: one more skill and its listing and delivery checks; each rule needs a source check. ← chosen
+3. Give the seven proposed rules as Go rules — cost: lowest writing cost, but go.dev does not state five of them, so a finding would cite a Go rule that does not exist.
+4. Demand slices from each Go repo — cost: a small command and a protocol library get packages and layers that they do not need.
+
+**Why:** The source check changed these parts of the proposal and of the plan.
+- **Layer package names.** go.dev calls `util`, `common`, `misc`, `api`, `types` and `interfaces` meaningless names ([CodeReviewComments](https://go.dev/wiki/CodeReviewComments#package-names)). It does not name `handlers`, `services` or `models`. The layer-package finding is a Vilya convention.
+- **`internal/`.** The rule depends on the import path above the `internal` directory, not on the module ([internal packages](https://pkg.go.dev/cmd/go#hdr-Internal_packages)). So `internal/` at the module root does not separate slices, and `<feature>/internal/` does. The plan said "hides a package from other modules only"; the skill gives the path rule.
+- **Import cycles.** The spec makes them illegal ([spec](https://go.dev/ref/spec#Import_declarations)). A cycle is never a finding. The workaround package or interface is.
+- **Interfaces.** [CodeReviewComments](https://go.dev/wiki/CodeReviewComments#interfaces) puts an interface in the package that uses it. That page is a list of review comments, so the skill accepts a justified exception. An interface with one implementation is 🟠, not a blocker.
+- **`main`.** go.dev does not say that `main` holds no logic. [Organizing Go code](https://go.dev/blog/organizing-go-code) says that `package main` is often larger than other packages. The rule is a Vilya convention for a program with more than one feature.
+- **Package-level state.** go.dev does not prohibit globals. The guidance is a Vilya convention, and it is 🟡.
+- **Windows code.** `//go:build windows` is not the only correct form. A file name with the suffix `_windows.go` is an implicit constraint ([build constraints](https://pkg.go.dev/cmd/go#hdr-Build_constraints)). The plan named only the first form.
+- **Context.** The source says "most functions", and it documents two exceptions ([contexts](https://go.dev/wiki/CodeReviewComments#contexts), [Contexts and structs](https://go.dev/blog/context-and-structs)).
+- **Errors.** `%w`, `errors.Is` and `errors.As` are confirmed. The source also says when not to wrap: a wrapped error becomes part of the API ([Go 1.13 errors](https://go.dev/blog/go1.13-errors#whether-to-wrap)).
+- **Modules.** `./...` does not enter a directory with its own `go.mod` ([package patterns](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)). Each module is reviewed and checked as its own unit.
+- **Lint.** `depguard` checks imports against allow and deny lists for a file glob. It is not enabled by default, and with no rule it allows the standard library only ([golangci-lint](https://golangci-lint.run/docs/linters/configuration/)). The linter list names no linter for import cycles or layers. A missing lint rule alone is 🟠.
+- **Exemptions.** [Organizing a Go module](https://go.dev/doc/modules/layout) recommends one package for a basic command or library. So a small command, a protocol library and a generated package are exempt from the slice rules.
+
+Two more rules came from the trial review on real Go changes: a read of the files of another slice by path is a boundary fault, and a change to an existing legacy feature in a large `main` package is 🟡, not 🔴.
+
+**Consequences:** The core prompt and the severity contract stay byte-equal to the other variants, as in the entry of 2026-07-18 for #175. The SOLID examples, the non-negotiable examples, one line of the output order and the bar speak Go. The skill installs no tool and adds no Setup preset. A Go repo sets its own `Crucible variant` row through its own process. The brownfield clause blocks new boundary faults and demands no full rewrite.
+
+**Evidence:** [#443](https://github.com/jerrodtuck/vilya/issues/443) (body, plan comment 8123739819, trial summary); base `3bc8e8792692033c1e02797a59b4331528e7ccf8`; prior entries `2026-10-09 — General Python crucible with feature boundaries (#376)` and `2026-07-18 — Crucible variants: narrow the shared-core claim to core prompt + severity contract; stack-adapt the straggler examples (#175)`. The pages were read on 2026-12-27. Not verified: the `depguard` example was not run; the skill was not run on Codex or Cursor; no Go repo has adopted it.
+
 ## 2026-12-21 — One operator reset command returns a lab slot; a recovery record is optional on this host (#429)
 
 **Decision:** The operator resets a lab slot on this host with one elevated command, `Reset-LabSlot.ps1 -Slot 01|02 [-Force]`. The command restores the recorded baseline, deletes only the checkpoints below it, starts the VM, runs the standard verifier and releases the lease `Available` (new generation, empty token) only when each step passes. Otherwise the lease stays `Blocked` with no grant, and the operator can run it again. For slots on this host, the operator's own elevated run is the recovery authority; a recovery record and a hash pin are not necessary. The architect accepted each Planner recommendation (Q1 A, Q2 C, Q3 A, Q4 B, Q5 A, Q6 B) with four conditions, and the operator ruled "all recommended" (operator-direct, relayed on #429).

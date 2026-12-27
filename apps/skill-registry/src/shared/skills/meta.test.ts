@@ -47,6 +47,7 @@ describe("stackOf", () => {
     expect(stackOf("vl-crucible-django")).toBe("Django / Python");
     expect(stackOf("vl-crucible-python")).toBe("General Python");
     expect(stackOf("vl-crucible-ml")).toBe("Python ML / Data");
+    expect(stackOf("vl-crucible-go")).toBe("Go");
   });
 
   it("falls back to any stack for process skills", () => {

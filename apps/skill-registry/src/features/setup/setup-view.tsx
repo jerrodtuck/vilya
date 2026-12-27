@@ -232,7 +232,8 @@ cat "$root/docs/project-tracking/GITHUB-PROJECTS.md"`}</pre>
         CLI tools, automation and jobs → <code>vl-crucible-python</code>.
         FastAPI, Django and ML projects → their matching{" "}
         <code>vl-crucible-fastapi</code>, <code>vl-crucible-django</code> or{" "}
-        <code>vl-crucible-ml</code>. Select one variant per repo. Record it and the
+        <code>vl-crucible-ml</code>. Go repo → <code>vl-crucible-go</code>, test
+        command <code>go test ./...</code>. Select one variant per repo. Record it and the
         actual test command (for example <code>pytest</code>) in the config block.
       </div>
 
