@@ -33,3 +33,25 @@ test('each entry links the local files rule, and both vl-chip brief sections nam
     assert.ok(body.includes('](../' + RULE + ')'), name + ' brief rule link');
   }
 });
+
+// Adoption (#438): the rule and vl-start-feature send a seat to the procedure,
+// and the procedure keeps the two gates that protect old files.
+test('the rule and vl-start-feature link the adoption procedure, which keeps its gates', () => {
+  const rule = read('skills/' + RULE);
+  const start = read('skills/vl-start-feature/SKILL.md');
+  const adoption = read('skills/vl-handoff/references/local-files-adoption.md');
+  assert.ok(rule.includes('](local-files-adoption.md)'), 'rule link');
+  assert.ok(start.includes('](../vl-handoff/references/local-files-adoption.md)'), 'vl-start-feature link');
+  assert.ok(start.includes('offer the operator the old-file list'), 'vl-start-feature offer');
+  for (const gate of [
+    "Nothing is moved or deleted without the operator's yes for that list.",
+    'A file that a running program uses moves only in a planned stop.',
+    '](local-files.md#what-this-rule-does-not-move)',
+  ]) assert.ok(adoption.includes(gate), gate);
+  // Each link from the procedure to a rule heading names a heading that the rule has.
+  const slug = h => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replaceAll(' ', '-');
+  const headings = new Set([...rule.matchAll(/^## (.+)$/gm)].map(m => slug(m[1])));
+  const anchors = [...adoption.matchAll(/\]\(local-files\.md#([^)]+)\)/g)].map(m => m[1]);
+  assert.ok(anchors.length >= 4);
+  for (const anchor of anchors) assert.ok(headings.has(anchor), 'no rule heading for #' + anchor);
+});
