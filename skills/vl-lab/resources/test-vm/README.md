@@ -7,12 +7,34 @@ No slot is allocated by installation. Both #402 slots remain Blocked until the p
 ### Which entry to use
 
 There is one engine, two documented cycle entries and one operator-only reset entry. Each cycle needs one elevated Windows PowerShell 5.1 session for the complete cycle.
+Each cycle entry has a maximum artifacts path length: 138 characters for a session plan and 148 for the canonical entries. See Artifacts path limit.
 
 | Cycle | Entry | Verifier |
 | --- | --- | --- |
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
 | Attended Vilya baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for slots 01 and 02 |
 | Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot 01` or `-Slot 02` (see Operator reset) | Standard baseline verifier for slots 01 and 02 |
+
+### Artifacts path limit
+
+Each entry refuses an artifacts path that is too long for the engine's own evidence names ([#427](https://github.com/jerrodtuck/vilya/issues/427)).
+The refusal comes before a lock, a lease write and a VM action. The lease keeps its state.
+
+| Path | Limit | Where the engine checks it |
+| --- | --- | --- |
+| Session plan `ArtifactsPath` | 138 characters | `Invoke-TestVmSession.ps1`, at plan admission and before the reservation |
+| `ArtifactsPath` of `Invoke-TestVm.ps1`; Context `ArtifactsPath` of `Complete-TestVmReservation.ps1` and `Resume-TestVmReturn.ps1` | 148 characters | Each of these entries, at its first checks |
+
+- The engine measures the full path without a last backslash. The message gives the measured length and the limit. It does not give the path.
+- A path with the `\\?\` or `\\.\` prefix is refused.
+- The limits are fixed. They do not change when the `LongPathsEnabled` host setting is 1. Thus plain tools can open the evidence on each host.
+- Reason: Windows accepts a plain file path of 259 characters. The host-evidence export of a return adds 111 characters below the context path. A session adds `\preflight` (10 characters) for that return.
+- `Reserve-TestVm.ps1` has no artifacts path. After a refused direct entry, the lease is unchanged. Call the entry again with a shorter path. A refused Resume does not consume its recovery record.
+- Use a short private root, for example `%USERPROFILE%\vilya-lab\<run>`. A chip's `side-session-notes` folder is too long for session artifacts: its root has more than 120 characters.
+- The guest decides the names below `results`, and the engine does not check them. A name that does not fit can still fail the export and block the slot.
+- Room below `results` at the session limit: 99 characters for a file path and 87 for a folder path. The session's `first-export` copy sets these numbers.
+- Room below `results` at the direct limit of 148: 102 characters for a file path and 90 for a folder path. These two numbers are arithmetic and are not tested.
+- A run that started before this check can have a longer path in its Dirty journal. The Resume modes `RecoverExistingGuestFromOff` and `ExistingVerifiedExport` bind that path, so Resume refuses such a run. Use the operator reset for it.
 
 ### Attended cycle with the canonical entries
 
@@ -39,6 +61,7 @@ Do not stop the guest after release. A stop after release has no grant.
 The attended default ResetPolicy is Before: Complete owns checked final return. Explicit BeforeAndAfter remains compatible but may remove guest evidence before a later Complete; do not use it for an attended return.
 The existing runner parameters supply ScenarioPath, PayloadPath, CheckpointName, exact VmName/VmId, Credential, ArtifactsPath and GuestOnly.
 Return Context binds the same VmId, VmName, CheckpointId, CheckpointName, Credential, GuestRoot and ArtifactsPath used by that run.
+ArtifactsPath can have 148 characters at most. Invoke and Complete refuse a longer path before any change; see Artifacts path limit.
 Preserve GuestRoot and context with the owning run, not in public board output.
 The approved verifier is a trusted product/fixture scriptblock accepting Context and returning exactly one Boolean.
 It must independently check restored guest inventory, readiness and disk-chain/baseline identity. A constant true verifier is only a fake-test fixture.
@@ -224,6 +247,7 @@ Do not call Resume merely because a PID disappeared, expiry passed or the mutex 
 
 Resume requires VmId, BaselineCheckpointId, ReservationPath, Token, Generation, OwnerRepo, Issue, Session, Run, ReconciliationPath, ApprovedRecordHash, ApprovedAuthorityRef, ExpiresUtc, Context and VerifyBaseline. TimeoutSeconds bounds each stage.
 The finite renewed expiry cannot exceed the recorded authority expiry or one hour from invocation.
+Context ArtifactsPath can have 148 characters at most. Resume refuses a longer path before it reads the record; see Artifacts path limit.
 The record must have a protected ACL owned by the actual runner SID, granting access only to that SID, Administrators and SYSTEM. Reparse paths are rejected.
 A trusted setup/caller prepares and independently approves the record; the engine does not create recovery authority.
 
@@ -438,7 +462,7 @@ Version1 plan fields:
 - HostId, VmId, VmName, BaselineCheckpointId, BaselineCheckpointName, OwnerRepo, Issue, SessionId, RunId.
 - NamePrefix is required. It is the literal approved VM name prefix, for example `narya-lab-` for lab slots. Admission applies the runner name guard to VmName and NamePrefix before any elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
 - AuthorityRef, ReturnAuthorityRef and GuestConsentAuthorityRef identify separately approved finite actions; host elevation grants no guest approval.
-- ArtifactsPath is a new private per-run directory outside PayloadPath. DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
+- ArtifactsPath is a new private per-run directory outside PayloadPath. It can have 138 characters at most; admission refuses a longer path before the reservation (see Artifacts path limit). DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
 - PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps. A return with a recorded run checkpoint adds one bounded removal step per checkpoint and a second verification, each up to one operation ceiling; admission does not check that sum, so set ReturnTimeoutSeconds above six operation ceilings for one checkpoint (#424).
 - SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256. The set includes TestVm.RetainedExport.ps1, TestVm.FreeSpace.ps1 and TestVm.RunCheckpoint.ps1. Re-pin and re-approve every plan after an engine change.
 - PreflightPath/PreflightHash, ScenarioPath/ScenarioHash, VerifierPath/VerifierHash are exact protected role pins. Context-only roles accept solely Context; scenario accepts the existing PayloadPath/ResultsPath/SecretsPath ABI.

@@ -22,6 +22,20 @@ try{
  Write-TestVmSessionJson $planPath $plan;$hash=(Get-FileHash $planPath).Hash
  $validated=Read-TestVmSessionPlan $planPath $hash
  Assert ($validated.RunId -eq 'fixture' -and -not(Test-Path $plan.ArtifactsPath)) 'Native frozen admission without session effects'
+ # #427: admission refuses a plan artifacts path above the session limit, before any reservation. The limit itself is admitted.
+ $sessionLimit=Get-TestVmArtifactsPathLimit Session
+ Assert ($root.Length -lt $sessionLimit-1) "The test base folder has $($root.Length) characters; the path-limit cases need fewer than $($sessionLimit-1)."
+ $atLimit=Join-Path $root ('p'*($sessionLimit-$root.Length-1))
+ $long=$plan.Clone();$long.ArtifactsPath=$atLimit+'p';Write-TestVmSessionJson $planPath $long;$longHash=(Get-FileHash $planPath).Hash
+ $message='';try{Read-TestVmSessionPlan $planPath $longHash|Out-Null}catch{$message=$_.Exception.Message}
+ Assert ($message -match "^Artifacts path refused: length $($sessionLimit+1) is more than the limit $sessionLimit for a session artifacts path\b" -and $message -notmatch 'ppp') "A plan path of the session limit + 1 is refused at plan read with the length and the limit; observed '$message'"
+ # The actual public entry gives the same refusal to the caller and creates nothing.
+ $ErrorActionPreference='Continue'
+ $refusal=(@(& powershell.exe -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Invoke-TestVmSession.ps1') -PlanPath $planPath -ApprovedPlanHash $longHash -PreflightOnly 2>&1)|Out-String) -replace '\s+',' '
+ $ErrorActionPreference='Stop'
+ Assert ($LASTEXITCODE -ne 0 -and $refusal -match "Artifacts path refused: length $($sessionLimit+1) " -and -not(Test-Path -LiteralPath $long.ArtifactsPath)) "The public session entry refuses the too-long plan path before any session effect; observed '$refusal'"
+ $exact=$plan.Clone();$exact.ArtifactsPath=$atLimit;Write-TestVmSessionJson $planPath $exact
+ Assert ((Read-TestVmSessionPlan $planPath (Get-FileHash $planPath).Hash).ArtifactsPath.Length -eq $sessionLimit) 'A plan path of exactly the session limit is admitted'
  # Exercise the actual public native entry. Wrong ABI rejects before inventory, credentials or RunAs.
  'param($Unexpected);throw ''must never execute'''|Set-Content $plan.PreflightPath;$plan.PreflightHash=(Get-FileHash $plan.PreflightPath).Hash;Write-TestVmSessionJson $planPath $plan;$badHash=(Get-FileHash $planPath).Hash
  $ErrorActionPreference='Continue'
