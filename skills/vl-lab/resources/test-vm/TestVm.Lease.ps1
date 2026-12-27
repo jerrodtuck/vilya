@@ -58,6 +58,8 @@ function Reconcile-TestVmReservation([guid]$VmId) {
 function Complete-TestVmReservation {
  param([guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds=300)
  if(-not $VerifyBaseline -or $Context.VmId -ne $VmId -or $Context.CheckpointId -ne $BaselineCheckpointId -or -not $Context.ArtifactsPath){throw 'Exact return context and independent approved verifier required.'}
+ # Refuse before the lock: the lease keeps its state and the caller can return again with a short path (#427).
+ Assert-TestVmArtifactsPath $Context.ArtifactsPath Context
  $m=Enter-TestVmLock $VmId
  try {
   $v=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId

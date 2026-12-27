@@ -117,6 +117,20 @@ try {
         $out=Join-Path $testRoot 'whatif'; Run @{WhatIf=$true;ArtifactsPath=$out}
         Assert (-not (Test-Path $out) -and -not (Test-Path $script:stateRoot) -and $script:restoreCount -eq 0) 'dry-run mutations'
     }
+    Test-Case 'too-long artifacts path is refused before Inspect and makes no folder or journal (#427)' {
+        $limit=Get-TestVmArtifactsPathLimit Context
+        Assert ($testRoot.Length -lt $limit-1) "The test base folder has $($testRoot.Length) characters; the path-limit case needs fewer than $($limit-1)."
+        $out=Join-Path $testRoot ('p'*($limit-$testRoot.Length))
+        $message=''; try { Run @{ArtifactsPath=$out} | Out-Null } catch { $message=$_.Exception.Message }
+        Assert ($message -match "^Artifacts path refused: length $($limit+1) is more than the limit $limit for a context artifacts path\b" -and $message -notmatch 'ppp') "path refusal with the length and the limit; observed '$message'"
+        Assert ($script:calls.Count -eq 0 -and -not (Test-Path -LiteralPath $out) -and -not (Test-Path -LiteralPath (Join-Path $script:stateRoot "$script:id.json")) -and (Read-TestVmLease (Get-TestVmLeasePath $script:id)).state -eq 'Reserved') 'no Inspect, folder, journal or lease change'
+        # The actual entry script suppresses raw exception text. It gives this secret-free refusal to the caller.
+        $command="& '$(Join-Path $PSScriptRoot 'Invoke-TestVm.ps1')' -ScenarioPath '$scenario' -PayloadPath '$payload' -CheckpointName fixture -ArtifactsPath '$out' -ReservationPath unused -Token unused -Generation 1 -VerifyBaseline {`$true} -GuestOnly"
+        $ErrorActionPreference='Continue'
+        $entryOutput=(@(& powershell.exe -NoProfile -NonInteractive -Command $command 2>&1) | Out-String) -replace '\s+',' '
+        $ErrorActionPreference='Stop'
+        Assert ($LASTEXITCODE -eq 1 -and $entryOutput -match "Artifacts path refused: length $($limit+1) is more than the limit $limit ") "entry script gives the path refusal; observed '$entryOutput'"
+    }
     Test-Case 'export failure cannot be green or clean' {
         $script:failAction='Export'; $r=Run
         Assert ($r.ExitCode -ne 0 -and -not $r.Clean -and $r.Cleanup -eq 'RetainedDirty') 'export failure'

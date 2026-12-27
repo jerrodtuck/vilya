@@ -71,7 +71,7 @@ try {
  $scenario=Join-Path $root 'scenario.ps1';'exit 0'|Set-Content $scenario
  $payload=Join-Path $root 'payload.bin';'fixture'|Set-Content $payload
  $credential=[pscredential]::new('fixture',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))
- foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Retained','RetainedChanged','RetainedVerifier','RetainedBroadAcl','RetainedReceiptSwap','Unstarted','UnstartedRefusals','UnstartedFalseVerifier','UnstartedRestoreFail','UnstartedReadyFail')|Where-Object {-not $Only -or $_ -in $Only}){
+ foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Retained','RetainedChanged','RetainedVerifier','RetainedBroadAcl','RetainedReceiptSwap','Unstarted','UnstartedRefusals','UnstartedAtLimit','UnstartedFalseVerifier','UnstartedRestoreFail','UnstartedReadyFail')|Where-Object {-not $Only -or $_ -in $Only}){
   $script:calls=@();$script:fail=''
   $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:fakeBaseline=$baseline
   $g=New-TestVmReservation $id $baseline fixture/repo 402 fixture $case ([datetime]::UtcNow.AddHours(1))
@@ -84,8 +84,11 @@ try {
   $evidence=Join-Path $root "$id.evidence.json";'fixture observed evidence'|Set-Content -LiteralPath $evidence
   $recordPath=Join-Path $root "$id.reconciliation.json"
   $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-  $context=@{VmId=$id;CheckpointId=$baseline;ArtifactsPath=$root}
-  $record=@{version=1;authority_ref='fixture-only-human-approved-return-reference';runner_sid=$sid;observer_sid=$sid;intent='CheckedReturn';host_id=$env:COMPUTERNAME;vm_id=[string]$id;baseline_checkpoint_id=[string]$baseline;generation=$g.Generation;owner_repo='fixture/repo';issue='402';session='fixture';run=$case;lease_state=$v.state;authority_expires_utc=[datetime]::UtcNow.AddMinutes(15).ToString('o');observed_utc=[datetime]::UtcNow.ToString('o');prior_operation='fixture interrupted operation';holder_pid=$holderPid;holder_started_utc=$holderStart;holder_state='Terminated';termination_evidence='fixture parent witnessed child exit';guest_state='Running';journal_hash=(Get-FileHash $journal).Hash;artifacts_path=$root;evidence_path=$evidence;evidence_hash=(Get-FileHash $evidence).Hash}
+  $artifacts=$root;$limit=Get-TestVmArtifactsPathLimit Context
+  Assert ($root.Length -lt $limit-1) "The test base folder has $($root.Length) characters; the path-limit case needs fewer than $($limit-1)."
+  if($case -eq 'UnstartedAtLimit'){$artifacts=Join-Path $root ('p'*($limit-$root.Length-1))}
+  $context=@{VmId=$id;CheckpointId=$baseline;ArtifactsPath=$artifacts}
+  $record=@{version=1;authority_ref='fixture-only-human-approved-return-reference';runner_sid=$sid;observer_sid=$sid;intent='CheckedReturn';host_id=$env:COMPUTERNAME;vm_id=[string]$id;baseline_checkpoint_id=[string]$baseline;generation=$g.Generation;owner_repo='fixture/repo';issue='402';session='fixture';run=$case;lease_state=$v.state;authority_expires_utc=[datetime]::UtcNow.AddMinutes(15).ToString('o');observed_utc=[datetime]::UtcNow.ToString('o');prior_operation='fixture interrupted operation';holder_pid=$holderPid;holder_started_utc=$holderStart;holder_state='Terminated';termination_evidence='fixture parent witnessed child exit';guest_state='Running';journal_hash=(Get-FileHash $journal).Hash;artifacts_path=$artifacts;evidence_path=$evidence;evidence_hash=(Get-FileHash $evidence).Hash}
   $isPre=$case -like 'Pre*'
   $context.RecoverExistingGuestFromOff=$true;$context.ValidatedExistingGuestReturn=@{Forged=$true}
   $context.ReturnEvidenceMode='PreStaging';$context.ValidatedPreStagingEvidence=@{Forged=$true}
@@ -151,6 +154,13 @@ try {
   $parameters=@{VmId=$id;BaselineCheckpointId=$baseline;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run=$case;ReconciliationPath=$recordPath;ApprovedRecordHash=(Get-FileHash $recordPath).Hash;ApprovedAuthorityRef=$record.authority_ref;ExpiresUtc=[datetime]::UtcNow.AddMinutes(10);Context=$context;VerifyBaseline={param($c)$true};TimeoutSeconds=5}
   if($isUnstarted){$parameters.VerifyBaseline=$unstartedVerifier}
   $priorHash=(Get-FileHash $g.ReservationPath).Hash
+  if($case -eq 'UnstartedAtLimit'){
+   # #427: this case returns with a context path of exactly the limit. One character more is refused before the lock.
+   # The later return with the same record proves that the record is not consumed.
+   $bad=$parameters.Clone();$bad.Context=$context.Clone();$bad.Context.ArtifactsPath=$artifacts+'p';$script:calls=@()
+   DeniedFor {Resume-TestVmReturn @bad} "^Artifacts path refused: length $($limit+1) is more than the limit $limit for a context artifacts path\b"
+   Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash -and $script:calls.Count -eq 0) 'A too-long context path is refused before any lease change, record use or VM call'
+  }
   foreach($key in @('Token','Generation','OwnerRepo','ApprovedAuthorityRef','ApprovedRecordHash')){
    $bad=$parameters.Clone();$bad[$key]=if($key -eq 'Generation'){999}elseif($key -eq 'ApprovedRecordHash'){'0'*64}else{'wrong'}
    Denied {Resume-TestVmReturn @bad}
@@ -367,10 +377,15 @@ try {
     $receipts=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File|ForEach-Object {Get-Content -LiteralPath $_.FullName -Raw|ConvertFrom-Json}|Where-Object {$_.vm_id -eq [string]$id})
     Assert ($receipts.Count -eq 1 -and $receipts[0].mode -ceq 'Unstarted' -and $receipts[0].stage -ceq 'BeforeGuestRoot' -and $receipts[0].scenario_ran -eq $false -and $receipts[0].marker_state -ceq 'NotCreatedByController' -and $receipts[0].disposition -ceq 'PolicyRefusal' -and $receipts[0].reason_code -ceq 'FixturePolicyRefusal' -and $receipts[0].reconciliation_hash -eq $parameters.ApprovedRecordHash) 'Unstarted receipt binds the mode, stage, disposition and record'
     Assert (@($receipts[0].sources).Count -eq 2 -and @($receipts[0].sources|Where-Object {$_.source_path -eq $productCopy}).Count -eq 1) 'Unstarted receipt preserves the observation and the added evidence'
-    $verifierRoot=(Get-Content -LiteralPath (Join-Path $root "verifier-guestroot-$id.txt") -Raw).Trim()
+    $verifierRoot=(Get-Content -LiteralPath (Join-Path $context.ArtifactsPath "verifier-guestroot-$id.txt") -Raw).Trim()
     Assert ($verifierRoot -cmatch '^C:\\ProgramData\\NaryaTestRuns\\[0-9a-f]{32}$' -and $verifierRoot -ceq $receipts[0].verifier_guest_root -and $receipts[0].verifier_guest_root_kind -ceq 'PlaceholderNeverStaged') 'The verifier gets the engine-made placeholder GuestRoot that the receipt names'
     $released=Read-TestVmLease $g.ReservationPath
     Assert (-not $released.token -and $released.recovery_record_hash -eq $parameters.ApprovedRecordHash -and (Get-Content $journal -Raw|ConvertFrom-Json).State -eq 'Clean') 'Unstarted return releases with an empty token and a Clean journal'
+    if($case -eq 'UnstartedAtLimit'){
+     # The longest engine-made path is the temporary copy: the export path + '.tmp'. At the limit it has the 259 characters that Windows accepts.
+     $exports=@($receipts[0].sources|ForEach-Object {[string]$_.export_path});$longest=($exports|ForEach-Object {$_.Length}|Measure-Object -Maximum).Maximum+4
+     Assert ($context.ArtifactsPath.Length -eq $limit -and @($exports|Where-Object {Test-Path -LiteralPath $_ -PathType Leaf}).Count -eq 2 -and $longest -eq 259) "At exactly the context limit each host-evidence file is written and the longest engine-made path has 259 characters; observed $longest"
+    }
    }
    elseif($isPre){
     Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
@@ -380,7 +395,7 @@ try {
   }
   if($case -eq 'PreReadbackFail'){Remove-Item Function:\Get-FileHash}
  }
- Write-Host 'PASS Blocked/expired checked return, bound authority denial, failed return retention, return-only guards, unstarted return and Reserve after recovery'
+ Write-Host 'PASS Blocked/expired checked return, bound authority denial, failed return retention, return-only guards, unstarted return, artifacts path limit and Reserve after recovery'
 } finally {
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'
  if($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'vilya-recovery-*' -and (Test-Path -LiteralPath $resolved)){Remove-Item -LiteralPath $resolved -Recurse -Force}

@@ -47,6 +47,8 @@ function Read-TestVmSessionPlan([string]$PlanPath,[string]$ApprovedPlanHash,[swi
   $p=Assert-TestVmSessionPrivatePath (Join-Path $payload.FullName $entry.Path)
   if($actual.FullName -notcontains $p.FullName -or (Get-FileHash -LiteralPath $p.FullName).Hash -ine $entry.Hash){throw 'Payload pin mismatch.'}
  }
+ # Admission refuses a too-long plan artifacts path before the reservation (#427).
+ Assert-TestVmArtifactsPath ([string]$plan.ArtifactsPath) Session
  if([IO.Path]::GetFullPath($plan.ArtifactsPath).StartsWith($payload.FullName.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Session artifacts must be outside payload.'}
  if(Test-Path -LiteralPath $plan.ArtifactsPath){if(-not $ActiveSession){throw 'Session artifacts must be a new private per-run directory.'};$null=Assert-TestVmSessionPrivatePath $plan.ArtifactsPath -Directory}
  $null=Assert-TestVmSessionPrivatePath (Split-Path ([IO.Path]::GetFullPath($plan.ArtifactsPath)) -Parent) -Directory

@@ -7,6 +7,8 @@ function Resume-TestVmReturn {
  [string]$ReconciliationPath,[string]$ApprovedRecordHash,[string]$ApprovedAuthorityRef,
  [datetime]$ExpiresUtc,[hashtable]$Context,[scriptblock]$VerifyBaseline,[int]$TimeoutSeconds=300)
  if(-not $VerifyBaseline -or $Context.VmId -ne $VmId -or $Context.CheckpointId -ne $BaselineCheckpointId -or -not $Context.ArtifactsPath){throw 'Exact checked-return context required.'}
+ # Refuse before the lock and the record read: the lease and the recovery record stay unconsumed (#427).
+ Assert-TestVmArtifactsPath $Context.ArtifactsPath Context
  if(-not $ApprovedAuthorityRef -or $ApprovedRecordHash -notmatch '^[A-Fa-f0-9]{64}$'){throw 'Independent trusted recovery approval is missing.'}
  $identity=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
  $m=Enter-TestVmLock $VmId
