@@ -42,7 +42,8 @@ legacy filesystem removal, orphan scans, branch deletion or process-kill flow be
    returned worktree `identityKey`, not a guessed directory or branch glob. If the
    attachment belongs to the parent orch, that chat owns archival.
 2. Dry-run reports identity, branch, PR/close-out evidence, dirty/ignored work and
-   eligibility. Verify no active worker still needs it and authorized close-out is
+   eligibility. List files outside the local folder with the §4a report; it applies to
+   Codex trees and changes nothing. Verify no active worker still needs it and authorized close-out is
    complete; an open PR or idle worker alone is not abandonment. Preserve needed
    ignored files separately because the recovery snapshot excludes them.
 3. On `--apply` re-check eligibility and call `archive_worktree` with the exact
@@ -278,6 +279,42 @@ kill):
 would kill PID <pid> (<name>) for <path>
 ```
 
+## 4a. Local files report (#437)
+
+The dry run also lists files that a work unit left outside the local folder of the main clone
+([local files rule](../vl-handoff/references/local-files.md)). This section is a report.
+It copies nothing, moves nothing, deletes nothing and changes no verdict. `--apply` removes
+the same worktrees, branches and Docker items as it does without this section.
+
+1. From the main clone, run the check of [/vl-finish-feature](../vl-finish-feature/SKILL.md) §7b,
+   the bundled [local-leftovers.mjs](../vl-finish-feature/scripts/local-leftovers.mjs), with the
+   path of each candidate worktree:
+
+   ```bash
+   node <absolute-vl-finish-feature>/scripts/local-leftovers.mjs "<worktree path>" "<worktree path>" …
+   ```
+
+2. Print each output line below the dry-run table:
+
+   ```text
+   LEFTOVER | worktree | ignored | <path>
+   LEFTOVER | main clone | untracked | <path>
+   NOT CHECKED | <location>
+   ```
+
+   A `LEFTOVER` line is an untracked path, or an ignored path that is not known build output.
+   The script has the one definition of known build output. It prints paths, never file content.
+3. If an **eligible** worktree has an `ignored` line, add this line below it:
+   `--apply removes this worktree and this path with it`. The operator saves a result by hand
+   to `local/evidence/<issue>/` before `--apply`. Prune does not save it.
+   An `untracked` path already fails gate 6, so that worktree stays.
+4. Always print each `NOT CHECKED` line. The script cannot see the user profile, Temp or the
+   scratch folder of the host, and it does not check an orphan folder. Do not report full coverage.
+5. Add the number of leftover paths to the counts line of §4: `· L leftover paths`.
+
+With `--apply`, the dry-run table and this report come first, as §1 requires.
+If the script prints `STOP`, report that the local files report did not run, and continue.
+
 ## 5. Apply
 
 For each **eligible** row (including `eligible (probe)`), in the main clone:
@@ -411,6 +448,8 @@ continue others.
   Never remove another project's items, a running container, `shared=true` items or the
   project's shared image. Report sizes freed, and say that `docker_data.vhdx` still needs
   operator compaction (§5c) before the disk space returns.
+- The local files report (§4a) only reports. Print its `NOT CHECKED` lines, and never claim that
+  it covers the user profile, Temp or an orphan folder. Prune saves no result.
 - Never claim prune cleans **all** Cursor BoN / Parallel pools — only §3a gated probes
   (`eligible (probe)`); arbitrary pool folders stay skipped.
 - After `/vl-merge-pr`, `/vl-prune --apply` (or a dry-run the operator reviews) is normal
