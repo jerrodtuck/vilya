@@ -44,7 +44,13 @@ Keep one healthy poller across drains. Persist pending/emitted/consumed revision
 Wake only for relevant changed work; paginate fully and cover edits and parked answers.
 Keep unchanged checks silent in the watcher layer. Never hot-poll GraphQL or seed away pending work.
 Never arm process/completion self-watches. The orch owns the standing plan:ready completion poller.
-Do not substitute an exit-only shell loop, Codex automation or Cursor notify_on_output.
+Do not substitute Codex automation or Cursor notify_on_output.
+Do not substitute an exit-only shell loop for the Monitor, except for the longer idle check below.
+The Monitor ends after 30 minutes at most (measured 2026-12-28, #447). A restart continues at the saved backoff step.
+A quiet restart gives one short line and no summary. Record each own write; the watch does not report it.
+After 4 quiet expiries, use the [longer idle check](../vl-orch-codex/references/board-intake.md#longer-idle-check-447).
+Its only authorized mechanism here is a background shell that exits at a new relevant revision or after 60 minutes at most.
+Apply the stated risk rule: at each turn, start the watch again if the shell passed its deadline with no exit notice.
 Missing Monitor capability leaves intake unverified; report the exact missing obligation.
 
 Write kickoff and verify plan on the issue. Remove needs:plan and add plan:ready when ready.

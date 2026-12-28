@@ -156,6 +156,9 @@ Paginate fully and cover edited old comments, body/label changes and parked answ
 Post substantive revision-bound ACKs before removing handoff:pending after a complete reconciliation.
 Use verified background shell + `notify_on_output`. Treat shells as mortal: arm -> assume mortal -> re-arm after observed loss.
 Reconcile once before rearming. A dead watcher cannot wake itself; report the exact manual resumption obligation.
+The shell has no fixed lifetime; it is mortal. A re-arm continues at the saved backoff step, with one short line and no summary.
+Record each own write; the watch does not report it ([Own writes](../vl-orch-codex/references/board-intake.md#own-writes)).
+This entry cannot do the longer idle check today: no mechanism is authorized for Cursor, and the host is not exercised (#447).
 Keep healthy watches across drains. Never poll Projects/GraphQL or monitor the Planner process.
 Verify effective source, issue, board, marker and pending ACK before blaming a missing signal.
 

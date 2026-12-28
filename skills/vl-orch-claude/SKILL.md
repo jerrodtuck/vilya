@@ -158,7 +158,13 @@ Do not seed away unacknowledged work or wake repeatedly for unchanged policy gat
 Paginate fully and cover edited old comments, body/label changes and parked answers.
 Post substantive revision-bound ACKs before removing handoff:pending after a complete reconciliation.
 Use the exposed Claude Monitor/wake tool. Verify its minimum cadence and lifetime contract.
-Do not import Cursor shell lifetime guarantees or use an exit-only loop.
+Do not import Cursor shell lifetime guarantees or use an exit-only loop, except for the longer idle check below.
+The Monitor ends after 30 minutes at most (measured 2026-12-28, #447). A restart continues at the saved backoff step.
+A quiet restart gives one short line and no summary. Record each own write; the watch does not report it ([Own writes](../vl-orch-codex/references/board-intake.md#own-writes)).
+After 4 quiet expiries, use the [longer idle check](../vl-orch-codex/references/board-intake.md#longer-idle-check-447).
+Its only authorized mechanism here is a background shell that exits at a new relevant revision or after 60 minutes at most.
+Apply the stated risk rule: at each turn, start the watch again if the shell passed its deadline with no exit notice.
+Use the Monitor again when a chip runs, a handoff is expected or the mode is `fast`.
 Keep healthy watches across drains. Never poll Projects/GraphQL or monitor the Planner process.
 Verify effective source, issue, board, marker and pending ACK before blaming a missing signal.
 
