@@ -128,6 +128,7 @@ If a record is absent, incomplete or in doubt, the revision is not the seat's ow
 Pass an own revision to `reconcile` with `own: true`. The helper consumes that exact revision and returns no wake for it.
 An own revision does not set the backoff step back. It is not an acknowledgment of the handoff of another seat.
 If the watch reported a revision before the seat recorded it, the later `own: true` consumes it. No second report follows.
+An own revision uses one state entry until its issue retires.
 
 ## Coordinated Pause intake and Resume intake
 

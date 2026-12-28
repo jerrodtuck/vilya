@@ -200,7 +200,7 @@ test('own writes: an exact own comment or label change is consumed; one more for
   assert.equal(isOwnRevision({before:pr, change:close, observed:{labels:[], state:'closed', merged:true}}), true);
   assert.equal(isOwnRevision({before:pr, change:close, observed:{labels:['handoff:pending'], state:'closed', merged:true}}), false);
   // Doubt is never the seat's own: no earlier content, no change, or a malformed record.
-  for (const doubt of [{}, {change, observed:before}, {before, observed:before}, {before, change:{kind:'other'}, observed:before},
+  for (const doubt of [{}, {change:{kind:'comment', updatedAt:time, body:'x'}, observed:{updatedAt:time, body:'x'}}, {change, observed:before}, {before, observed:before}, {before, change:{kind:'other'}, observed:before},
     {before, change:{kind:'issue', set:{labels:[]}}, observed:before}, {before:{state:'open'}, change, observed:before}]) {
     assert.equal(isOwnRevision(doubt), false);
   }

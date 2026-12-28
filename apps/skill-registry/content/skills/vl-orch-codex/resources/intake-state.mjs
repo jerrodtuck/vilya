@@ -24,8 +24,8 @@ export function restoreState(serialized) {
     // A state file from before #447 has no count. It loads with the count 0 and needs no reconciliation.
     if (state && typeof state === 'object' && !Object.hasOwn(state, 'quietExpiries')) state.quietExpiries = 0;
     if (!Number.isInteger(state.quietExpiries) || state.quietExpiries < 0 ||
-        state.quietExpiries > QUIET_EXPIRIES_BEFORE_LONG) throw new Error('Invalid state');
-    if (state.version !== VERSION || !Number.isInteger(state.emptyChecks) || state.emptyChecks < 0 ||
+        state.quietExpiries > QUIET_EXPIRIES_BEFORE_LONG ||
+        state.version !== VERSION || !Number.isInteger(state.emptyChecks) || state.emptyChecks < 0 ||
         state.emptyChecks > IDLE_SECONDS.length ||
         !(state.watermark === null || Number.isFinite(Date.parse(state.watermark))) ||
         !state.revisions || Array.isArray(state.revisions) || typeof state.revisions !== 'object' ||
@@ -137,8 +137,8 @@ const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.
 export function isOwnRevision({ before = null, change, observed } = {}) {
   if (!isRecord(change) || !isRecord(observed)) return false;
   if (change.kind === 'comment') {
-    return ['id', 'updatedAt', 'body'].every(name => ['string', 'number'].includes(typeof change[name]) &&
-      change[name] === observed[name]) && typeof change.body === 'string' && Number.isFinite(Date.parse(change.updatedAt));
+    return change.id != null && typeof change.body === 'string' && Number.isFinite(Date.parse(change.updatedAt)) &&
+      ['id', 'updatedAt', 'body'].every(name => change[name] === observed[name]);
   }
   if (change.kind !== 'issue' || !isRecord(before)) return false;
   const { addLabels = [], removeLabels = [], set = {} } = change;
