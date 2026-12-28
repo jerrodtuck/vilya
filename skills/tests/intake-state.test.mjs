@@ -3,7 +3,8 @@ import test from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialState, reconcile, revisionOf, markEmitted, restoreState, sinceBoundary, isOwnRevision, MAX_REVISIONS } from '../vl-orch-codex/resources/intake-state.mjs';
+import { initialState, reconcile, revisionOf, markEmitted, restoreState, sinceBoundary, isOwnRevision, recordExpiry, resetQuietExpiries,
+  MAX_REVISIONS, QUIET_EXPIRIES_BEFORE_LONG, LONG_CHECK_SECONDS } from '../vl-orch-codex/resources/intake-state.mjs';
 
 const issue = 'https://github.com/jerrodtuck/vilya/issues/384';
 const time = '2026-10-21T12:00:00Z';
@@ -132,6 +133,49 @@ test('restart: a restored state continues at its saved step; only a newly action
   assert.equal(stepped.delaySeconds, 120); assert.equal(stepped.state.emptyChecks, 3);
   const fresh = tick(stepped.state, {revisions:[{...revision('comment:77', 'new handoff'), mode:'dispatch'}]});
   assert.equal(fresh.delaySeconds, 30); assert.equal(fresh.state.emptyChecks, 0);
+});
+
+// Failure named: the seat stays in the longer check with work pending.
+test('quiet expiries: four give the mode long; a new revision, a dispatch or an operator message gives fast and the count 0', () => {
+  assert.equal(QUIET_EXPIRIES_BEFORE_LONG, 4); assert.equal(LONG_CHECK_SECONDS, 3600);
+  let state = initialState();
+  const modes = [];
+  for (let i = 0; i < 5; i++) {
+    state = tick(state).state; // unchanged checks do not change the count
+    const result = recordExpiry(state); state = result.state; modes.push(result.mode);
+  }
+  assert.deepEqual(modes, ['fast','fast','fast','long','long']);
+  assert.equal(state.quietExpiries, 4);
+  const restarted = restoreState(JSON.stringify(state)).state;
+  assert.equal(recordExpiry(restarted).mode, 'long');
+  const fresh = tick(restarted, {revisions:[{...revision('comment:88', 'new handoff'), mode:'dispatch'}]});
+  assert.equal(fresh.state.quietExpiries, 0); assert.deepEqual(fresh.wakes.length, 1);
+  assert.equal(recordExpiry(fresh.state).mode, 'fast');
+  assert.deepEqual(resetQuietExpiries(restarted), {state:{...restarted, quietExpiries:0}, mode:'fast'});
+  assert.equal(restarted.quietExpiries, 4); // pure: the input is unchanged
+  // A failed check is not a board change and is not a quiet expiry.
+  assert.equal(tick(restarted, {ok:false}).state.quietExpiries, 4);
+  const own = revision('comment:501', 'own write');
+  assert.equal(tick(restarted, {revisions:[{...own, own:true}]}).state.quietExpiries, 4);
+});
+
+// Failure named: each existing seat state becomes invalid after the update.
+test('old state: a state file without the count of quiet expiries loads with the count 0 and no reconciliation', () => {
+  const r = revision();
+  const current = markEmitted(tick(tick(initialState()).state, {revisions:[r]}).state, [r.key]);
+  const { quietExpiries, ...old } = tick(tick(current, {revisions:[r]}).state, {revisions:[r]}).state;
+  assert.equal(Object.hasOwn(old, 'quietExpiries'), false);
+  const loaded = restoreState(JSON.stringify(old));
+  assert.equal(loaded.reconcileRequired, false);
+  assert.deepEqual(loaded.state, {...old, quietExpiries:0});
+  assert.equal(loaded.state.emptyChecks, 2);
+  assert.deepEqual(tick(loaded.state, {revisions:[r]}).wakes, []);
+  // An adapter that passes an old state object directly gets the same results.
+  assert.equal(tick(old, {revisions:[r]}).delaySeconds, tick(loaded.state, {revisions:[r]}).delaySeconds);
+  assert.equal(recordExpiry(old).state.quietExpiries, 1);
+  for (const bad of [-1, 5, 1.5, '2', null]) {
+    assert.equal(restoreState(JSON.stringify({...old, quietExpiries:bad})).reconcileRequired, true);
+  }
 });
 
 // Failure named: the watch hides a change of another seat. This is the most serious failure of #447.

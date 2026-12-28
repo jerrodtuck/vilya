@@ -81,6 +81,25 @@ An expiry of the host watch tool is not a board change. An expiry or a restart d
 A quiet restart gives one short line and no summary. A restart is quiet when the watch had no new relevant revision.
 A host that can restart its watch with no turn gives no message.
 
+### Longer idle check (#447)
+
+A quiet expiry is an expiry of the host watch tool with no new relevant revision during its lifetime.
+At each quiet expiry, call `recordExpiry` and persist its state. It returns the mode `fast` or `long`.
+In the mode `fast`, restart the in-session watch.
+After 4 quiet expiries in sequence, the mode is `long`. The seat then stops the in-session restart and uses the longer check.
+The longer check is 60 minutes. The helper has the two values as `QUIET_EXPIRIES_BEFORE_LONG` and `LONG_CHECK_SECONDS`.
+A newly actionable revision, a dispatch or an operator message sets the count to 0. The watch then returns to the fast cadence.
+`reconcile` sets the count to 0 for a newly actionable revision. For a dispatch or an operator message, call `resetQuietExpiries`.
+A failed check and an own write are not board changes. They do not change the count.
+
+The longer check uses only a mechanism that the operator authorized for that seat on that host.
+This policy creates no scheduled task, automation or routine, and it grants no authority to create one.
+A host entry with no authorized mechanism says that it cannot do the longer check. That seat stays at the fast cadence.
+The maximum wait for a handoff on an idle board is 60 minutes plus one check. A host entry can state a shorter wait.
+The pause guard applies to the longer check too. Read the durable scoped pause before each start of the longer check.
+A paused scope does zero checks. At a pause, stop the longer check as one of the recorded mechanisms.
+The mode change is silent in the watcher layer. The seat reports the mode in one short line when it changes.
+
 Run unchanged checks in the supported watcher/control layer. Emit no wake, model summary or user update for unchanged state.
 Prefer narrow REST label/issue discovery and conditional requests. Never hot-poll Projects or GraphQL.
 Paginate every response fully before advancing a watermark. Use updated timestamps with an overlapping boundary, not ID-only cursors.
@@ -195,7 +214,8 @@ Apply scoped pause to oversight too: zero scoped progress checks or rearming, wi
 The complete `vl-orch-codex` folder includes [intake-state.mjs](../resources/intake-state.mjs).
 Install complete sibling folders for shared references. Raw SKILL.md downloads alone are incomplete.
 The helper starts no process. It owns no REST, filesystem, timer or host wake mechanism.
-Import `revisionOf`, `initialState`, `restoreState`, `reconcile`, `markEmitted`, `sinceBoundary` and `isOwnRevision` from its absolute resolved path.
+Import `revisionOf`, `initialState`, `restoreState`, `reconcile`, `markEmitted`, `sinceBoundary`, `isOwnRevision`, `recordExpiry` and `resetQuietExpiries` from its absolute resolved path.
+A state file without the count of quiet expiries loads with the count 0. It needs no reconciliation because of the new field.
 `revisionOf({issue, source, updatedAt, content})` hashes exact content and returns stable revision metadata plus `key`.
 Use a canonical issue URL and stable source identity, such as `comment:123`, `body`, `labels` or a PR identity.
 The adapter supplies normalized observations:
@@ -235,13 +255,30 @@ Use arm -> assume mortal -> re-arm after observed death or a missing expected si
 Reconcile once before rearming. Keep a healthy watcher across drains; do not restart it merely to seed state.
 A dead watcher cannot wake itself. Report the owning issue and exact missing wake capability for manual resumption.
 Do not invent Cursor cross-chat messaging. Preserve the existing branch-based PR matching rules.
+Cursor cannot do the longer idle check today: no mechanism is authorized for it, and the host is not exercised (#447).
 
 Claude Code: use its exposed Monitor/wake contract and verified minimum cadence.
-Do not import Cursor shell lifetime guarantees or substitute an exit-only watch loop.
+Do not import Cursor shell lifetime guarantees.
+While a chip runs, a handoff is expected or the mode is `fast`, do not substitute an exit-only watch loop for the Monitor.
 Preserve title-based PR matching for random Claude branches and all host confirmation requirements.
+
+Claude Code, longer idle check: the Monitor ends after 30 minutes at most (measured 2026-12-28, #447), so it cannot do a 60-minute check.
+The operator authorized one mechanism for the mode `long` only ([#447 ruling](https://github.com/jerrodtuck/vilya/issues/447#issuecomment-8135513729)).
+That mechanism is a background shell (`run_in_background`) that checks in silence and then exits.
+The shell continues the idle delays at the saved step. It exits at a new relevant revision, or after 60 minutes at most.
+Its exit starts one turn. An exit after 60 minutes with no revision is a quiet expiry; start the shell again.
+Because the shell exits at a change, the maximum wait on this host is one check interval (600 seconds at the cap) plus one check.
+The shell gives one notice only, at its exit. Start it again after each exit.
+Known risk: a shell that stops with no exit gives no signal, and the seat cannot wake itself.
+The shell writes the time of each check to the state. The seat records the start time and the 60-minute deadline of each shell.
+At each turn that another event starts, compare the present time with that deadline.
+If the deadline passed with no exit notice, reconcile one time and start the watch again in the mode `fast`. Report the gap in one short line.
+Until such a turn, intake is unarmed and the maximum wait does not apply.
+Measured: one shell run of 37 minutes woke the session. Not measured: a run of 60 minutes or more, an app update and a closed session.
 
 Codex: retain native child completion, active-turn waits and authorized resolved cross-chat messages.
 Active-turn waits end with the turn. Recurring intake requires separate human authorization and supported automation.
+Codex cannot do the longer idle check without such a separately authorized automation; none is authorized by #447, and the host is not exercised.
 Do not arm an automation through installation of this policy.
 If silent model-free variable cadence is unavailable, report that limit. Do not add a daemon, CLI backend or fixed model loop.
 

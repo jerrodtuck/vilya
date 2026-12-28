@@ -317,6 +317,8 @@ Use app `wait_threads` only for explicitly separate sidebar chats, never for nat
 Use `send_message_to_thread` with those exact chat identifiers.
 New sidebar chats require explicit human request. This barrier needs no heartbeat or persistent watcher.
 External idle monitoring retains its silent capped adaptive backoff unchanged.
+A restart of a watch continues at its saved backoff step. Record each own write; the watch does not report it.
+This entry cannot do the longer idle check without a separately authorized supported automation; none is authorized by #447, and Codex is not exercised.
 
 Claim no wait after the final response, app shutdown or session loss. Later wakeups require a
 separately authorized automation using current automation tools, quiet when unchanged.
