@@ -34,6 +34,43 @@ test('each entry links the local files rule, and both vl-chip brief sections nam
   }
 });
 
+const slug = h => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replaceAll(' ', '-');
+const section = (text, heading) => text.split('\n## ' + heading + '\n')[1]?.split('\n## ')[0] ?? '';
+const CASE = 'A Claude Code worker in an isolated worktree';
+
+// Prevents: an edit drops the case or its limits, so a Claude Code worker tries the
+// refused write again, or the text claims hosts that nobody tested (#449).
+test('the rule keeps the Claude Code worktree case and its limits', () => {
+  const body = section(read('skills/' + RULE), CASE);
+  for (const fact of [
+    'The worker does not write to `local/` of the main clone.',
+    'short-lived files in the host scratch folder and deletes them',
+    'results on the owning issue',
+    'gives the scratch path',
+    'saves that evidence in `local/evidence/<issue>/` at acceptance',
+    'A seat in the main clone writes to `local/` as before.',
+    'The Edit tool, Codex and Cursor were not tested.',
+  ]) assert.ok(body.includes(fact), fact);
+});
+
+// Prevents: the unconditional stop returns and halts a worker that has no defect,
+// or the exception grows into a shell write around the host (#449).
+test('a refused write stays a stop except the known case, with no shell write around it', () => {
+  const stops = section(read('skills/' + RULE), 'Stops');
+  assert.ok(stops.includes('One known case is not a stop: [a Claude Code worker in an isolated worktree](#' + slug(CASE) + ')'));
+  assert.ok(stops.includes('In each other case, if a host refuses a write to `local/`, stop'));
+  assert.ok(stops.includes('Never use a shell write to go around a refused Write tool call.'));
+  const refusals = stops.split('\n').filter(line => line.includes('refuses a write'));
+  assert.ok(refusals.every(line => line.startsWith('- In each other case')), 'unconditional stop');
+});
+
+// Prevents: a brief or the close-out sends a Claude Code worktree worker to local/.
+test('both vl-chip briefs and the close-out point to the Claude Code case', () => {
+  const link = '](../' + RULE + '#' + slug(CASE) + ')';
+  assert.equal(read('skills/vl-chip/SKILL.md').split(link).length - 1, 2, 'vl-chip briefs');
+  assert.ok(read('skills/vl-finish-feature/SKILL.md').includes(link), 'vl-finish-feature');
+});
+
 // Adoption (#438): the rule and vl-start-feature send a seat to the procedure,
 // and the procedure keeps the two gates that protect old files.
 test('the rule and vl-start-feature link the adoption procedure, which keeps its gates', () => {
@@ -49,7 +86,6 @@ test('the rule and vl-start-feature link the adoption procedure, which keeps its
     '](local-files.md#what-this-rule-does-not-move)',
   ]) assert.ok(adoption.includes(gate), gate);
   // Each link from the procedure to a rule heading names a heading that the rule has.
-  const slug = h => h.toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replaceAll(' ', '-');
   const headings = new Set([...rule.matchAll(/^## (.+)$/gm)].map(m => slug(m[1])));
   const anchors = [...adoption.matchAll(/\]\(local-files\.md#([^)]+)\)/g)].map(m => m[1]);
   assert.ok(anchors.length >= 4);

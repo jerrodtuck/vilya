@@ -218,6 +218,9 @@ another location. The check reads git state and prints paths. It deletes, moves 
    | `ignored, listed in .worktreeinclude` | A setting that the host copied into the worktree | Leave it. Report the path only, never the content. |
 
    A line with the location `main clone` can belong to another session. Report it. Do not move it.
+   A Claude Code worker in an isolated worktree does not move a file to `local/`. It follows
+   [the Claude Code case](../vl-handoff/references/local-files.md#a-claude-code-worker-in-an-isolated-worktree)
+   and moves a result that must stay to the host scratch folder.
 3. If you moved or committed a file, run the script again.
 4. Copy each remaining `LEFTOVER` line and each `NOT CHECKED` line into the completion comment (§8).
 

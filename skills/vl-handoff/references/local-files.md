@@ -41,6 +41,24 @@ Workers of different issues write at the same time, so each worker uses only its
 The scratch folder of the host is only for short-lived files of one session.
 The session deletes them.
 
+## A Claude Code worker in an isolated worktree
+
+This case replaces "Put each local file in `local/`" for one worker only: a Claude Code worker in an isolated worktree.
+The host refuses the Write tool on a path in the main clone for that worker.
+
+- The worker does not write to `local/` of the main clone.
+- The worker keeps its short-lived files in the host scratch folder and deletes them.
+- The worker gives its results on the owning issue.
+- If evidence must stay, the worker does not delete it. The completion comment says so and gives the scratch path.
+  Write a path in the user profile with `%USERPROFILE%`, not with the user name.
+- The orchestrator, which runs in the main clone, saves that evidence in `local/evidence/<issue>/` at acceptance.
+
+A seat in the main clone writes to `local/` as before.
+
+Limits: the refusal was observed on Claude Code on Windows on 2026-12-28, with the Write tool (#449).
+In the same observation, shell commands that wrote to `local/` were permitted. That is not permission to use them here.
+The Edit tool, Codex and Cursor were not tested.
+
 ## What this rule does not move
 
 These items stay where their owner put them:
@@ -72,7 +90,9 @@ No seat deletes `local/` content other than `local/tests/` of its own issue.
 ## Stops
 
 - An evidence path for a lab run must be shorter than the path limit of the lab engine. If it is not, stop and report on the owning issue.
-- If a host refuses a write to `local/`, stop and report on the owning issue. Select no other location.
+- One known case is not a stop: [a Claude Code worker in an isolated worktree](#a-claude-code-worker-in-an-isolated-worktree). That worker uses the host scratch folder.
+- In each other case, if a host refuses a write to `local/`, stop and report on the owning issue. Select no other location.
+- Never use a shell write to go around a refused Write tool call.
 
 ## The two lines of a repository
 
