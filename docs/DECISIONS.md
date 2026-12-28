@@ -2,6 +2,26 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-28 — A timed operator grant covers dispatch, PR acceptance, merge and decisions (#451)
+
+**Decision:** The operator can give one grant for a stated time in the orchestrator chat. The message names each part: dispatch, PR acceptance, merge, decisions. It ends at the stated time or at a revocation. A normal operator message does not end it. During a grant with the decision part, no decision waits for the operator. The orchestrator decides what it needs to continue. The Architect rules on direction and architecture decisions. The operator corrects at the end. The grant rule is one file, `skills/vl-orch-codex/references/operator-grant.md`. The merge limits stay in `/vl-merge-pr`. Operator-direct on 2026-12-28, recorded on #451: the body, the amendment (comment 8156650154) and the confirmation (comment 8156709527).
+
+**Replaces in the 2026-12-20 entry (#422), for a timed grant only:** the grant covered merge only; it ended at the next operator message; no record of it existed except the merge notes. A grant with no stated time keeps those three rules. The merge limits are unchanged, and a PR that changes the grant rule is now never covered.
+
+**Options considered:**
+1. Keep the #422 rule — cost: the operator's practice stays outside the written rule.
+2. A grant with no written limits — cost: no boundary for an irreversible action with no person present.
+3. An irreversible or direction fork waits for the operator as `needs:decision` — cost: work stops on that issue until the operator returns.
+4. **A timed grant with written limits, and the Architect rules on direction forks** ← chosen.
+
+**Additions of the Planner plan (comment 8156766282), not operator words:** the grant issue as the record and the report location; the session identity check; the 30 minutes for the Architect; the eligibility of an issue with no `plan:ready`. The Architect can change the first and third in review.
+
+**Accepted cost:** No person reviews a PR before a merge under a grant. Work that follows a corrected decision is done again.
+
+**Consequences:** On Claude Code a session reads its identity from `CLAUDE_CODE_SESSION_ID` and can read its own transcript file, so the rule requires both checks there. Codex and Cursor have no verified identity source; there the grant also ends when the session cannot quote it.
+
+**Not verified:** No actual grant has run. The identity and transcript reads were measured in one Claude Code worker session, not after a summary. `vl-arch` step 5 still says that the operator decides real forks; this change does not edit it.
+
 ## 2026-12-27 — Go crucible: slice rules with a named source for each rule (#443)
 
 **Decision:** Add `vl-crucible-go` as the Go variant. Its slice rules are Vilya design intent. Each rule names its go.dev or golangci-lint source, or it is marked as a Vilya convention. The operator asked for the variant on 2026-12-27 (operator-direct, recorded in the body of #443). The Planner corrected the proposed rules in the plan on #443. The worker checked them against the sources on 2026-12-27.

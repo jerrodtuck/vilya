@@ -179,13 +179,13 @@ priority:low`, then oldest first; exclude epics, blocked dependencies and unreso
 adds a candidate, never new authority or a priority override.
 Preserve phase, security, lab, financial, resource and merge gates and explicit holds.
 At a fork, record options and needs:decision on the issue, then register its parked answer obligation.
-Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422) is a second shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). Without a valid record or a current grant, each merge keeps its operator turn.
+Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Codex desktop, no session identity source is verified, so a timed grant also ends when you cannot quote it from your own chat. Without a valid record or a current grant, each merge keeps its operator turn.
 
 Use [vl-start-feature](../vl-start-feature/SKILL.md)'s Codex path. Enqueue needs:plan
 for the separate [$vl-plan-codex](../vl-plan-codex/SKILL.md) Planner. Consume its settled kickoff and verification plan at plan:ready.
 Reuse sufficient existing plans without another planning pass. Do not silently fill
 plan gaps or take planning back. Return gaps and exhausted repairs to the Planner.
-Only the operator decides product-direction forks. The Planner never dispatches or implements.
+Only the operator decides product-direction forks, unless a current grant with the decision part applies. The Planner never dispatches or implements.
 Use its host entry and preserve its exact pin. A new sidebar chat requires explicit human request.
 
 Kickoff includes goal/acceptance, repo/default/base, owning slice and disjoint file
