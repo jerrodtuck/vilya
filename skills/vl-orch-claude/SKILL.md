@@ -230,7 +230,7 @@ Legacy chat dispatch: requests retain ranked-triage meaning; board polling requi
 Unmarked and record-only sources never dispatch. Pending intake never bypasses plan, dependency or authority gates.
 When parking a fork, require the worker's options on the owning issue and needs:decision before returning.
 Register that issue for answer, edit and label reconciliation. Keep the same question durable; do not repeat unchanged wakes.
-Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422) is a second shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). Without a valid record or a current grant, each merge keeps its operator turn.
+Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](../vl-orch-codex/references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Claude Code, read the session identity from `CLAUDE_CODE_SESSION_ID`. Without a valid record or a current grant, each merge keeps its operator turn.
 
 ## Dispatch via /vl-chip
 
