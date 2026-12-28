@@ -125,15 +125,17 @@ export function createLayout(start, say, ruleText = fs.readFileSync(RULE_FILE, "
   say(`local-layout | main clone ${mainClone} | local folder ${name}/`);
   const folders = [...new Set(rows.map(row => row.folder))].map(folder => `${name}/${folder}/`);
   const items = [`${name}/`, ...folders, `${name}/README.md`];
+  // resolve drops the final "/": on Linux, a file at "<path>/" reads as absent.
+  const targetOf = item => path.resolve(mainClone, item);
 
   const visible = items.filter(item => !isIgnored(mainClone, item));
   if (visible.length) {
     const reason = `git does not ignore ${visible[0]}; the line /${name}/ is absent from .gitignore`;
-    for (const item of items) say(`${fs.existsSync(path.join(mainClone, item)) ? "EXISTS" : "NOT CREATED"} | ${item} | ${reason}`);
+    for (const item of items) say(`${fs.existsSync(targetOf(item)) ? "EXISTS" : "NOT CREATED"} | ${item} | ${reason}`);
     return;
   }
   for (const item of items) {
-    const target = path.join(mainClone, item);
+    const target = targetOf(item);
     const [state, note] = item.endsWith("README.md") ? createReadme(target, name, rows)
       : item === `${name}/private/` ? createPrivate(target)
         : [createFolder(target) ? "CREATED" : "EXISTS"];
