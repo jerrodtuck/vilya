@@ -156,7 +156,7 @@ the first turn after it. The report lists:
 - Each decision, with its issue and who decided.
 - Each merge, with its tested head.
 - The progress of each dispatched issue.
-- Each fixed-gate item.
+- Each item that waits for the operator, and each fixed-gate item.
 - Each stop or failure.
 
 For a grant with no stated time, list each merge in your first reply after the grant ends.
