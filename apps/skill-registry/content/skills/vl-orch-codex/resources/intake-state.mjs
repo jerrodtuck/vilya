@@ -41,6 +41,7 @@ export function sinceBoundary(watermark) {
 
 /** Complete normalized observations contain relevant revisions, substantive ACK keys and watermark.
  * Own ACKs and unchanged policy gates are excluded by the adapter.
+ * own: true marks a revision that isOwnRevision proved to be the seat's own write; it causes no wake.
  * dispatch mode requires a verified marker AND pending label; defer unpublished dispatch sources.
  * active applies only to this stream. Failure/partial results are never empty successes.
  */
@@ -60,6 +61,8 @@ export function reconcile(previous, observation) {
       state.revisions[key] = { issue, source, updatedAt, hash,
         mode: revision.mode === 'dispatch' ? 'dispatch' : 'record-only', status: 'pending' };
     }
+    // The seat's own write (isOwnRevision) consumes only its exact revision. It is no ACK of another source.
+    if (revision.own === true) state.revisions[key].status = 'consumed';
   }
   // Adapter validates substantive prose and the exact durable ACK marker.
   for (const ack of acknowledgments) {
@@ -90,4 +93,34 @@ export function markEmitted(previous, keys) {
     if (state.revisions[key]?.status === 'pending') state.revisions[key].status = 'emitted';
   }
   return state;
+}
+
+const labelSet = labels => Array.isArray(labels) && labels.every(label => typeof label === 'string')
+  ? [...new Set(labels)].sort() : null;
+const canonical = value => JSON.stringify(value, (key, item) => item && typeof item === 'object' && !Array.isArray(item)
+  ? Object.fromEntries(Object.keys(item).sort().map(name => [name, item[name]])) : item);
+const isRecord = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** Decide if an observed revision is the seat's own write. All seats can post with one account,
+ * so the author does not identify the seat. Any doubt returns false, and the watch reports the revision.
+ * Comment: change {kind:'comment', id, updatedAt, body}; observed {id, updatedAt, body} must be equal to it.
+ * Issue or PR: before and observed are snapshots {labels, ...fields}; change is
+ * {kind:'issue', addLabels, removeLabels, set}. The revision is own only if observed is equal to
+ * before plus the change. One more difference (a foreign label, body edit or state) returns false.
+ */
+export function isOwnRevision({ before = null, change, observed } = {}) {
+  if (!isRecord(change) || !isRecord(observed)) return false;
+  if (change.kind === 'comment') {
+    return ['id', 'updatedAt', 'body'].every(name => ['string', 'number'].includes(typeof change[name]) &&
+      change[name] === observed[name]) && typeof change.body === 'string' && Number.isFinite(Date.parse(change.updatedAt));
+  }
+  if (change.kind !== 'issue' || !isRecord(before)) return false;
+  const { addLabels = [], removeLabels = [], set = {} } = change;
+  const [had, seen, added, removed] = [before.labels, observed.labels, addLabels, removeLabels].map(labelSet);
+  if (!had || !seen || !added || !removed || !isRecord(set) || Object.hasOwn(set, 'labels')) return false;
+  const { labels: beforeLabels, ...beforeFields } = before;
+  const { labels: observedLabels, ...observedFields } = observed;
+  const expectedLabels = [...new Set([...had.filter(label => !removed.includes(label)), ...added])].sort();
+  return canonical(expectedLabels) === canonical(seen) &&
+    canonical({ ...beforeFields, ...set }) === canonical(observedFields);
 }

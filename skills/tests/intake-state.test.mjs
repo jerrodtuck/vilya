@@ -3,7 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { initialState, reconcile, revisionOf, markEmitted, restoreState, sinceBoundary, MAX_REVISIONS } from '../vl-orch-codex/resources/intake-state.mjs';
+import { initialState, reconcile, revisionOf, markEmitted, restoreState, sinceBoundary, isOwnRevision, MAX_REVISIONS } from '../vl-orch-codex/resources/intake-state.mjs';
 
 const issue = 'https://github.com/jerrodtuck/vilya/issues/384';
 const time = '2026-10-21T12:00:00Z';
@@ -113,6 +113,64 @@ test('capacity never evicts pending work and retirement requires durable consump
   const before=JSON.stringify(full);
   assert.throws(()=>tick(full,{revisions:[revision('overflow')]}),/capacity/);
   assert.equal(JSON.stringify(full),before);
+});
+
+// Failure named: the backoff starts again at 30 seconds at each restart of the host tool.
+test('restart: a restored state continues at its saved step; only a newly actionable revision sets it back', () => {
+  let state = initialState();
+  for (let i = 0; i < 4; i++) state = tick(state).state;
+  const restarted = restoreState(JSON.stringify(state));
+  assert.equal(restarted.reconcileRequired, false);
+  assert.equal(restarted.state.emptyChecks, 4);
+  const quiet = tick(restarted.state);
+  assert.equal(quiet.delaySeconds, 300); assert.equal(quiet.state.emptyChecks, 5);
+  const gate = revision('parked:comment:9', 'unchanged gate');
+  const emitted = markEmitted(tick(quiet.state, {revisions:[gate]}).state, [gate.key]);
+  const again = tick(restoreState(JSON.stringify(emitted)).state, {revisions:[gate]});
+  assert.deepEqual(again.wakes, []); assert.equal(again.delaySeconds, 30); assert.equal(again.state.emptyChecks, 1);
+  const stepped = tick(tick(again.state, {revisions:[gate]}).state, {revisions:[gate]});
+  assert.equal(stepped.delaySeconds, 120); assert.equal(stepped.state.emptyChecks, 3);
+  const fresh = tick(stepped.state, {revisions:[{...revision('comment:77', 'new handoff'), mode:'dispatch'}]});
+  assert.equal(fresh.delaySeconds, 30); assert.equal(fresh.state.emptyChecks, 0);
+});
+
+// Failure named: the watch hides a change of another seat. This is the most serious failure of #447.
+test('own writes: an exact own comment or label change is consumed; one more foreign difference is reported', () => {
+  const own = {kind:'comment', id:501, updatedAt:time, body:'ACK by this seat'};
+  assert.equal(isOwnRevision({change:own, observed:{id:501, updatedAt:time, body:'ACK by this seat'}}), true);
+  // Each seat posts with one account. A later edit of the same comment is not the seat's own revision.
+  assert.equal(isOwnRevision({change:own, observed:{id:501, updatedAt:'2026-10-21T12:00:09Z', body:'ACK by this seat'}}), false);
+  assert.equal(isOwnRevision({change:own, observed:{id:501, updatedAt:time, body:'ACK by this seat, amended by another seat'}}), false);
+  assert.equal(isOwnRevision({change:own, observed:{id:502, updatedAt:time, body:'ACK by this seat'}}), false);
+
+  const before = {labels:['plan:ready','type:feature'], state:'open', body:'Scope'};
+  const change = {kind:'issue', addLabels:['needs:decision'], removeLabels:['plan:ready']};
+  assert.equal(isOwnRevision({before, change, observed:{labels:['type:feature','needs:decision'], state:'open', body:'Scope'}}), true);
+  // Another seat added handoff:pending between this seat's write and its read.
+  assert.equal(isOwnRevision({before, change, observed:{labels:['type:feature','needs:decision','handoff:pending'], state:'open', body:'Scope'}}), false);
+  assert.equal(isOwnRevision({before, change, observed:{labels:['needs:decision'], state:'open', body:'Scope'}}), false);
+  assert.equal(isOwnRevision({before, change, observed:{labels:['type:feature','needs:decision'], state:'open', body:'Scope amended'}}), false);
+  assert.equal(isOwnRevision({before, change, observed:{labels:['type:feature','needs:decision'], state:'closed', body:'Scope'}}), false);
+  const close = {kind:'issue', set:{state:'closed', merged:true}};
+  const pr = {labels:[], state:'open', merged:false};
+  assert.equal(isOwnRevision({before:pr, change:close, observed:{labels:[], state:'closed', merged:true}}), true);
+  assert.equal(isOwnRevision({before:pr, change:close, observed:{labels:['handoff:pending'], state:'closed', merged:true}}), false);
+  // Doubt is never the seat's own: no earlier content, no change, or a malformed record.
+  for (const doubt of [{}, {change, observed:before}, {before, observed:before}, {before, change:{kind:'other'}, observed:before},
+    {before, change:{kind:'issue', set:{labels:[]}}, observed:before}, {before:{state:'open'}, change, observed:before}]) {
+    assert.equal(isOwnRevision(doubt), false);
+  }
+
+  const mine = revision('comment:501', 'ACK by this seat'), foreign = revision('labels', 'handoff:pending,needs:decision');
+  const handoff = {...revision('comment:400', 'handoff'), mode:'dispatch'};
+  const start = markEmitted(tick(initialState(), {revisions:[handoff]}).state, [handoff.key]);
+  const result = tick(start, {revisions:[{...mine, own:true}, foreign]});
+  assert.deepEqual(result.wakes, [foreign.key]);
+  assert.equal(result.state.revisions[mine.key].status, 'consumed');
+  assert.equal(result.state.revisions[handoff.key].status, 'emitted'); // an own write is no ACK of another source
+  const quiet = tick(start, {revisions:[{...mine, own:true}]});
+  assert.deepEqual(quiet.wakes, []); assert.equal(quiet.state.emptyChecks, start.emptyChecks + 1);
+  assert.deepEqual(tick(restoreState(JSON.stringify(quiet.state)).state, {revisions:[mine]}).wakes, []);
 });
 
 test('shared contract/helper and callers resolve in canonical and generated complete folders', () => {

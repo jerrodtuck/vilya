@@ -75,6 +75,12 @@ Honor provider minimum cadence and Retry-After, even above 600 seconds. Failures
 Document the supported fallback when the host cannot use the exact schedule.
 Idle detection can take ten minutes, excluding outages and provider restrictions.
 
+A restart of the same watch loads its saved state. The watch continues at its saved backoff step.
+Only a newly actionable revision sets the step back to 30 seconds.
+An expiry of the host watch tool is not a board change. An expiry or a restart does not set the step back.
+A quiet restart gives one short line and no summary. A restart is quiet when the watch had no new relevant revision.
+A host that can restart its watch with no turn gives no message.
+
 Run unchanged checks in the supported watcher/control layer. Emit no wake, model summary or user update for unchanged state.
 Prefer narrow REST label/issue discovery and conditional requests. Never hot-poll Projects or GraphQL.
 Paginate every response fully before advancing a watermark. Use updated timestamps with an overlapping boundary, not ID-only cursors.
@@ -83,8 +89,26 @@ For registered parked/active issues, check body, labels and comment updates, inc
 Use issue comment `since` by update time; preserve equal-time results and follow every pagination link.
 Use complete issue listings rather than truncated search results where search limits could hide candidates.
 Fetch full substance only for relevant changes and before action. Own ACKs and unrelated comments do not become actionable revisions.
+The section [Own writes](#own-writes) gives the method for the seat's own actions.
 Label removals, parked answers and relevant body changes need normalized revisions too; include stable source identity and hashed content.
 If a changed pending gate needs no new action, reconcile it without emitting another actionable revision.
+
+## Own writes
+
+A seat's watch does not report that seat's own comments, label changes, closes and merges.
+All seats can post with one GitHub account. Thus the author of a revision does not identify the seat.
+A seat records each write that it makes on a watched issue or PR. The record is transport bookkeeping in local state.
+For a comment, record its REST numeric ID, its exact `updated_at` and its body. Only that exact revision is the seat's own.
+For a label change, a close or a merge, read the issue again after the write.
+The new revision is the seat's own only if its content is equal to the earlier content plus the seat's change.
+If the content has another difference, the revision is not the seat's own, and the watch reports it.
+A change by another seat between the write and the read must not be lost.
+
+Make this decision with `isOwnRevision({before, change, observed})` from the helper.
+If a record is absent, incomplete or in doubt, the revision is not the seat's own.
+Pass an own revision to `reconcile` with `own: true`. The helper consumes that exact revision and returns no wake for it.
+An own revision does not set the backoff step back. It is not an acknowledgment of the handoff of another seat.
+If the watch reported a revision before the seat recorded it, the later `own: true` consumes it. No second report follows.
 
 ## Coordinated Pause intake and Resume intake
 
@@ -171,7 +195,7 @@ Apply scoped pause to oversight too: zero scoped progress checks or rearming, wi
 The complete `vl-orch-codex` folder includes [intake-state.mjs](../resources/intake-state.mjs).
 Install complete sibling folders for shared references. Raw SKILL.md downloads alone are incomplete.
 The helper starts no process. It owns no REST, filesystem, timer or host wake mechanism.
-Import `revisionOf`, `initialState`, `restoreState`, `reconcile`, `markEmitted` and `sinceBoundary` from its absolute resolved path.
+Import `revisionOf`, `initialState`, `restoreState`, `reconcile`, `markEmitted`, `sinceBoundary` and `isOwnRevision` from its absolute resolved path.
 `revisionOf({issue, source, updatedAt, content})` hashes exact content and returns stable revision metadata plus `key`.
 Use a canonical issue URL and stable source identity, such as `comment:123`, `body`, `labels` or a PR identity.
 The adapter supplies normalized observations:
