@@ -7,6 +7,8 @@ It changes no role or authority, and it gives no permission to write in another 
 
 A repository has adopted the rule when it has [the two lines](local-files.md#the-two-lines-of-a-repository).
 The first seat that starts in a repository without one of the lines does step 1 and step 2.
+When a repository has the two lines but not the full folder set, a seat does [step 3](#step-3-create-the-folder-set).
+The full set is each folder of the layout and `local/README.md`.
 Do the check only in the repository of your seat.
 
 ## Step 1: propose the two lines
@@ -28,6 +30,29 @@ An old file is a local file of this repository that is outside `local/`.
 3. If the answer is no, do not make the list.
 
 A later seat reads the recorded answer and does not offer again.
+
+## Step 3: create the folder set
+
+The main clone of an adopted repository has each folder of [the layout](local-files.md#the-subfolders) and a short `README.md` in `local/`.
+No worktree has these folders, and nothing is added to git.
+
+Run this command with [local-layout.mjs](../scripts/local-layout.mjs) of the installed `vl-handoff` folder:
+
+```bash
+node "<vl-handoff>/scripts/local-layout.mjs" "<path in the repository>"
+```
+
+The script writes in the main clone only, also when the path is in a worktree.
+A [Claude Code worker in an isolated worktree](local-files.md#a-claude-code-worker-in-an-isolated-worktree) does not run it.
+
+- It reads the folders from the table of the rule. It creates the first level only; a session makes `<issue>` and `<version>` folders when it needs them.
+- It writes `local/README.md` from the same table, only if the file is absent. It never replaces it, and it says when the file is older than the rule.
+- It limits `local/private/` to the owner, SYSTEM and Administrators, only when it creates that folder. It does not check or change the access of a folder that exists.
+- It creates nothing if git does not ignore the folder. Run it again after the PR with the two lines is merged.
+- It is safe to repeat. It changes no folder and no file that exists.
+
+Give its output lines in your report. `local/` in these lines is the configured folder name.
+A `STOP` line does not stop the session start: report the line, continue, and select no other location.
 
 ## How to make the list
 

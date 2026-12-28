@@ -46,6 +46,7 @@ Do not commit the lines by yourself. Site Setup generates both lines.
 In the same report, offer the operator the old-file list of the repository (#438).
 Follow the [adoption procedure](../vl-handoff/references/local-files-adoption.md).
 Do not move or delete an old file without the operator's yes for that list.
+When the two lines are present but the folder set is not complete, [create the folder set](../vl-handoff/references/local-files-adoption.md#step-3-create-the-folder-set).
 
 ## Codex desktop path
 
