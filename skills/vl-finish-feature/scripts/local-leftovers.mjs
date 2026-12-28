@@ -120,7 +120,8 @@ export function format(result) {
   return lines.join("\n");
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Compare real paths: an installed skill folder can be a link, and `argv[1]` then names the link (#456).
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   try {
     const worktrees = process.argv.slice(2);
     console.log(format(report(worktrees.length ? worktrees : [git(".", "rev-parse", "--show-toplevel").trim()])));

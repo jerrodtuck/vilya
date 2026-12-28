@@ -78,6 +78,21 @@ test('honors the Local folder row, and says so when it cannot check a folder', t
   assert.equal(localFolderName('| Local folder | `./work\\files/` | optional |'), 'work/files');
 });
 
+test('runs through a linked skill folder', t => {
+  const { tree } = repository(t);
+  write(path.join(tree, 'result.txt'));
+  // Installed skill folders are links. A junction needs no extra right on Windows.
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-skill-link-'));
+  const link = path.join(folder, 'vl-finish-feature');
+  fs.symlinkSync(path.join(root, 'skills/vl-finish-feature'), link, 'junction');
+  // Remove the link itself first, so that no cleanup can reach the skill source.
+  t.after(() => { fs.unlinkSync(link); fs.rmdirSync(folder); });
+
+  const run = spawnSync(process.execPath, [path.join(link, 'scripts/local-leftovers.mjs'), tree], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(run.stdout.includes('LEFTOVER | worktree | untracked | ' + path.join(tree, 'result.txt')), 'no report: ' + JSON.stringify(run.stdout));
+});
+
 test('known build output has one definition, and both skills use the same check', () => {
   for (const name of ['node_modules', '.next', 'next-env.d.ts']) assert.ok(KNOWN_BUILD_OUTPUT.names.includes(name), name);
   assert.ok(isKnownBuildOutput('apps/site/node_modules/'));
