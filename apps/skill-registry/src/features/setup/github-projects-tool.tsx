@@ -17,6 +17,9 @@ import { generateSlim } from "./github-projects-generate";
 import { LocalFolderLines } from "./local-folder-lines";
 import { parseConfig } from "./github-projects-parse";
 
+const CI_RUNNERS_RULE_URL =
+  "https://github.com/jerrodtuck/vilya/blob/master/skills/vl-handoff/references/ci-runners.md";
+
 /** Policy fields remain editable; clearing them explicitly records an unknown value. */
 function isPolicyField(key: string): boolean {
   return ["componentBaseline", "customComponentPolicy", "mergeAuthorization",
@@ -219,6 +222,19 @@ export function GithubProjectsTool({
         for a private repository, for example <code>self-hosted, windows</code>.
         A public repository writes <code>hosted (public repository)</code>.
         Blank means not recorded. Setup never guesses a label.
+      </p>
+
+      <h3 className="gph3" id="ci-runners">
+        Where CI jobs run
+      </h3>
+      <p className="muted">
+        A job in a private repository runs on a self-hosted runner of the
+        operator by default. A GitHub-hosted runner needs the operator&apos;s yes
+        for that workflow. A public repository keeps hosted runners. Read the{" "}
+        <a href={CI_RUNNERS_RULE_URL} target="_blank" rel="noreferrer">
+          CI runner rule
+        </a>
+        .
       </p>
 
       <p className="muted">

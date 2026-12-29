@@ -31,7 +31,7 @@ export function OverviewView() {
         <a href={OPERATOR_GRANT_URL} target="_blank" rel="noreferrer">
           timed operator grant
         </a>
-        . One <code>GITHUB-PROJECTS.md</code> per
+        ; in Claude Code, <code>/vl-grant</code> shows its options. One <code>GITHUB-PROJECTS.md</code> per
         repo; Claude Code, Cursor and Codex share the board and quality contracts.
       </p>
       <p className="note"><Link href="/setup#update-skills"><b>Update all Vilya skills</b></Link> from any project with <code>$vl-update</code> in Codex or <code>/vl-update</code> in Claude Code or Cursor.</p>
