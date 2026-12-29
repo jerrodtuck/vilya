@@ -64,9 +64,10 @@ export function OperatorGrantPanel() {
             <code>{part}</code>
           </Fragment>
         ))}
-        . On Claude Code, only a command that you type starts a grant; on Codex
-        and Cursor the <Link href="/skills/vl-grant">vl-grant skill</Link> gives
-        no grant and shows an example message.
+        . On Claude Code, <code>/vl-grant</code> gives a grant only when you
+        type it yourself. On Codex and Cursor, the{" "}
+        <Link href="/skills/vl-grant">vl-grant skill</Link> gives no grant; it
+        shows an example message for you to send.
       </p>
       <ul className="muted" style={{ margin: "8px 0 0", lineHeight: 1.55 }}>
         <li>
