@@ -20,7 +20,8 @@ import { parseConfig } from "./github-projects-parse";
 /** Policy fields remain editable; clearing them explicitly records an unknown value. */
 function isPolicyField(key: string): boolean {
   return ["componentBaseline", "customComponentPolicy", "mergeAuthorization",
-    "localFolder", "migrationTool", "migrationCommand", "migrationStatus"].includes(key);
+    "localFolder", "ciRunnerLabels", "migrationTool", "migrationCommand",
+    "migrationStatus"].includes(key);
 }
 
 /** Checklist key → config override. Empty non-policy fields mean "no override". */
@@ -53,6 +54,7 @@ export function overridesToPartial(overrides: FieldOverrides): Partial<GithubPro
       case "customComponentPolicy":
       case "mergeAuthorization":
       case "localFolder":
+      case "ciRunnerLabels":
       case "defaultBranch":
       case "typeFieldLine":
       case "priorityFieldLine":
@@ -202,6 +204,13 @@ export function GithubProjectsTool({
         Local folder is optional. Blank means <code>local/</code>, the folder of
         the main clone for local files that do not belong in git. Enter a value
         only if this repository needs another name.
+      </p>
+
+      <p className="muted">
+        CI runner labels are optional. They are the <code>runs-on</code> labels
+        for a private repository, for example <code>self-hosted, windows</code>.
+        A public repository writes <code>hosted (public repository)</code>.
+        Blank means not recorded. Setup never guesses a label.
       </p>
 
       <p className="muted">

@@ -287,6 +287,7 @@ export function parseConfig(markdown: string): GithubProjectsConfig {
     customComponentPolicy: get(repo, "custom component policy"),
     mergeAuthorization: get(repo, "merge authorization"),
     localFolder: get(repo, "local folder"),
+    ciRunnerLabels: get(repo, "ci runner labels"),
     defaultBranch: firstNonEmpty(
       get(repo, "default branch"),
       prose.defaultBranch ?? ""
