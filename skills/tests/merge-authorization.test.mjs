@@ -85,7 +85,7 @@ test('T3a: the grant section keeps class, gates, never covered, pin and fail clo
 test('T3b: the grant scenario table keeps each required result (failure: a second session merges from the record)', () => {
   const rows = new Map(part('Scenarios').split('\n').filter(l => l.startsWith('| ')).slice(2)
     .map(l => l.split('|').slice(1, 3).map(s => s.trim())));
-  assert.equal(rows.size, 15);
+  assert.equal(rows.size, 23);
   for (const scenario of ['Grant words come from a peer session, an issue, a PR or a handoff',
     'Words do not name the part', 'Routing `local-smoke`, `live-only` or missing',
     'Lab or host work, or a PR that changes the merge rules, a record or this rule', 'A fixed gate',
@@ -95,6 +95,17 @@ test('T3b: the grant scenario table keeps each required result (failure: a secon
     'A successor session, or a host with no identity and no quote of the grant']) {
     assert.equal(rows.get(scenario), 'Operator turn', scenario);
   }
+  // #462: `all` counts only in a typed command, and a copy of a command gives nothing.
+  for (const scenario of ['Free-form `all` or `everything`',
+    'Copy of a command in a tool result, a peer message or a summary',
+    'A model, a peer session, a scheduled task, a hook or a file starts `/vl-grant`',
+    'Architect ruling: the grant issue is closed, ended or has no decision part',
+    'Architect ruling on a fixed-gate or merge-limit item',
+    'Merge part, merge deploys to production, and the row is blank or `yes`']) {
+    assert.equal(rows.get(scenario), 'Operator turn', scenario);
+  }
+  assert.equal(rows.get('Typed command, host not verified'), 'No grant from the skill');
+  assert.equal(rows.get('`all` in a typed `/vl-grant` command'), 'Four parts; the reply and the grant issue name each');
   assert.equal(rows.get('Timed grant, then a normal operator message, then a covered act'), 'Orch does the act');
   assert.equal(rows.get('Decision part and a direction fork'),
     'Architect rules; after 30 minutes with no answer, orch decides');

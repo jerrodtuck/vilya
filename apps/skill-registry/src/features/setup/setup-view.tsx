@@ -281,7 +281,7 @@ cat "$root/docs/project-tracking/GITHUB-PROJECTS.md"`}</pre>
           timed operator grant
         </a>{" "}
         in its own chat. A timed grant ends at its stated time or when you revoke
-        it.
+        it. In Claude Code, type <code>/vl-grant</code> there to see the options.
       </div>
 
       <div className="pagefoot">
