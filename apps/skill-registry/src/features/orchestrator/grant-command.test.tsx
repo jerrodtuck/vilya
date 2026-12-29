@@ -28,7 +28,8 @@ describe("/orch timed operator grant panel (#465)", () => {
   it("names each part of the skill description, and no other part", () => {
     const parts = /^PARTS: (.+)\.$/m.exec(description)?.[1].split(", ") ?? [];
     expect(parts).toHaveLength(5);
-    expect(matches(html, /<code data-part="true">([^<]+)<\/code>/g)).toEqual(parts);
+    const list = html.split("<code>PARTS</code>:")[1]?.split("On Claude Code")[0] ?? "";
+    expect(matches(list, /<code>([^<]+)<\/code>/g)).toEqual(parts);
   });
 
   // Failure prevented: a text with no source.

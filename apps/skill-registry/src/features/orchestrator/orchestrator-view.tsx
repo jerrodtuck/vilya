@@ -61,7 +61,7 @@ export function OperatorGrantPanel() {
         {GRANT_PARTS.map((part, i) => (
           <Fragment key={part}>
             {i > 0 ? ", " : ""}
-            <code data-part>{part}</code>
+            <code>{part}</code>
           </Fragment>
         ))}
         . On Claude Code, only a command that you type starts a grant; on Codex
