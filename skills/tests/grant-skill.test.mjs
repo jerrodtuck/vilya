@@ -14,7 +14,9 @@ const has = (text, phrases) => {
 const skillPath = 'skills/vl-grant/SKILL.md';
 const skill = read(skillPath);
 const [, frontmatter, body] = skill.match(/^---\n([^]*?)\n---\n([^]*)$/);
-const description = flat(frontmatter.match(/^description: >-\n((?: {2}.*\n)+)/m)[1]).trim();
+const block = frontmatter.match(/^description: \|\n((?: {2}.*\n)+)/m)[1];
+const lines = block.trim().split('\n').map(l => l.trim());
+const description = lines.join(' ');
 const rule = read('skills/vl-orch-codex/references/operator-grant.md');
 const merge = read('skills/vl-merge-pr/SKILL.md')
   .split('\n## Temporary operator grant\n')[1].split('\n## ')[0];
@@ -28,14 +30,21 @@ test('G2: the description lists all commands and parts first (failure: the opera
   const trigger = description.indexOf('Use when');
   assert.ok(trigger > 0, 'has trigger words');
   const first = description.slice(0, trigger);
-  for (const command of ['/vl-grant (', '/vl-grant for <duration>: <parts>', '/vl-grant until <time>: <parts>',
-    '/vl-grant status', '/vl-grant revoke;', '/vl-grant revoke <parts>']) {
+  const commands = ['/vl-grant (', '/vl-grant for TIME: PARTS (', '/vl-grant until TIME: PARTS (',
+    '/vl-grant status (', '/vl-grant revoke (', '/vl-grant revoke PARTS ('];
+  for (const command of commands) {
     assert.ok(first.includes(command), command);
+    // One command on each line, and each line also ends the item when a menu joins the lines.
+    assert.equal(lines.filter(l => l.startsWith(command) && l.endsWith(').')).length, 1, `own line: ${command}`);
   }
+  const parts = first.match(/PARTS: ([^.]+)\./)[1];
   for (const part of ['dispatch', 'accept', 'merge', 'decisions', 'all']) {
-    assert.match(first.split('Parts:')[1], new RegExp(`\\b${part}\\b`), part);
+    assert.match(parts, new RegExp(`\\b${part}\\b`), part);
   }
-  assert.ok(description.startsWith('Commands: /vl-grant'), 'commands come first');
+  assert.ok(description.startsWith('Give the orchestrator a timed grant. Only you can start it. /vl-grant ('),
+    'commands come first');
+  // A copy of the description must not be a usable grant.
+  assert.doesNotMatch(description, /\/vl-grant (for|until) (?!TIME: PARTS )/);
 });
 
 test('G3: the skill links the rule and the limits and copies neither (failure: two copies differ after a later edit)', () => {

@@ -1,6 +1,7 @@
 ---
 name: vl-start-feature
-description: Kick off a new feature or work stream on any repo's GitHub Projects board. Use when the user says "start on <feature/brief>", "pick up issue #N", "begin the <X> work", "work the next thing", or points at an issue. Sets up the issue, branch, and consult-first flow; pairs with /vl-finish-feature.
+description: >-
+  Kick off a new feature or work stream on any repo's GitHub Projects board. Use when the user says "start on FEATURE or BRIEF", "pick up issue #N", "begin the X work", "work the next thing", or points at an issue. Sets up the issue, branch, and consult-first flow; pairs with /vl-finish-feature.
 codex-support: "codex-adapted"
 codex-notes: "Separate Codex Planner owns kickoff; managed setup precedes implementation."
 codex-invocation: "$vl-start-feature"

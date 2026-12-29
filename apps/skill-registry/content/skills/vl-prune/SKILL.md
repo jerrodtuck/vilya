@@ -2,9 +2,9 @@
 name: vl-prune
 description: >-
   Orchestrator cleanup for feature worktrees + leftover local branches — Cursor daytime
-  (%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-*), gated Cursor probes (probe/* /
+  (%USERPROFILE%\.cursor\worktrees\REPO\ISSUE-*), gated Cursor probes (probe/* /
   *-probe-*), Claude chips (.claude/worktrees on claude/*), and Claude daytime
-  (.claude/worktrees on feat|fix|docs/<issue#>-*). Dry-run by default; --apply removes
+  (.claude/worktrees on feat|fix|docs/ISSUE-*). Dry-run by default; --apply removes
   eligible worktrees after squash-merge and authorizes scoped kills of lock holders whose
   cmdline names that worktree, plus removal of each eligible worktree's chip-labelled and
   orphaned per-worktree Docker containers, volumes and images. Use when the user says "prune", "prune worktrees",

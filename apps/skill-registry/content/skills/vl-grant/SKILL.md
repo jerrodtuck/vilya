@@ -1,11 +1,15 @@
 ---
 name: vl-grant
-description: >-
-  Commands: /vl-grant (shows the options, gives no grant);
-  /vl-grant for <duration>: <parts>; /vl-grant until <time>: <parts>;
-  /vl-grant status; /vl-grant revoke; /vl-grant revoke <parts>.
-  Parts: dispatch, accept, merge, decisions, all. A timed operator grant for an
-  orchestrator session. Use when the operator types /vl-grant.
+description: |
+  Give the orchestrator a timed grant. Only you can start it.
+  /vl-grant (show the options, no grant).
+  /vl-grant for TIME: PARTS (grant for this long).
+  /vl-grant until TIME: PARTS (grant until then).
+  /vl-grant status (show the grant).
+  /vl-grant revoke (end the grant).
+  /vl-grant revoke PARTS (end some parts).
+  PARTS: dispatch, accept, merge, decisions, all.
+  Use when the operator types /vl-grant.
 disable-model-invocation: true
 codex-support: "codex-adapted"
 codex-notes: "Shows options and an example only; status and revoke work. A grant from the skill is not verified on Codex."
