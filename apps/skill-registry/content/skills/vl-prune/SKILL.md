@@ -300,7 +300,7 @@ the same worktrees, branches and Docker items as it does without this section.
    `--apply removes this worktree and this path with it`. The operator saves a result by hand
    to `local/evidence/<issue>/` before `--apply`. Prune does not save it.
    An `untracked` path already fails gate 6, so that worktree stays.
-4. Always print each `NOT CHECKED` line. The script cannot see the user profile, Temp or the
+4. Always print each `NOT CHECKED` line. This call does not see the user profile, Temp or the
    scratch folder of the host, and it does not check an orphan folder. Do not report full coverage.
 5. Add the number of leftover paths to the counts line of §4: `· L leftover paths`.
 

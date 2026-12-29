@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Report files that a work unit left outside the local folder of the main clone (#437).
 // Rule: skills/vl-handoff/references/local-files.md. This script reads git state and
-// prints paths. It deletes, moves and copies nothing, and it reads no file content
-// other than the Repo config.
+// the file names in a given host scratch folder, and prints paths. It deletes, moves
+// and copies nothing, and it reads no file content other than the Repo config.
+// Usage: node local-leftovers.mjs [worktree ...] [--host-scratch <folder>] [--claude-worktree-worker]
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,6 +26,9 @@ export const KNOWN_BUILD_OUTPUT = {
 /** Locations that this check cannot see. The report always names them. */
 export const NOT_CHECKED =
   "the user profile, Temp, the scratch folder of the host and each other folder outside the main clone and the given worktrees";
+/** The same limit when the check saw the given host scratch folder. */
+export const NOT_CHECKED_WITH_SCRATCH =
+  "the user profile, Temp and each other folder outside the main clone, the given worktrees and the given host scratch folder";
 
 const CONFIG = "docs/project-tracking/GITHUB-PROJECTS.md";
 
@@ -79,11 +84,54 @@ function scan(checkout, location, skip) {
   return { leftovers, buildOutput };
 }
 
+/** A path for a report that can go into a public comment: no user name from the profile folder. */
+function withoutProfile(full) {
+  const home = real(os.homedir());
+  if (!contains(home, full)) return full;
+  return (process.platform === "win32" ? "%USERPROFILE%" : "~") + full.slice(home.length);
+}
+
+const reason = error => error.code === "ENOENT" ? "does not exist"
+  : error.code === "ENOTDIR" ? "is not a folder" : `cannot be read: ${error.code}`;
+
+/**
+ * File names below the host scratch folder. A link is one entry and is not followed.
+ * `seen` is false when the check could not read the folder itself.
+ */
+function scratchFiles(given) {
+  const found = { seen: false, files: [], unread: [] };
+  if (!given) {
+    found.unread.push("the host scratch folder (no path given)");
+    return found;
+  }
+  const top = real(given);
+  const walk = folder => {
+    let list;
+    try {
+      list = fs.readdirSync(folder, { withFileTypes: true });
+    } catch (error) {
+      found.unread.push(`${withoutProfile(folder)} (host scratch; ${reason(error)})`);
+      return;
+    }
+    if (folder === top) found.seen = true;
+    for (const entry of list) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else found.files.push(withoutProfile(full));
+    }
+  };
+  walk(top);
+  return found;
+}
+
 /**
  * Report for the given worktrees and their main clone.
  * `notChecked` names each location that the check did not see.
+ * `hostScratch` is the scratch folder that the host gave the session. Each file there is a
+ * leftover, except for a Claude Code worker in an isolated worktree (`worktreeWorker`):
+ * the rule permits that folder to this worker, so its files go to `scratch`.
  */
-export function report(worktrees) {
+export function report(worktrees, { hostScratch, worktreeWorker = false } = {}) {
   // A given path can be an orphan folder or can be gone. The current folder is the last anchor.
   const commonDir = folder => { try { return git(folder, "rev-parse", "--path-format=absolute", "--git-common-dir").trim(); } catch { return ""; } };
   const first = [...worktrees.map(real), process.cwd()].find(commonDir);
@@ -95,7 +143,7 @@ export function report(worktrees) {
   const registered = git(mainClone, "worktree", "list", "--porcelain").split("\n")
     .filter(line => line.startsWith("worktree ")).map(line => path.resolve(line.slice(9)));
 
-  const result = { mainClone, localFolder, leftovers: [], buildOutput: 0, notChecked: [NOT_CHECKED] };
+  const result = { mainClone, localFolder, leftovers: [], scratch: [], buildOutput: 0, notChecked: [NOT_CHECKED] };
   const add = part => { result.leftovers.push(...part.leftovers); result.buildOutput += part.buildOutput; };
 
   for (const given of worktrees.map(real)) {
@@ -108,23 +156,43 @@ export function report(worktrees) {
   // The local folder is the correct place. A registered worktree is reported by its own scan.
   add(scan(mainClone, "main clone", absolute =>
     contains(localPath, absolute) || registered.some(tree => key(tree) !== key(mainClone) && contains(absolute, tree))));
+  if (hostScratch !== undefined) {
+    const { seen, files, unread } = scratchFiles(hostScratch);
+    if (worktreeWorker) result.scratch.push(...files);
+    else result.leftovers.push(...files.map(file => ({ location: "host scratch", kind: "file", path: file })));
+    if (seen) result.notChecked[0] = NOT_CHECKED_WITH_SCRATCH;
+    result.notChecked.push(...unread);
+  }
   return result;
 }
 
 export function format(result) {
   const lines = [`local-leftovers | main clone ${result.mainClone} | local folder ${result.localFolder}/`];
   for (const item of result.leftovers) lines.push(`LEFTOVER | ${item.location} | ${item.kind} | ${item.path}`);
+  for (const file of result.scratch) lines.push(`SCRATCH | host scratch | file | ${file}`);
   for (const place of result.notChecked) lines.push(`NOT CHECKED | ${place}`);
   lines.push(`${result.leftovers.length} leftover paths · ${result.buildOutput} known build output entries not listed`);
   if (result.leftovers.some(item => item.location === "main clone")) lines.push("A main clone entry can belong to another session.");
   return lines.join("\n");
 }
 
+/** Each argument that is not an option is a worktree path. An option without a value gives "". */
+function parseArguments(args) {
+  const worktrees = [];
+  const options = {};
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--claude-worktree-worker") options.worktreeWorker = true;
+    else if (args[i] === "--host-scratch") options.hostScratch = args[i + 1]?.startsWith("--") ? "" : args[++i] ?? "";
+    else worktrees.push(args[i]);
+  }
+  return { worktrees, options };
+}
+
 // Compare real paths: an installed skill folder can be a link, and `argv[1]` then names the link (#456).
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   try {
-    const worktrees = process.argv.slice(2);
-    console.log(format(report(worktrees.length ? worktrees : [git(".", "rev-parse", "--show-toplevel").trim()])));
+    const { worktrees, options } = parseArguments(process.argv.slice(2));
+    console.log(format(report(worktrees.length ? worktrees : [git(".", "rev-parse", "--show-toplevel").trim()], options)));
   } catch (error) {
     console.error(`STOP: local-leftovers did not run: ${error.message}`);
     process.exit(1);

@@ -5,7 +5,7 @@ Apply this rule on Claude Code, Codex and Cursor. It changes no role or authorit
 ## The folder
 
 A local file is a file that a session makes and that does not belong in git.
-Examples are test output, evidence, logs, lab files, installers and extra checkouts.
+Examples are drafts, temporary scripts, test output, evidence, logs, lab files, installers and extra checkouts.
 
 Put each local file in `local/` of the main clone.
 Do not put it in a worktree, in the user profile or next to the repository.
@@ -29,17 +29,18 @@ Without the row, or with an empty value, the name is `local/`.
 | `local/installers/<version>/` | Each installer that is built |
 | `local/evidence/<issue>/` | Test results and reports |
 | `local/tests/<issue or run>/` | Temporary test output; can be deleted at any time |
+| `local/scratch/<session or issue>/` | Drafts, temporary scripts and intermediate files; can be deleted at any time |
 | `local/private/` | Files with logins; never posted or copied |
 
-`local/tests/` and `local/evidence/` each have one subfolder for each issue or run.
+`local/tests/`, `local/evidence/` and `local/scratch/` each have one subfolder for each issue or run.
 Workers of different issues write at the same time, so each worker uses only its own subfolder.
 
+In `local/scratch/`, a worker of an issue uses the issue number.
+A seat with no issue uses its chat name, for example `vilya-plan`.
+The session that made a scratch file moves it to `local/evidence/<issue>/` if it must stay.
+That session deletes a scratch file with no further use.
+
 `local/lab/` holds the product's own lab or lab configuration; the shared Windows lab engine belongs to Vilya ([vl-lab](../../vl-lab/SKILL.md)) and keeps its own state.
-
-## The scratch folder of the host
-
-The scratch folder of the host is only for short-lived files of one session.
-The session deletes them.
 
 ## A Claude Code worker in an isolated worktree
 
@@ -66,7 +67,6 @@ These items stay where their owner put them:
 - State of a shared machine-level tool. An example is the lease and journal state of the shared lab engine and its guest run folders.
 - Credentials that an ADR placed. Examples are the lab DPAPI files in `%LOCALAPPDATA%\Vilya\Lab` and the recovery login in 1Password (ADR 2026-12-19, #402).
 - Tool-owned data, such as Docker data and package caches.
-- Short-lived files of one session in the scratch folder of the host, which the session deletes.
 
 ## Protection of `local/`
 
@@ -76,7 +76,10 @@ With `-x`, the option `-e local/` is such an exclusion.
 With `-X`, the option `-e` adds an ignore pattern, so it does not protect the folder.
 This statement about `-X` comes from the git documentation. It was not tested for this rule.
 
-No seat deletes `local/` content other than `local/tests/` of its own issue.
+No seat deletes `local/` content other than these two:
+
+- `local/tests/` of its own issue.
+- `local/scratch/` of its own session or issue.
 
 ## `local/private/`
 

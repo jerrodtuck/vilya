@@ -44,7 +44,7 @@ test('creates each folder of the rule table and the README, and git sees no chan
   const { main } = repository(t);
   const result = run(main);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.ok(expected.length >= 5, expected.join());
+  assert.ok(expected.length >= 6 && expected.includes('scratch'), expected.join());
   assert.deepEqual(states(result), items().map(item => 'CREATED ' + item));
   assert.deepEqual(fs.readdirSync(path.join(main, 'local')).sort(), [...expected, 'README.md'].sort());
   assert.equal(git(main, 'status', '--porcelain'), '');

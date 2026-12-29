@@ -71,6 +71,18 @@ test('both vl-chip briefs and the close-out point to the Claude Code case', () =
   assert.ok(read('skills/vl-finish-feature/SKILL.md').includes(link), 'vl-finish-feature');
 });
 
+// Prevents: the general host-scratch exemption returns in a later edit, or a session
+// loses the one folder for its drafts (#435).
+test('the rule puts scratch files in local/scratch/ with no general host-scratch exemption', () => {
+  const rule = read('skills/' + RULE);
+  assert.ok(section(rule, 'The subfolders').includes('\n| `local/scratch/<session or issue>/` |'), 'scratch row');
+  assert.ok(!rule.includes('## The scratch folder of the host'), 'host scratch section');
+  const unmoved = section(rule, 'What this rule does not move').split('\n').filter(line => line.startsWith('- '));
+  assert.equal(unmoved.length, 3, unmoved.join('\n'));
+  assert.ok(unmoved.every(line => !/scratch/i.test(line)), 'host scratch exemption');
+  assert.ok(section(rule, 'Protection of `local/`').includes('- `local/scratch/` of its own session or issue.'), 'deletion');
+});
+
 // Adoption (#438): the rule and vl-start-feature send a seat to the procedure,
 // and the procedure keeps the two gates that protect old files.
 test('the rule and vl-start-feature link the adoption procedure, which keeps its gates', () => {

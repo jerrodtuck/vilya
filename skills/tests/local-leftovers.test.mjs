@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { KNOWN_BUILD_OUTPUT, NOT_CHECKED, isKnownBuildOutput, localFolderName, report }
+import { KNOWN_BUILD_OUTPUT, NOT_CHECKED, NOT_CHECKED_WITH_SCRATCH, format, isKnownBuildOutput, localFolderName, report }
   from '../vl-finish-feature/scripts/local-leftovers.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -76,6 +76,94 @@ test('honors the Local folder row, and says so when it cannot check a folder', t
   assert.equal(localFolderName(''), 'local');
   assert.equal(localFolderName('| **Local folder** |  | optional |'), 'local');
   assert.equal(localFolderName('| Local folder | `./work\\files/` | optional |'), 'work/files');
+});
+
+// A host scratch folder with two files, and a profile folder that holds it.
+function hostScratch(t) {
+  const home = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'vl-scratch-')));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const folder = path.join(home, 'scratchpad');
+  write(path.join(folder, 'draft.md'), 'do-not-print');
+  write(path.join(folder, 'nested/node_modules/run.mjs'));
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  const profile = process.platform === 'win32' ? '%USERPROFILE%' : '~';
+  const shown = ['draft.md', 'nested/node_modules/run.mjs'].map(name => [profile, 'scratchpad', ...name.split('/')].join(path.sep));
+  return { home, folder, env, shown, profile };
+}
+const cli = (env, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env });
+const lines = (run, prefix) => run.stdout.split('\n').filter(line => line.startsWith(prefix)).sort();
+
+// Prevents: a seat leaves drafts in the hidden folder of the host and the report does not say so.
+test('each file in the host scratch folder is a leftover, shown without the user name', t => {
+  const { main } = repository(t);
+  const { folder, env, shown } = hostScratch(t);
+  const run = cli(env, main, '--host-scratch', folder);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(lines(run, 'LEFTOVER'), shown.map(file => 'LEFTOVER | host scratch | file | ' + file));
+  assert.deepEqual(lines(run, 'NOT CHECKED'), ['NOT CHECKED | ' + NOT_CHECKED_WITH_SCRATCH]);
+  assert.ok(run.stdout.includes('\n2 leftover paths'));
+  assert.ok(!run.stdout.includes('do-not-print'));
+  assert.equal(fs.readFileSync(path.join(folder, 'draft.md'), 'utf8'), 'do-not-print');
+});
+
+// Prevents: the option A ruling breaks, and a worker gets a fault that it cannot correct.
+test('the Claude Code worktree worker gets SCRATCH lines and no leftover for its scratch files', t => {
+  const { tree } = repository(t);
+  const { folder, env, shown } = hostScratch(t);
+  const run = cli(env, '--claude-worktree-worker', '--host-scratch', folder, tree);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(lines(run, 'SCRATCH'), shown.map(file => 'SCRATCH | host scratch | file | ' + file));
+  assert.deepEqual(lines(run, 'LEFTOVER'), []);
+  assert.ok(run.stdout.includes('\n0 leftover paths'));
+});
+
+// Prevents: a product repository gets a changed report with no cause.
+test('without a scratch path, the report does not change and still names the host scratch folder', t => {
+  const { main, tree } = repository(t);
+  write(path.join(tree, 'result.txt'));
+  const expected = [
+    `local-leftovers | main clone ${main} | local folder local/`,
+    'LEFTOVER | worktree | untracked | ' + path.join(tree, 'result.txt'),
+    'NOT CHECKED | ' + NOT_CHECKED,
+    '1 leftover paths · 0 known build output entries not listed',
+  ].join('\n');
+  assert.equal(format(report([tree])), expected);
+  assert.equal(format(report([tree], { worktreeWorker: true })), expected);
+  assert.ok(NOT_CHECKED.includes('the scratch folder of the host'));
+});
+
+// Prevents: a close-out stops, or an unread folder reads as a clean result.
+test('a scratch path that the check cannot read gives one line and no error exit', t => {
+  const { tree } = repository(t);
+  const { home, folder, env, profile } = hostScratch(t);
+  const cases = [
+    [[path.join(home, 'gone')], `${[profile, 'gone'].join(path.sep)} (host scratch; does not exist)`],
+    [[path.join(folder, 'draft.md')], `${[profile, 'scratchpad', 'draft.md'].join(path.sep)} (host scratch; is not a folder)`],
+    [[''], 'the host scratch folder (no path given)'],
+    [[], 'the host scratch folder (no path given)'],
+  ];
+  for (const [value, line] of cases) {
+    const run = cli(env, tree, '--host-scratch', ...value);
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(lines(run, 'NOT CHECKED'), ['NOT CHECKED | ' + NOT_CHECKED, 'NOT CHECKED | ' + line].sort());
+    assert.deepEqual(lines(run, 'LEFTOVER'), []);
+  }
+});
+
+// Prevents: files in a closed subfolder drop out of the report with no line.
+// Windows and root ignore the mode, so this case runs on the Linux CI user only.
+test('an unreadable subfolder of the host scratch folder gets its own line', {
+  skip: process.platform === 'win32' || process.getuid?.() === 0,
+}, t => {
+  const { tree } = repository(t);
+  const { folder } = hostScratch(t);
+  const closed = path.join(folder, 'nested');
+  fs.chmodSync(closed, 0o000);
+  t.after(() => fs.chmodSync(closed, 0o700));
+  const result = report([tree], { hostScratch: folder });
+  assert.equal(result.leftovers.length, 1);
+  assert.equal(result.notChecked[0], NOT_CHECKED_WITH_SCRATCH);
+  assert.ok(result.notChecked[1].endsWith('(host scratch; cannot be read: EACCES)'), result.notChecked[1]);
 });
 
 test('runs through a linked skill folder', t => {
