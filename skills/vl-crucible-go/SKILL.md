@@ -1,6 +1,6 @@
 ---
 name: vl-crucible-go
-description: Unusually strict, refactor-oriented code-quality review for Go services, commands and libraries — one package per feature, small exported surfaces, `internal/` boundaries, consumer-side interfaces and outcome-oriented SOLID. Use for PR review or "crucible" on a Go repo. Select one variant per repo; a small command or a protocol library is exempt from the slice rules.
+description: Unusually strict, refactor-oriented code-quality review for Go services, commands and libraries — one package per feature, small exported surfaces, internal/ boundaries, consumer-side interfaces and outcome-oriented SOLID. Use for PR review or "crucible" on a Go repo. Select one variant per repo; a small command or a protocol library is exempt from the slice rules.
 codex-support: "shared-compatible"
 codex-notes: "Go architecture, quality and remediation contract; read and apply directly."
 codex-invocation: "$vl-crucible-go"

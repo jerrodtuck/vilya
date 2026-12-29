@@ -29,3 +29,7 @@ test('no plain description has " #" (failure: YAML reads the rest as a comment a
     if (!block) assert.doesNotMatch(text, /\s#/, slug);
   }
 });
+
+test('no description has a backtick or ** (failure: the slash menu and the site show the marks as text)', () => {
+  for (const slug of slugs) assert.doesNotMatch(description(slug).text, /`|\*\*/, slug);
+});
