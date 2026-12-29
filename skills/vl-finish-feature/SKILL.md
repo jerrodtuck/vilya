@@ -208,7 +208,7 @@ paths. It deletes, moves and copies nothing.
    node <absolute-vl-finish-feature>/scripts/local-leftovers.mjs "<absolute worktree path>" --host-scratch "<absolute host scratch folder of this session>"
    ```
 
-   Give `--host-scratch` when the host tells this session its scratch folder. The script cannot
+   If the host tells this session its scratch folder, give `--host-scratch`. The script cannot
    find that folder. Give that folder only, not `local/scratch/`.
    A Claude Code worker in an isolated worktree also gives `--claude-worktree-worker`.
    No other session gives that option.
@@ -220,7 +220,7 @@ paths. It deletes, moves and copies nothing.
 
    | Line | Meaning | Action |
    |------|---------|--------|
-   | `LEFTOVER \| host scratch \| file` | The session left a file outside the local folder | Move a file that must stay to `local/evidence/<issue>/`. Delete a file with no further use, if this session made it. |
+   | `LEFTOVER \| host scratch \| file` | The session left a file outside the local folder | Move a file that must stay to `local/evidence/<issue>/`. If this session made a file with no further use, delete it. |
    | `SCRATCH \| host scratch \| file` | A file of the Claude Code worktree worker. This is not a fault | Delete a file with no further use. Keep evidence that must stay, and name it as the Claude Code case says. |
 
    The kinds of a worktree line or a main clone line are these:

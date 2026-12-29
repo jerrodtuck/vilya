@@ -37,8 +37,8 @@ Workers of different issues write at the same time, so each worker uses only its
 
 In `local/scratch/`, a worker of an issue uses the issue number.
 A seat with no issue uses its chat name, for example `vilya-plan`.
-The session that made a scratch file moves it to `local/evidence/<issue>/` if it must stay.
-That session deletes a scratch file with no further use.
+If a scratch file must stay, the session that made it moves it to `local/evidence/<issue>/`.
+If a scratch file has no further use, that session deletes it.
 
 `local/lab/` holds the product's own lab or lab configuration; the shared Windows lab engine belongs to Vilya ([vl-lab](../../vl-lab/SKILL.md)) and keeps its own state.
 
