@@ -33,7 +33,7 @@ describe("investigate-first hard-stop — orchestrator (#239)", () => {
 
   it("orchestrator CONSULT node + worker prompts align", () => {
     expect(NODES.CONSULT.bodyHtml).toContain("Investigate-first / hard-stop");
-    expect(NODES.CONSULT.bodyHtml).toContain("needs:decision");
+    expect(NODES.CONSULT.bodyHtml).toContain("operator grant rule says who picks");
     const text = promptCorpus();
     expect(text).toContain("Investigate-first / hard-stop");
     expect(text).toContain("non-negotiable");

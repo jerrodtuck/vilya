@@ -28,7 +28,7 @@ const STEPS: SetupStep[] = [
         stack · crucible variant · test command · default branch · your{" "}
         <code>area:*</code> labels — use <b>Regenerate GITHUB-PROJECTS.md</b>{" "}
         below (paste the old full copy or fill the short form; the output is
-        the slim format). Process — chains, labels model, PR conventions — is
+        the slim format). Process — chains, labels model, PR conventions — is{" "}
         <b>not</b>{" "}
         copied per repo: it lives once, in Vilya&apos;s canonical file.
       </>
