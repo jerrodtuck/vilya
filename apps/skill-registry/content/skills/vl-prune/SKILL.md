@@ -3,7 +3,7 @@ name: vl-prune
 description: >-
   Orchestrator cleanup for feature worktrees + leftover local branches — Cursor daytime
   (%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-*), gated Cursor probes (probe/* /
-  *-probe-*), Claude chips (.claude/worktrees on claude/*), and night-shift / Claude daytime
+  *-probe-*), Claude chips (.claude/worktrees on claude/*), and Claude daytime
   (.claude/worktrees on feat|fix|docs/<issue#>-*). Dry-run by default; --apply removes
   eligible worktrees after squash-merge and authorizes scoped kills of lock holders whose
   cmdline names that worktree, plus removal of each eligible worktree's chip-labelled and
@@ -62,8 +62,7 @@ legacy filesystem removal, orphan scans, branch deletion or process-kill flow be
 
 > Companion: [/vl-merge-pr](../vl-merge-pr/SKILL.md) squash-merges and **hands off** here;
 > [/vl-start-feature](../vl-start-feature/SKILL.md) creates the worktrees this skill removes;
-> [/vl-night-shift](../vl-night-shift/SKILL.md) uses the same `feat|fix|docs/*` branch names under
-> `.claude/worktrees/` (not `claude/*`). Repo name / default branch come from
+> Repo name / default branch come from
 > `docs/project-tracking/GITHUB-PROJECTS.md` (or `gh repo view`).
 
 ## Seat check — read before § Why this exists
@@ -83,8 +82,7 @@ Feature worktrees live under these roots:
 ```text
 %USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-<slug>   # Cursor daytime (/vl-start-feature)
 %USERPROFILE%\.cursor\worktrees\<repo>\*-probe-*         # gated Cursor probes (see §3a)
-<main-clone>\.claude\worktrees\<slug>                    # Claude — chips OR night-shift / daytime
-…/_work/<repo>/<repo>\.claude\worktrees\<slug>           # Actions self-hosted checkout (night-shift)
+<main-clone>\.claude\worktrees\<slug>                    # Claude — chips OR daytime
 ```
 
 **Branch naming is not the same as the folder root:**
@@ -94,15 +92,13 @@ Feature worktrees live under these roots:
 | Cursor daytime | `.cursor/worktrees/<repo>/` | `feat\|fix\|docs/<issue#>-*` |
 | Cursor **probe** (gated) | `.cursor/worktrees/<repo>/` | `probe/*` (and/or probe-shaped folder) |
 | Claude **chip** (`spawn_task` / agent-view) | `.claude/worktrees/` | `claude/*` |
-| **Night-shift** (and Claude daytime `/vl-start-feature`) | `.claude/worktrees/` (incl. Actions `_work`) | `feat\|fix\|docs/<issue#>-*` |
+| Claude daytime (`/vl-start-feature`) | `.claude/worktrees/` | `feat\|fix\|docs/<issue#>-*` |
 
 **Prune owns the four rows above.** It does **not** touch manual Claude Code `--worktree`
 pools (those are on `worktree-*` branches) or **arbitrary** Cursor Parallel / Best-of-N pools —
 only the gated probe patterns in §3a. **Cursor Archive** and **Claude "delete session"** do
 **not** reliably remove chip folders — after squash-merge, the worktrees plus their local
-`feat|fix|docs/<issue#>-*` or `claude/*` branches pile up until you prune. Night-shift should
-detach its own worktree after each PR (§ night-shift skill); leftovers under Actions `_work`
-still go through this skill when you prune on the runner box. Probe leftovers after dogfood
+`feat|fix|docs/<issue#>-*` or `claude/*` branches pile up until you prune. Probe leftovers after dogfood
 likewise pile under `.cursor/worktrees/<repo>/` until prune.
 
 **Cadence:** with **Auto-archive on PR close** enabled (Claude Code Desktop), a merged
@@ -152,17 +148,13 @@ Optional scope (when the operator names it):
      match the probe recipe (include orphans that match).
    - **Claude chips** (`spawn_task` / agent-view):
      `<main-clone>\.claude\worktrees\<slug>` on `claude/*`.
-   - **Night-shift / Claude daytime** (`/vl-start-feature` under Claude):
-     `<main-clone>\.claude\worktrees\<slug>` **or** Actions
-     `…/_work/<repo>/<repo>/.claude/worktrees/<slug>` on `feat|fix|docs/<issue#>-*`.
-3. When this machine hosts a self-hosted Actions runner, also run `git worktree list` from
-   each product checkout under `**/_work/<repo>/<repo>/` (night-shift's cwd). Do not assume
-   those trees appear in the daytime clone's list.
-4. Also scan those roots on disk for **orphan folders** (on disk but absent from
-   `worktree list` — leftover after a failed/locked remove): `$HOME/.cursor/worktrees/<repo>/`,
-   `<main-clone>/.claude/worktrees/`, and `…/_work/<repo>/<repo>/.claude/worktrees/`. Orphans
+   - **Claude daytime** (`/vl-start-feature` under Claude):
+     `<main-clone>\.claude\worktrees\<slug>` on `feat|fix|docs/<issue#>-*`.
+3. Also scan those roots on disk for **orphan folders** (on disk but absent from
+   `worktree list` — leftover after a failed/locked remove): `$HOME/.cursor/worktrees/<repo>/`
+   and `<main-clone>/.claude/worktrees/`. Orphans
    still count.
-5. When `docker` answers on this machine, take one Docker inventory for §3b (skip with a
+4. When `docker` answers on this machine, take one Docker inventory for §3b (skip with a
    note when Docker is not installed or not running):
 
    ```bash
@@ -182,14 +174,14 @@ Optional scope (when the operator names it):
 
 | # | Gate | Fail → |
 |---|------|--------|
-| 1 | Worktree is one of ours: (a) Cursor tree (`.cursor/worktrees/<repo>/` with a `<digits>-…` folder) on `feat\|fix\|docs/<issue#>-*`, **or** (b) Cursor **probe** (§3a), **or** (c) Claude chip (`.claude/worktrees/` on `claude/*`), **or** (d) night-shift / Claude daytime (`.claude/worktrees/` — including Actions `_work` — on `feat\|fix\|docs/<issue#>-*`) | skip |
+| 1 | Worktree is one of ours: (a) Cursor tree (`.cursor/worktrees/<repo>/` with a `<digits>-…` folder) on `feat\|fix\|docs/<issue#>-*`, **or** (b) Cursor **probe** (§3a), **or** (c) Claude chip (`.claude/worktrees/` on `claude/*`), **or** (d) Claude daytime (`.claude/worktrees/` on `feat\|fix\|docs/<issue#>-*`) | skip |
 | 2 | Path is not cwd (nor a parent of cwd) | skip + warn |
 | 3 | **Session liveness — required for every `.claude/worktrees/*` row**: query `mcp__ccd_session_mgmt__list_sessions` and confirm **no non-archived session** has this worktree's path or branch. A match means live, **regardless of `isRunning`** — sessions report `isRunning: false` between turns while still holding their worktree; only archived/deleted sessions release it | skip (live session) |
 | 4 | No **open** PR for the worktree's branch head (`feat\|fix\|docs/<issue#>-*` **or** `claude/*` **or** `probe/*`) | skip |
 | 5 | Closed out: merged/closed PR for that head, **or** remote branch gone (`git ls-remote --heads origin <branch>` empty), **or** `git merge-base --is-ancestor <branch> origin/<default-branch>` | skip (unmerged) |
 | 6 | Worktree clean (`git status --porcelain` empty) on `--apply` | skip (no default `--force`) |
 
-**Do not require `claude/*` for `.claude/worktrees/`** — that would skip every night-shift tree.
+**Do not require `claude/*` for `.claude/worktrees/`** — that would skip every daytime tree.
 Never delete locals outside that pairing. Never delete the default branch.
 
 ### 3a. Gated Cursor probes (#287)
@@ -256,7 +248,7 @@ PATH | BRANCH | PR | REMOTE | VERDICT
 ...  | (orphan) | — | — | eligible (orphan folder)
 ...  | probe/bon-… | — | gone | eligible (probe)
 ...  | feat/59-… | OPEN #59 | present | skip (open PR)
-...  | feat/224-… (_work) | MERGED #239 | gone | eligible   # night-shift leftover
+...  | feat/224-… | MERGED #239 | gone | eligible   # daytime leftover
 ...  | claude/… | — | — | skip (live session)
 ```
 

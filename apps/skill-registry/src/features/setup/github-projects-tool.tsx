@@ -340,7 +340,7 @@ export function GithubProjectsTool({
 
       <p className="muted" style={{ lineHeight: 1.55 }}>
         The generated file is the whole per-repo contract — process (chains,
-        labels model, PR conventions, night-shift) lives once, in Vilya&apos;s{" "}
+        labels model, PR conventions) lives once, in Vilya&apos;s{" "}
         <code>docs/project-tracking/GITHUB-PROJECTS.md</code>, which the
         pointer header cites.{" "}
         {canonMarkdown ? (

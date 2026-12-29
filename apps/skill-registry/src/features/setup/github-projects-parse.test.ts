@@ -53,7 +53,7 @@ Areas name *this* product's vertical slices. This repo's areas:
 const SLIM_SAMPLE = `# GitHub Projects — repo config
 
 > **Config only.** Process — the daytime/chip chains, labels model, PR + merge
-> conventions, night-shift — is canonical in Vilya:
+> conventions — is canonical in Vilya:
 > \`docs/project-tracking/GITHUB-PROJECTS.md\` in the \`jerrodtuck/vilya\` repo,
 > described at https://vilya.jerrodtuck.com/setup. Skills read **config** from this
 > file and process from their own \`SKILL.md\`. Do not add process prose here — it
@@ -105,12 +105,9 @@ Areas name *this* product's vertical slices. This repo's areas:
 
 \`area:api\` · \`area:ui\`
 
-### Night-shift (per-repo)
+### Local notes (per-repo)
 
-Only if this repo runs the overnight loop: \`.github/workflows/night-shift.yml\` lives
-in this repo, a self-hosted runner is registered on this repo, and the repo secret
-\`CLAUDE_CODE_OAUTH_TOKEN\` (\`claude setup-token\`) is set. Eligibility labels,
-guardrails, and the loop itself are process — see the canon above.
+A later section with its own prose. The parser must stop the area labels before it.
 `;
 
 describe("normalizeValue", () => {
@@ -180,7 +177,7 @@ describe("parseConfig", () => {
     });
     expect(cfg.typeFieldLine).toContain("Type  (PVTSSF_type)");
     expect(cfg.priorityFieldLine).toContain("Priority (PVTSSF_pri)");
-    // The night-shift note after Area labels must not leak into the labels.
+    // A later section after Area labels must not leak into the labels.
     expect(cfg.areaLabels).toEqual(["area:api", "area:ui"]);
   });
 

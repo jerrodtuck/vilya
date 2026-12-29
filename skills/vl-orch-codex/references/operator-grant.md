@@ -29,8 +29,7 @@ Without a current grant, each merge and each fork has its operator turn.
 5. **Narrower words win.** The operator can grant less, for example a list of PRs. A grant
    cannot cover more than this file and the merge limits.
 6. **Who.** Only the session that got the grant acts, and only in its own repo. A
-   successor chat, another host or another repo never has the grant. Night-shift never
-   merges. The Architect and the Planner keep their roles.
+   successor chat, another host or another repo never has the grant. The Architect and the Planner keep their roles.
 
 ## Time and end
 

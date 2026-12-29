@@ -323,9 +323,6 @@ This entry cannot do the longer idle check without a separately authorized suppo
 Claim no wait after the final response, app shutdown or session loss. Later wakeups require a
 separately authorized automation using current automation tools, quiet when unchanged.
 No standing shell monitor or new Codex CLI/unattended backend is supplied by this release.
-Existing night-shift eligibility stays `night-shift:ready ∧ plan:ready ∧ ¬needs:decision
-∧ ¬epic`; chain promotion remains workflow-owned. Codex planning may prepare the same
-artifacts; it does not make Codex a night-shift executor.
 
 ## Sidebar worker grouping
 

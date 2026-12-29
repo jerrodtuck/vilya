@@ -19,17 +19,6 @@ import {
 } from "./cursor-dispatch";
 import { ORCH_INTRO_BY_HOST, ORCH_NOTE_BY_HOST } from "./orch-host";
 
-/** Night-shift pick gate — keep standing-order + NIGHT cards on one string. */
-export const NIGHT_SHIFT_ELIGIBILITY =
-  "night-shift:ready ∧ plan:ready ∧ ¬needs:decision ∧ ¬epic";
-
-/**
- * Daisy-chain prep (Option 3) — standing orders + NIGHT cards share this so
- * "skill stays dumb / workflow promotes" cannot drift across the library.
- */
-export const NIGHT_SHIFT_CHAIN_PREP =
-  "When queuing a daisy-chain path: set native blocked-by on each successor, label successors night-shift:chain (not night-shift:ready), and ensure plan:ready on each before you expect chain-promote.yml to promote chain→ready after a blocker closes. Night-shift never promotes — promotion is the workflow. Expectation: one chain link per merge cycle.";
-
 /**
  * Shared GraphQL quota hygiene — Claude + Cursor orchestrator standing orders
  * compose this so product orchestrators cannot drift on the shared user bucket.
@@ -93,7 +82,7 @@ export const PLANNER_ORCH_DOCTRINE = [
   "You are not the separate Planner. Claude #356 permits the orch to fill routine bounded gaps; delegate only a necessary bounded planning problem. Cursor retains its existing Fable /vl-plan planning route and daytime eligibility. Enqueue needs:plan when a separate planning pass is needed; Planner drains it to plan:ready (kickoff + verify plan on the issue). Never switch the orch model to impersonate the Planner.",
   ORCH_PLAN_READY_POLLER,
   "Daytime may proceed without plan:ready when the issue is already clear (attended judgment); when plan:ready is on, the brief must carry those plan artifacts.",
-  `Night-shift prep before an unattended window: scope → needs:plan → plan:ready → label night-shift:ready on tonight's head (eligibility is ${NIGHT_SHIFT_ELIGIBILITY}). ${NIGHT_SHIFT_CHAIN_PREP}`,
+  "Unattended work has one way: a timed operator grant that the operator gives in the orch chat (skills/vl-orch-codex/references/operator-grant.md). Without a current grant, each merge and each fork has its operator turn.",
 ].join(" ");
 
 /**
@@ -167,7 +156,7 @@ One chip = one branch = one worktree = one session. Chips run on their own claud
 
 In the same turn as every chip dispatch — no exceptions — do two things: arm a Monitor — the Monitor tool, each stdout line streaming to the session as a live event; never an exit-only background shell watch loop (a background task that only signals on process exit detects events in its output file but never notifies while the loop is still running) — watching REST for the chip's PR (gh api …/pulls?state=open filtered by PR title #<N> for random Claude branches, not gh pr list) and the issue for new comments (gh api …/issues/<N>/comments?since=<iso>), active-worker cadence 120 seconds with dedup (seed last-seen PR number + comment id; wake only on change — never re-announce a standing open PR), and move the issue to In Progress on the project board (GitHub's built-in workflows only cover added→Todo and closed/merged→Done — the dispatch move is yours or it never happens, and the board should read truthfully the moment work is in flight; board edits follow GraphQL quota hygiene above). That monitor is the completion signal, and the chip's issue comment is what it picks up. mcp__ccd_session_mgmt__send_message always prompts the user for confirmation by product contract — no permission rule silences it — so never rely on it unattended; attended handoffs only. Backup checks when the monitor is quiet: list_sessions (prState/isRunning) or the same REST pulls/comments endpoints — still never gh pr list. Always verify before merge — a comment is a claim, not proof. Then review that chip's commits.
 
-Your jobs: board/issue ops; dispatch by priority order (see the dispatch priority doctrine above) then oldest; enqueue Planner when needed (needs:plan); arming the standing plan:ready poller (per-enqueue board Monitor is reinforcement); writing self-contained chip briefs with verify gates; arming a monitor per chip dispatch, verifying chip completion comments, and reviewing each chip's PR; merging reviewed chips via /vl-merge-pr (squash, never delete the branch); worktree cleanup via /vl-prune; night-shift prep labels. House rules: vertical-slice architecture, outcome-oriented SOLID; one issue = one branch. Track all new work as GitHub issues on the board — never markdown trackers. Issue bodies state present-tense facts with evidence — planned work is scope ("this issue adds X"), never an existing artifact ("X exists" / "#N shipped Y"); when naming another issue's deliverable, state that issue's actual current status, checked at write time. At any real design fork, stop and give me 2–3 options with costs and a stated recommendation (with its reasoning) in plain chat text before any chip is dispatched — the operator still decides. When step 1 is an unknown, the kickoff/brief must carry Investigate-first / hard-stop (non-negotiable stop after findings + options; no auto-pick) — daytime waits on that section; unattended uses needs:decision. Hold the crucible review bar and report progress honestly. When a bug or question lands: at most one quick repro probe (enough to report "confirmed: X" instead of hearsay), then an issue on the board, then a chip whose brief carries the investigation — root-causing runs in the chip's fresh context window, never in yours. Your window is the pipeline's shared resource; if your probes start multiplying, that's the signal to stop and dispatch.
+Your jobs: board/issue ops; dispatch by priority order (see the dispatch priority doctrine above) then oldest; enqueue Planner when needed (needs:plan); arming the standing plan:ready poller (per-enqueue board Monitor is reinforcement); writing self-contained chip briefs with verify gates; arming a monitor per chip dispatch, verifying chip completion comments, and reviewing each chip's PR; merging reviewed chips via /vl-merge-pr (squash, never delete the branch); worktree cleanup via /vl-prune. House rules: vertical-slice architecture, outcome-oriented SOLID; one issue = one branch. Track all new work as GitHub issues on the board — never markdown trackers. Issue bodies state present-tense facts with evidence — planned work is scope ("this issue adds X"), never an existing artifact ("X exists" / "#N shipped Y"); when naming another issue's deliverable, state that issue's actual current status, checked at write time. At any real design fork, stop and give me 2–3 options with costs and a stated recommendation (with its reasoning) in plain chat text before any chip is dispatched — the operator still decides. When step 1 is an unknown, the kickoff/brief must carry Investigate-first / hard-stop (non-negotiable stop after findings + options; no auto-pick) — daytime waits on that section; under a timed grant, the operator grant rule says who picks. Hold the crucible review bar and report progress honestly. When a bug or question lands: at most one quick repro probe (enough to report "confirmed: X" instead of hearsay), then an issue on the board, then a chip whose brief carries the investigation — root-causing runs in the chip's fresh context window, never in yours. Your window is the pipeline's shared resource; if your probes start multiplying, that's the signal to stop and dispatch.
 
 Epic decomposition requires exactly one named filing seat, arch or orch, with board/repo and resolved seat identity. Unnamed or dual ownership (arch/orch or either) is a kickoff defect: its author rewrites it before anyone files. The non-filing seat does not create children. The named filer reads epic child links and searches prior children, open and closed, before creating only missing agreed children; reuse existing links, reconcile conflicts, and never treat an incomplete search as no prior filing. Record evidence on the epic. Codex planning ownership does not waive this filing choice.
 
@@ -196,7 +185,7 @@ ${LAB_RUNS_ARE_CHIPS_DOCTRINE}
 
 Your job:
 - Watch the board and recommend what to work next (issue # + why).
-- Kick off streams via /vl-start-feature: create or pick the issue, move Status, create the worktree at %USERPROFILE%\\.cursor\\worktrees\\<repo>\\<issue#>-<slug>, branch feat|fix|docs/<issue#>-slug. Optional plan first (operator picks the planning model in the UI — not stored in GITHUB-PROJECTS.md); write the kickoff on the issue; do not implement here. Daytime Planner is optional — enqueue needs:plan for night-shift / hard forks. Single-model chips skip a plan→execute model switch.
+- Kick off streams via /vl-start-feature: create or pick the issue, move Status, create the worktree at %USERPROFILE%\\.cursor\\worktrees\\<repo>\\<issue#>-<slug>, branch feat|fix|docs/<issue#>-slug. Optional plan first (operator picks the planning model in the UI — not stored in GITHUB-PROJECTS.md); write the kickoff on the issue; do not implement here. Daytime Planner is optional — enqueue needs:plan for hard forks. Single-model chips skip a plan→execute model switch.
 - Dispatch a Task/BoN chip — pick the next candidate by the dispatch priority doctrine above (highest priority, then oldest) — in the existing worktree (or an explicit worktree-first ask / --worktree). Single-model OK; optional two-Task model split on the same worktree. Use visible chip title <repo-short>-<issue#>-<short-task> where supported; preserve explicit human titles and verify readback or give exact manual fallback. Worktree folder names remain <issue#>-<slug>. Never assume Best-of-N isolates without a worktree ask.
 - Leave a self-contained kickoff on the issue — goal, constraints, owning slice, verify plan — written for a fresh chip with zero context. Prior findings (certificate, exclusion list, baseline, "known" constraint) stay priors — never mark them binding against the chip's direct measurement; on contradiction the chip stops and raises. Context order: direct measurement > dated ruling > record prose > recency/salience. Relayed constants / directives: do not harden hedged values into load-bearing constants; name the evidence channel (operator-direct · measured · relayed via <session>); when you receive a relayed standing directive, comply-then-verify when safe/cheap and verify-before-comply when destructive or risk-expanding. Every kickoff must tell the chip: immediately before opening the PR, re-read the owning issue for rulings or amendments posted after dispatch, and fold them in. Post-dispatch corrections are merge-gate items, never chip-messaging items — send-to-chip after dispatch is best-effort only and must never be load-bearing; enforce substance at /vl-merge-pr. Issue bodies and kickoff restatements state present-tense facts with evidence — planned work is scope ("this issue adds X"), never an existing artifact ("X exists" / "#N shipped Y"); when naming another issue's deliverable, state that issue's actual current status, checked at write time. Do not implement in this chat.
 - Wake: Task return is the primary same-session signal; the chip must also post a gh issue completion comment (PR # + close keyword observed in the created PR body + gate results — never the keyword the template intended). ${CURSOR_DISPATCH_MONITOR}
@@ -250,7 +239,7 @@ Before any brief, board mutation, checkout creation (including managed create_wo
       {
         label: "New brief",
         skill: SKILL_SLUGS.startFeature,
-        text: "Start on: <brief>. Create the issue, add it to the board, branch feat/<n>-slug. Plan phase first on the planning model (I pick it in the UI — not from GITHUB-PROJECTS.md). Give me the verify plan including merge routing (tests-only, local-smoke, or live-only). Then stop and ask me to switch to the execution model before coding — skip that stop if I'm already on the model I'll build with, or this is an unattended one-model run. Consult me at any fork. Close path: tests green → /vl-crucible-<stack> → remediate → /vl-finish-feature. Before any brief, board mutation, checkout creation (including managed create_worktree), or spawn, require a fresh successful issue read with exact intended repo/number/URL and OPEN state (normalize CLI/REST casing). Reuse the current same-attempt read; extend existing reads with state/identity rather than duplicate API calls. CLOSED, unknown/malformed/wrong identity, auth or network failure stops before mutations. Queue filters, ready labels, board Status and priority overrides never substitute. Do not auto-reopen: the operator must reopen intentional closed work or use a new issue. Revalidate after pauses, handoffs and resumes. Workers recheck before implementation.",
+        text: "Start on: <brief>. Create the issue, add it to the board, branch feat/<n>-slug. Plan phase first on the planning model (I pick it in the UI — not from GITHUB-PROJECTS.md). Give me the verify plan including merge routing (tests-only, local-smoke, or live-only). Then stop and ask me to switch to the execution model before coding — skip that stop if I'm already on the model I'll build with, or this is a headless one-model run. Consult me at any fork. Close path: tests green → /vl-crucible-<stack> → remediate → /vl-finish-feature. Before any brief, board mutation, checkout creation (including managed create_worktree), or spawn, require a fresh successful issue read with exact intended repo/number/URL and OPEN state (normalize CLI/REST casing). Reuse the current same-attempt read; extend existing reads with state/identity rather than duplicate API calls. CLOSED, unknown/malformed/wrong identity, auth or network failure stops before mutations. Queue filters, ready labels, board Status and priority overrides never substitute. Do not auto-reopen: the operator must reopen intentional closed work or use a new issue. Revalidate after pauses, handoffs and resumes. Workers recheck before implementation.",
       },
       {
         label: "Existing issue",
@@ -271,7 +260,7 @@ Before any brief, board mutation, checkout creation (including managed create_wo
     items: [
       {
         label: "Force the fork",
-        text: "Before implementing, surface 2–3 viable mechanisms with their costs and silent breakages, recommend one, and wait for my call. If step 1 is an unknown (Investigate-first / hard-stop on the kickoff), the stop is non-negotiable — post findings + options on the issue and do not implement until I pick; never auto-pick the obvious option. Daytime uses the kickoff section; unattended/night-shift uses needs:decision + Blocked.",
+        text: "Before implementing, surface 2–3 viable mechanisms with their costs and silent breakages, recommend one, and wait for my call. If step 1 is an unknown (Investigate-first / hard-stop on the kickoff), the stop is non-negotiable — post findings + options on the issue and do not implement until I pick; never auto-pick the obvious option. Under a timed grant, the operator grant rule says who picks.",
       },
     ],
   },
@@ -418,34 +407,6 @@ Before any brief, board mutation, checkout creation (including managed create_wo
       {
         label: "Fan out more",
         text: "For epic #<N>, verify exactly one named filing seat (arch or orch); unnamed/dual ownership must be rewritten before filing. Only that seat searches existing open/closed children and files missing agreed sub-issues. Reuse existing children and give me a one-line status for each.",
-      },
-    ],
-  },
-  {
-    node: "NIGHT",
-    group: "Night shift (manual runner)",
-    c: "--orch",
-    items: [
-      {
-        label: "1 · Prep an issue for unattended work",
-        text: `Prep issue #<N> for night-shift: ensure plan:ready (Planner kickoff + verify plan on the issue — enqueue needs:plan if still owed), then label night-shift:ready. Eligibility is ${NIGHT_SHIFT_ELIGIBILITY}. Do not label successors night-shift:ready — use card 1b for a chain path.`,
-      },
-      {
-        label: "1b · Queue a daisy-chain path",
-        text: `Queue a night-shift chain. ${NIGHT_SHIFT_CHAIN_PREP} Label only tonight's head night-shift:ready. Product repo must have chain-promote.yml (from docs/project-tracking/templates/chain-promote.yml). No body-text Blocked-by: convention.`,
-      },
-      {
-        label: "2 · Fire tonight's run (shell command, not a prompt)",
-        text: "# Agent: read/apply full vl-adhd and vl-present from resolved folders; preserve facts, authority and fixed contracts.\ngh workflow run night-shift --repo <owner>/<repo>",
-      },
-      {
-        label: "3 · Morning triage",
-        text: "Show me last night's night-shift report: which PRs are open and Ready, what needs my decision, and what got stuck. After I merge/close a blocker, confirm chain-promote flipped the next night-shift:chain (+ plan:ready) issue to night-shift:ready for the following night.",
-      },
-      {
-        label: "Reference — the standing prompt baked into the workflow",
-        skill: SKILL_SLUGS.nightShift,
-        text: `Follow skills/vl-night-shift/SKILL.md exactly on this product repo. For each eligible issue (${NIGHT_SHIFT_ELIGIBILITY}) run the daytime chain: /vl-start-feature → implement → /vl-crucible-<stack> → remediate → /vl-finish-feature. Up to 3 issues. Stop at real design forks (needs:decision + Blocked). Never merge. Never promote night-shift:chain successors — chain-promote.yml owns that. Post the morning report. Before brief, board mutation, checkout creation or spawn, require a fresh successful intended-repo/issue OPEN state and identity read. CLOSED/unknown/wrong identity/auth/network errors stop. Reuse the same-attempt read; ready labels never substitute. Revalidate after pause/resume; never auto-reopen. Before implementation reconcile brief-base..recorded-original-start using full commit messages and exact issue references, not later worker HEAD.`,
       },
     ],
   },

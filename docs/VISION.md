@@ -1,7 +1,7 @@
 # Vision — Vilya, the Dev Loop
 
 **Created:** 2026-07-18
-**Last updated:** 2026-10-03
+**Last updated:** 2026-12-28
 **Owning issue:** [#142](https://github.com/jerrodtuck/vilya/issues/142)
 
 > **Boundary.** This document carries intent — what the system is for and why it is
@@ -57,9 +57,6 @@ Seats split into **direction** and **loops**. Each has a hard output boundary.
 - **Orchestrator** — dispatch, with planning ownership on Codex desktop.
   Watches the board, chips work out, follows native host completion signals,
   runs the merge flow the operator authorizes. Never edits feature code itself.
-- **Night-shift** — the same daytime chain, unattended. Opens PRs, stops at real
-  forks, never merges. Consumes issues that already carry `plan:ready` ∧
-  `night-shift:ready` — it does not invent scope overnight.
 
 **Workers**
 
@@ -94,8 +91,7 @@ thin orchestrator.
   the full runtime cycle and recovery must be proven separately from teaching/tests.
 - **Planner makes plan≠execute real on Claude Code.** A standing Fable Planner session plans onto
   the board; Sonnet orchestrator + chips execute. Daytime may chip without
-  `plan:ready` when the issue is already clear; night-shift requires both
-  `plan:ready` and `night-shift:ready`. This supersedes the older “orchestrator
+  `plan:ready` when the issue is already clear. This supersedes the older “orchestrator
   `/model` is the planner / chip flow already splits models” teaching (#89 altitude).
 - **The site is the teaching surface** (vilya.jerrodtuck.com): role-first — home
   routes to Architect before Orchestrator; each role gets a first-class page with an
@@ -104,16 +100,16 @@ thin orchestrator.
   graduate into skills (`/vl-chip` did; Ask Vilya is the next candidate).
 - **Decisions leave receipts.** Decided forks become ADRs — issue-first, mirrored to
   the append-only `DECISIONS.md` via `/vl-adr` — options, costs, the call, consequences.
-- **Night-shift stays conservative.** Actions per product repo, manual-first until a
-  run is proven green, PRs only — merge authority never leaves the operator. It runs
-  the daytime chain's *output*, including accepted plans already recorded on the issue.
+- **Unattended work has one way.** The operator gives the orchestrator a timed
+  [operator grant](../skills/vl-orch-codex/references/operator-grant.md). It names
+  each part and it ends at a stated time.
 
 ## Non-goals
 
 - Vilya never becomes a product, and product code never lives here.
 - No markdown trackers — live work exists only on the board.
 - No auto-merge, in any mode, ever.
-- No second methodology for night-shift — it runs the daytime chain or nothing.
+- No second methodology for unattended work — it runs the daytime chain or nothing.
 - No per-repo skill copies — skills are user-level links, merged live on pull.
 - No stacked role cards — one session, one seat. And no global architect: each
   product board has its own.

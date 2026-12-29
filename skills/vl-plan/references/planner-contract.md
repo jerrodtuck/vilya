@@ -144,7 +144,7 @@ Post on the issue (not a private note). Cover:
   behavior): a dedicated section stating the stop is **non-negotiable** — chip investigates,
   posts findings + options on the issue, **hard stops**, waits for the operator pick (issue
   comment or attended relay), then implements. Do **not** soften the wording; do **not** tell
-  the chip it may auto-pick. Unattended mid-run forks still use `needs:decision` + Blocked
+  the chip it may auto-pick. Mid-run forks still use `needs:decision` + Blocked
   ([/vl-chip](../../vl-chip/SKILL.md) §2a) — that label path is not a substitute for this kickoff
   section on daytime chips. This gate does **not** replace ordinary `plan:ready` planning.
 - **Prior findings vs measurement**: when the kickoff relays a certificate, exclusion list,
@@ -198,8 +198,7 @@ Persist exact decision requests on the owning issue at handoff.
 Re-read current answers before reporting nonresponse, escalating or ending work.
 Queued delivery is not acknowledgement or a ruling.
 Do not mark planned work as existing fact or a source check as runtime adoption.
-A plan:ready label permits orch consumption; it does not authorize dispatch or night-shift.
-The Planner never applies night-shift:ready. Existing unattended eligibility remains unchanged.
+A plan:ready label permits orch consumption; it does not authorize dispatch.
 
 After a settled plan, choose continue, built-in Compact, or recommend fresh chat.
 Use [vl-handoff](../../vl-handoff/SKILL.md) before recommending fresh chat.

@@ -7,7 +7,7 @@ import { CodexSetup } from "./codex-setup";
 describe("Codex setup and canon", () => {
   it("links additive installation, actual discovery and complete lifecycle guidance", () => {
     const html = renderToStaticMarkup(<CodexSetup />);
-    for (const value of ["-IncludeCodex", "--include-codex", "$HOME/.agents/skills", "~/.claude/skills", "$vl-orch-codex", "installation success alone", "resolved source", "/orch?host=codex", "/architect?host=codex", "/differences?host=codex", "Codex CLI", "plan:ready ∧ night-shift:ready"]) expect(html).toContain(value);
+    for (const value of ["-IncludeCodex", "--include-codex", "$HOME/.agents/skills", "~/.claude/skills", "$vl-orch-codex", "installation success alone", "resolved source", "/orch?host=codex", "/architect?host=codex", "/differences?host=codex", "Codex CLI", "timed operator grant"]) expect(html).toContain(value);
   });
   it("teaches the scoped standing model preference and verification hold", () => {
     const html = renderToStaticMarkup(<CodexSetup />);

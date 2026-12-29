@@ -146,7 +146,6 @@ operator choices; Codex Sol/Astra names do not silently replace Fable/Sonnet set
 Other operators retain their existing standing Fable [/vl-plan](../vl-plan/SKILL.md)
 route. Enqueue opt-in needs:plan only when that route is needed; preserve kickoff + verify
 plan and plan:ready artifacts. Never activate another seat by invoking its skill.
-Night-shift prep still requires plan:ready and night-shift:ready; no eligibility waiver.
 
 Read and apply the full [shared board-intake contract](../vl-orch-codex/references/board-intake.md).
 At session start/idle, reconcile `handoff:pending`, `plan:ready` and registered parked issues through REST.
@@ -169,8 +168,6 @@ Keep healthy watches across drains. Never poll Projects/GraphQL or monitor the P
 Verify effective source, issue, board, marker and pending ACK before blaming a missing signal.
 
 Daytime may proceed without `plan:ready` when the issue is already clear (attended judgment); when `plan:ready` is on, the brief must carry those plan artifacts.
-
-Night-shift prep before an unattended window: scope → `needs:plan` → `plan:ready` → label `night-shift:ready` on tonight's head (eligibility is `night-shift:ready ∧ plan:ready ∧ ¬needs:decision ∧ ¬epic`). When queuing a daisy-chain path: set native blocked-by on each successor, label successors `night-shift:chain` (not `night-shift:ready`), and ensure `plan:ready` on each before you expect `chain-promote.yml` to promote chain→ready after a blocker closes. Night-shift never promotes — promotion is the workflow. Expectation: one chain link per merge cycle.
 
 ## GraphQL quota hygiene
 
@@ -273,8 +270,7 @@ self-contained chip briefs with verify gates; arming a monitor per chip dispatch
 verifying chip completion comments, and reviewing each chip's PR; merging reviewed
 chips via [/vl-merge-pr](../vl-merge-pr/SKILL.md) (squash, never delete the
 branch); worktree cleanup via [/vl-prune](../vl-prune/SKILL.md) — `--apply` is normal
-hygiene once a dry-run shows **≥5 eligible rows**, not a per-merge ritual; night-shift
-prep labels.
+hygiene once a dry-run shows **≥5 eligible rows**, not a per-merge ritual.
 
 House rules: vertical-slice architecture, outcome-oriented SOLID; one issue = one
 branch. Track all new work as GitHub issues on the board — never markdown trackers.
@@ -292,8 +288,8 @@ checked at write time**. At any real design fork, stop and give 2–3 options wi
 recommendation (with its reasoning) in the task-appropriate presentation before any chip is
 dispatched — the operator still decides. When step 1 is an unknown, the
 kickoff/brief must carry Investigate-first / hard-stop (non-negotiable stop after
-findings + options; no auto-pick) — daytime waits on that section; unattended uses
-`needs:decision`. Hold the crucible review bar and report progress honestly.
+findings + options; no auto-pick) — daytime waits on that section. Under a timed grant,
+the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks. Hold the crucible review bar and report progress honestly.
 
 When a bug or question lands: at most one quick repro probe (enough to report
 "confirmed: X" instead of hearsay), then an issue on the board, then a chip whose

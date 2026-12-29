@@ -465,12 +465,11 @@ operator pick (issue comment or attended relay) → then implement.**
 | Mode | Marking | Duty after the options comment |
 |------|---------|--------------------------------|
 | **Daytime / attended** | Kickoff (and thus the chip brief) carries an explicit **Investigate-first / hard-stop** section naming the unknown and stating the stop is non-negotiable | **Stop.** Do **not** implement until the operator records the pick on the issue, or relays it attended (e.g. Cursor `send_message` / chat). Soft optional-wait wording is a defect in the brief — the section must say **hard stop**. |
-| **Unattended / night-shift** | Label **`needs:decision`**, Status **Blocked** | Same options comment + recommendation; do **not** wait — take the next eligible issue (`/vl-night-shift`). |
+| **Under a timed grant** | The same kickoff section | Same options comment + recommendation. **Stop.** The orch handles the pick as the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says. |
 
 Do **not** use this gate to replace Planner for ordinary `plan:ready` issues. A plan that already
 locked the fork is execute work, not investigate-first. Mid-implementation design forks that are
-**not** investigate-first still stop with options on the issue and `needs:decision` (daytime wait / night-shift
-blocked intake) — same honesty bar, different marking.
+**not** investigate-first still stop with options on the issue and `needs:decision` — the same honesty bar.
 
 ### Non-negotiable
 
@@ -602,7 +601,7 @@ only works when the branch name embeds the issue number; it silently never match
 
 | Dispatch path | Branch embeds issue #? | PR-detection recipe |
 |---------------|-------------------------|----------------------|
-| Cursor daytime / night-shift (`feat\|fix\|docs/<issue#>-*` — baked in at worktree creation) | Yes | `GET /repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=open` |
+| Cursor daytime (`feat\|fix\|docs/<issue#>-*` — baked in at worktree creation) | Yes | `GET /repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=open` |
 | Claude chips (`spawn_task`, random `claude/<adjective>-<name>-<hash>` branch) | **No** | `GET /repos/{owner}/{repo}/pulls?state=open`, then filter: `.[] \| select(.title \| startswith("#<N> "))` — titles are reliably `#<N> <name>` per §2's close-out (`/vl-finish-feature`), so title is the real signal when the branch carries no issue number |
 
 Issue-comment monitoring is **the same for both paths** — always by issue number, never by branch:
@@ -624,7 +623,7 @@ Do not seed away unacknowledged work. Retire watches only after consumption and 
 | Host | How to arm | Do not |
 |------|------------|--------|
 | **Claude Code** | **Monitor tool** (each stdout line streams as a live event) on a loop that shells the **REST** recipe for the dispatch path above (120-second active checks; shared revision/ACK state) — `spawn_task` chips use the **title-match** PR recipe, never `head=`, since their branch carries no issue number. If the Monitor shells `gh`, use only those REST calls. | An **exit-only** background shell watch loop (detects in the output file but never notifies while running); `gh pr list`; `gh project item-list` / GraphQL hot polls; using the `head=` recipe on a Claude chip's random branch |
-| **Cursor** | Background shell + **`notify_on_output`** (stdout match wakes the session) on the same **REST** recipe, **120-second active checks**, with the revision/ACK contract above — Cursor daytime/night-shift branches embed the issue #, so `head=` is correct here. Cursor has **no** Monitor tool — this watcher *is* the equivalent. **Host limit:** those shells are **mortal** — Cursor may tear them down quietly. Teach **arm → assume mortal → re-arm** when the session notices death, after long gaps, or when an expected signal is missing: one REST check, then re-arm if the shell is gone. Do **not** arm-once-and-forget. Do **not** kill/re-arm after every successful drain just to re-seed (persist reconciled state every tick — #267). | `gh pr list` (GraphQL); `gh project item-list` / GraphQL on the hot path (Projects GraphQL can exhaust the hourly budget in minutes); exit-only watch loops; assuming process-lifetime parity with Claude's Monitor tool |
+| **Cursor** | Background shell + **`notify_on_output`** (stdout match wakes the session) on the same **REST** recipe, **120-second active checks**, with the revision/ACK contract above — Cursor daytime branches embed the issue #, so `head=` is correct here. Cursor has **no** Monitor tool — this watcher *is* the equivalent. **Host limit:** those shells are **mortal** — Cursor may tear them down quietly. Teach **arm → assume mortal → re-arm** when the session notices death, after long gaps, or when an expected signal is missing: one REST check, then re-arm if the shell is gone. Do **not** arm-once-and-forget. Do **not** kill/re-arm after every successful drain just to re-seed (persist reconciled state every tick — #267). | `gh pr list` (GraphQL); `gh project item-list` / GraphQL on the hot path (Projects GraphQL can exhaust the hourly budget in minutes); exit-only watch loops; assuming process-lifetime parity with Claude's Monitor tool |
 
 Why not `send_message`: **`mcp__ccd_session_mgmt__send_message` always prompts the user for
 confirmation by product contract** — no permission rule silences it (twice-tested) — so it can

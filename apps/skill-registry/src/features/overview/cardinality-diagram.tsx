@@ -28,7 +28,7 @@ export function CardinalityDiagram() {
         Each repo runs its own orchestrator (dispatch lock on that
         repo&apos;s main clone). A standing{" "}
         <Link href="/planner">Planner</Link> (Fable) is required for Claude
-        Code chip-flow and night-shift prep; on Cursor daytime it is optional.
+        Code chip-flow; on Cursor daytime it is optional.
         Codex has a separate Planner ($vl-plan-codex); the orch consumes settled plans.
         Full rationale on the <Link href="/architect">Architect page</Link>.
       </p>

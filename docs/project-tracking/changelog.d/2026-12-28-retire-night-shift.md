@@ -1,0 +1,1 @@
+Night-shift is retired (#452). The skill `vl-night-shift`, its workflow, templates, labels and site page are removed. Unattended work has one way: the timed operator grant (#451). A product repository that copied the night-shift templates removes its own copies. `vl-update` does not remove the installed `vl-night-shift` link; it stays until it is removed.

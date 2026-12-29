@@ -11,7 +11,7 @@ export const NODES: Record<string, FlowNode> = {
     title: "You",
     c: "--planner",
     bodyHtml: `
-    <p>You are the <b>standing plan loop</b> — peer of orchestrator and night-shift, not a direction seat. One Planner session <b>per repo</b>, launched on <b>Fable</b>.</p>
+    <p>You are the <b>standing plan loop</b> — peer of the orchestrator, not a direction seat. One Planner session <b>per repo</b>, launched on <b>Fable</b>.</p>
     <ul><li>Drain <code>needs:plan</code>; write kickoff + verify plan on the issue; mark <code>plan:ready</code>.</li>
     <li>Never implement, never dispatch chips, never merge, never arm process/completion self-watches.</li>
     <li>When idle, arm one Planner-owned <b>intake Monitor</b> for <code>needs:plan</code> (REST + host wake) and leave it running across drains.</li>
@@ -62,7 +62,7 @@ export const NODES: Record<string, FlowNode> = {
     <p>At a real design fork while planning, surface <b>2–3 options</b> with costs and a stated recommendation on the issue.</p>
     <ul><li><b>Plan can finish with open forks</b> for the implementer → still set <code>plan:ready</code>.</li>
     <li><b>Plan cannot finish</b> without an operator call → <code>needs:decision</code>, Status <b>Blocked</b>, keep <code>needs:plan</code>, do <b>not</b> set <code>plan:ready</code>.</li>
-    <li><b>Investigate-first</b> (execute-time unknown) → daytime kickoff section with a hard stop; unattended uses <code>needs:decision</code>. Does not replace ordinary <code>plan:ready</code>.</li></ul>`,
+    <li><b>Investigate-first</b> (execute-time unknown) → daytime kickoff section with a hard stop; a timed operator grant changes who picks. Does not replace ordinary <code>plan:ready</code>.</li></ul>`,
   },
   READY: {
     kicker: "plan:ready",
@@ -70,8 +70,7 @@ export const NODES: Record<string, FlowNode> = {
     c: "--ready",
     bodyHtml: `
     <p>Label transition: <b>remove</b> <code>needs:plan</code>, <b>add</b> <code>plan:ready</code>.</p>
-    <p>That is the planning gate night-shift requires (<code>plan:ready</code> ∧ <code>night-shift:ready</code>). Daytime may skip Planner when the issue is already clear.</p>
-    <p>Planner never applies <code>night-shift:ready</code> — that label is night-shift ownership.</p>`,
+    <p>The orch consumes <code>plan:ready</code>. Daytime may skip Planner when the issue is already clear. A <code>plan:ready</code> label authorizes no dispatch: unattended dispatch needs a timed operator grant.</p>`,
   },
   HANDOFF: {
     kicker: "Orchestrator signal",
@@ -143,7 +142,7 @@ export const DEFAULT_DRAWER: FlowNode = {
   title: "Plan onto the board — never execute",
   c: "--planner",
   bodyHtml: `
-    <p>Pick any node to see what that step does. The planner loop is designed so <b>kickoff + verify plan land on the issue once</b> — chips and night-shift consume <code>plan:ready</code>; nothing becomes code in this session.</p>
+    <p>Pick any node to see what that step does. The planner loop is designed so <b>kickoff + verify plan land on the issue once</b> — chips consume <code>plan:ready</code>; nothing becomes code in this session.</p>
     <h4><span class="swatch" style="background:var(--queue)"></span>Drain <code>needs:plan</code></h4>
     <ul>
       <li>Opt-in enqueue; standing Fable session; one seat per repo.</li>

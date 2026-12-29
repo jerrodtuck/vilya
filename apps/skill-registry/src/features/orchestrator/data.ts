@@ -86,10 +86,10 @@ export const NODES: Record<string, FlowNode> = {
     title: "Review & merge",
     c: "--merge",
     bodyHtml: `
-    <p>The operator's side of the handshake — <b>nothing merges without you</b>, except a <code>tests-only</code> PR that passes every gate under a standing merge authorization you recorded for the repo (default: none), or under a temporary grant you give the orch in its own chat (it ends at your next message). Finish (or night-shift) leaves an open PR; this skill lands it:</p>
+    <p>The operator's side of the handshake — <b>nothing merges without you</b>, except a <code>tests-only</code> PR that passes every gate under a standing merge authorization you recorded for the repo (default: none), or under an operator grant you give the orch in its own chat (a timed grant ends at its stated time or your revocation; a grant with no stated time ends at your next message). Finish leaves an open PR; this skill lands it:</p>
     <ul><li><b>Triage first</b> — CI status, the crucible signal + test counts in the PR's Verification section, diff size. Most loop PRs merge on review alone.</li>
     <li><b>Post-dispatch corrections are merge-gate items</b> — never chip-messaging items. Verify rulings/amendments/stand-downs reached the PR body / code / docs; if absent and the chip is done, attributed squash note or hold merge. Send-to-chip is best-effort only and never load-bearing.</li>
-    <li><b>Smoke is yours by default</b> — confirm you already smoked in the feature worktree. The agent does <b>not</b> launch the app unless you ask (optional prep for unfamiliar / night-shift PRs).</li>
+    <li><b>Smoke is yours by default</b> — confirm you already smoked in the feature worktree. The agent does <b>not</b> launch the app unless you ask (optional prep for unfamiliar PRs).</li>
     <li><b>Checkout owed?</b> Fastest: <code>gh pr checkout &lt;n&gt;</code>. Isolated: fetch <code>pull/&lt;n&gt;/head</code> into a <b>throwaway worktree</b>, run the repo's test command, remove it.</li>
     <li><b>Live-only</b> (hardware, brokers)? Merge <code>Refs #</code> → <b>Verifying</b>.</li>
     <li><b>Squash, always</b> — one issue = one commit on the default branch: <code>gh pr merge --squash --delete-branch</code>. The PR body (with <code>Closes #</code>) becomes the commit message.</li>
@@ -111,7 +111,7 @@ export const NODES: Record<string, FlowNode> = {
     bodyHtml: `
     <p>For scoped/complex work, the skill surfaces <b>2–3 viable mechanisms</b>, their costs, and the silent breakages of each — and recommends one.</p>
     <p><b>You decide.</b> Trivial work skips this and goes straight to build.</p>
-    <p><b>Investigate-first / hard-stop</b> (step 1 is an unknown — SDK surface, third-party behavior): kickoff marks a <b>non-negotiable</b> stop — investigate → findings + options on the issue → hard stop → your pick → then implement. Daytime uses that kickoff section; unattended uses <code>needs:decision</code> + <b>Blocked</b>. Never auto-pick because findings look obvious. Does not replace Planner for ordinary <code>plan:ready</code> issues.</p>`,
+    <p><b>Investigate-first / hard-stop</b> (step 1 is an unknown — SDK surface, third-party behavior): kickoff marks a <b>non-negotiable</b> stop — investigate → findings + options on the issue → hard stop → your pick → then implement. Under a timed grant, the chip still stops, and the operator grant rule says who picks. Never auto-pick because findings look obvious. Does not replace Planner for ordinary <code>plan:ready</code> issues.</p>`,
   },
   BLOCKED: {
     kicker: "Board state",
@@ -176,7 +176,7 @@ export const FLOWS: Record<string, FlowDef> = {
   merge: {
     label: "Merge a PR",
     descHtml:
-      "<b>Merge a PR.</b> An open PR — yours or night-shift's — gets triaged (CI, crucible signal, diff), operator-owned smoke when owed, then a squash merge: one issue, one commit on the default branch. Board → Done; worktree cleanup is <code>/vl-prune</code> from the main clone.",
+      "<b>Merge a PR.</b> An open PR gets triaged (CI, crucible signal, diff), operator-owned smoke when owed, then a squash merge: one issue, one commit on the default branch. Board → Done; worktree cleanup is <code>/vl-prune</code> from the main clone.",
     nodes: ["FINISH", "MERGE", "DONE"],
     edges: ["f-m", "m-d"],
   },
@@ -222,13 +222,6 @@ export const FLOWS: Record<string, FlowDef> = {
     nodes: ["ORCH", "EPIC", "START"],
     edges: ["o-epic", "epic-s"],
   },
-  nightshift: {
-    label: "Night shift",
-    descHtml:
-      "<b>Night shift (autonomous).</b> A scheduled task fires while you sleep: it picks an issue labeled <code>night-shift:ready</code> <b>and</b> <code>plan:ready</code> (not <code>needs:decision</code>, not epic) and runs the full loop — but <b>stops at any real design fork</b> (leaving you a recommendation) and ends at an <b>open PR, never a merge</b>. You wake to a review queue.",
-    nodes: ["ORCH", "START", "IMPL", "REVIEW", "REFACTOR", "FINISH"],
-    edges: ["o-s", "s-i", "i-r", "r-ref", "ref-r", "r-f"],
-  },
 };
 
 /** Chip accent per flow (CSS custom property name). */
@@ -242,7 +235,6 @@ export const FLOW_COLORS: Record<string, string> = {
   blocked: "--blocked",
   verify: "--verify",
   epic: "--epic",
-  nightshift: "--orch",
 };
 
 /** Drawer content shown before any node is selected. */

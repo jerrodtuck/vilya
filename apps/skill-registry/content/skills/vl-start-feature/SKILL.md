@@ -87,7 +87,7 @@ rules (§4–§5) and verify-routing content (§6), with these host replacements
    target the assigned worktree. Spawning alone provides no checkout isolation.
 
 Do not execute the other-host worktree/model/monitor procedures in §2–§3 below.
-Existing unattended eligibility is unchanged; Codex unattended execution is deferred.
+Codex unattended execution is deferred.
 
 > **Scope:** Internal dev-process skill for a VSA-structured product repo. Companion:
 > [/vl-finish-feature](../vl-finish-feature/SKILL.md). Plan loop for chip-flow:
@@ -124,8 +124,7 @@ If the repo isn't already known, detect it:
   deliverable, state that issue's **actual current status, checked at write time**. An
   aspirational body is a false record the moment it is filed.
 - Extends an in-flight epic → link as **sub-issue** (`addSubIssue`).
-- Ambiguous which issue → ask (unless invoked by [/vl-night-shift](../vl-night-shift/SKILL.md) —
-  then skip and take a clearly eligible issue only).
+- Ambiguous which issue → ask.
 - Only after the fresh OPEN/identity gate, move to **In Progress** (or **Blocked** if kickoff is stuck on an external dependency).
   Board Status edits are **best-effort / rate-limit aware** — when `graphql.remaining == 0`,
   skip the project edit and note status on the issue instead (see GraphQL quota note in
@@ -195,8 +194,7 @@ no orchestrator `/model` ritual is introduced.
    hand a worker the build **without** waiting for `plan:ready`. Use Planner when scope,
    verify plan, or forks need a planning pass.
 5. **Execute phase** runs in the chip/worker only after the plan is settled (or after the
-   daytime skip). Night-shift eligibility (`plan:ready` ∧ `night-shift:ready`) is owned by
-   `/vl-night-shift`, not rewritten here.
+   daytime skip).
 
 **Single-session footnote** (one session both plans and builds — solo daytime, no chip /
 Planner): keep a narrow plan→execute handoff inside this skill.
@@ -206,9 +204,9 @@ Planner): keep a narrow plan→execute handoff inside this skill.
    in Agent chat, Cursor Plan mode (optional IDE helper — needs a human accept if you use
    it), Claude Code, or Cursor CLI (`--mode=plan`).
 2. **Stop for model switch** (daytime) — after the plan is written, ask the operator to
-   switch to the **execution model** before coding. Skip the stop when (a) night-shift /
-   Actions / other headless one-model runs — planning is already locked via the issue body
-   and `plan:ready` ∧ `night-shift:ready`, stay on that single model for the whole run; or
+   switch to the **execution model** before coding. Skip the stop when (a) a
+   headless one-model run — planning is already locked via the issue body
+   and `plan:ready`, stay on that single model for the whole run; or
    (b) the operator already planned on the model they will build with.
 3. **Execute** — implement only after the plan is settled.
 
@@ -223,8 +221,8 @@ For scoped/complex work, surface 2–3 viable mechanisms, their costs, and silen
 Recommend one.
 
 - **Daytime:** wait for the operator's call.
-- **Unattended (night-shift):** do not wait — comment options + recommendation, label
-  `needs:decision`, move to **Blocked**, and return control to night-shift for the next issue.
+- **Under a timed grant:** post the options + recommendation on the issue. The
+  [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks and what the orch does meanwhile.
 
 Trivial work → build.
 
@@ -236,7 +234,7 @@ the gate so the chip cannot talk itself into implementing:
 | Mode | Marking | What the kickoff / brief must say |
 |------|---------|-----------------------------------|
 | **Daytime / attended** | Explicit **Investigate-first / hard-stop** section in the kickoff (Planner writes it in chip-flow; this skill writes it in the single-session footnote) | The stop is **non-negotiable**: investigate → post findings + 2–3 options with costs + recommendation on the issue → **hard stop** → wait for the operator's pick on the issue (or attended relay) → then implement. Do **not** soften to optional wait. Do **not** auto-pick the "obvious" option. |
-| **Unattended / night-shift** | Label **`needs:decision`**, Status **Blocked** | Same options comment + recommendation; do not wait — next eligible issue. |
+| **Under a timed grant** | The same kickoff section | Same options comment + recommendation; stop. The [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks. |
 
 This gate does **not** replace Planner for ordinary `plan:ready` issues. Planner's own fork rules
 (finish with consult notes vs stop at `needs:decision` when the plan cannot finish) stay as in
@@ -285,8 +283,8 @@ in the single-session footnote, this skill writes it.
   - `live-only` — verification needs the live / deployed system (hardware, brokers, real CygNet);
     PR will use `Refs #` → **Verifying** → Done after live confirmation.
 - When step 1 is an unknown: the **Investigate-first / hard-stop** section (§4) — non-negotiable
-  stop after findings + options; daytime waits for the operator pick; unattended uses
-  `needs:decision`.
+  stop after findings + options; daytime waits for the operator pick; under a timed
+  grant, the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks.
 - When the kickoff relays a certificate, exclusion list, baseline, or "known" constraint: state it
   as a **prior** — **never** mark it binding against the implementer's direct measurement.
   Context order: `direct measurement > dated ruling > record prose > recency/salience`. On

@@ -2,6 +2,22 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-28 — Night-shift is retired; the timed operator grant is the one way to do unattended work (#452, #451)
+
+**Decision:** Remove the night-shift flow: the skill `vl-night-shift`, its workflow and two templates, the canon section, the two `night-shift:*` label rows and label-script entries, and the site page. Unattended work uses the timed operator grant of #451 (`skills/vl-orch-codex/references/operator-grant.md`). Operator-direct on 2026-12-28, recorded in the body of #452. Plan: #452 comment 8156827253.
+
+**Options considered:**
+1. Keep night-shift beside the timed grant — cost: two unattended flows to maintain, and one of them had no use since July 2026.
+2. **Retire night-shift** ← chosen.
+
+**Kept:** `needs:plan`, `plan:ready`, `needs:decision`, the Planner flow and native blocked-by links.
+
+**History:** Closed issues, old changelog fragments, older entries of this file and the two retired specs keep their text. The evaluation scripts and their gate ids also stay, because they replay pinned old commits (#452 comment 8170437316 and the answer to it).
+
+**Accepted cost:** No scheduled job starts work. The operator must give a grant in an orchestrator chat. A product repository that copied the two templates keeps its copies until its own board removes them.
+
+**Open:** `vl-update` does not remove the installed link of a retired skill. The Architect has not ruled. The operator decides the labels, the runner and the secret.
+
 ## 2026-12-28 — A timed operator grant covers dispatch, PR acceptance, merge and decisions (#451)
 
 **Decision:** The operator can give one grant for a stated time in the orchestrator chat. The message names each part: dispatch, PR acceptance, merge, decisions. It ends at the stated time or at a revocation. A normal operator message does not end it. During a grant with the decision part, no decision waits for the operator. The orchestrator decides what it needs to continue. The Architect rules on direction and architecture decisions. The operator corrects at the end. The grant rule is one file, `skills/vl-orch-codex/references/operator-grant.md`. The merge limits stay in `/vl-merge-pr`. Operator-direct on 2026-12-28, recorded on #451: the body, the amendment (comment 8156650154) and the confirmation (comment 8156709527).

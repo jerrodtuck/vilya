@@ -39,7 +39,7 @@ export function ClaudeDispatchPath() {
             <small>
               Standing Fable <code>{SKILL_INVOKES.planner}</code> drains{" "}
               <code>needs:plan</code>. Daytime may skip when the issue is already
-              clear; night-shift still needs <code>plan:ready</code>.
+              clear.
             </small>
           </span>
         </div>

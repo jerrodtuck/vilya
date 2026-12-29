@@ -17,12 +17,11 @@ describe("setup Planner model routing (#209)", () => {
     expect([...AUTONOMY_LABELS]).toEqual([
       "needs:plan",
       "plan:ready",
-      "night-shift:ready",
       "needs:decision",
     ]);
     expect(corpus()).not.toContain("auto:ready");
     expect(corpus()).toContain("plan:ready");
-    expect(corpus()).toContain("night-shift:ready");
+    expect(corpus()).toContain("timed operator grant");
   });
 
   it("teaches Planner session as the plan seat, not orchestrator /model", () => {
@@ -31,7 +30,7 @@ describe("setup Planner model routing (#209)", () => {
     expect(text).toContain("[Planner](/planner)");
     expect(text).toContain("not the planning seat");
     expect(text).toContain("plan:ready");
-    expect(text).toContain("night-shift:ready");
+    expect(text).toContain("timed operator grant");
     expect(text).not.toContain("Fable plans → Sonnet executes");
     expect(text).not.toContain("planning happens orchestrator-side");
   });

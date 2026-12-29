@@ -43,7 +43,6 @@ export function stackOf(slug: string): string {
 
 export function invocationOf(skill: Skill): string {
   if (skill.frontmatter["disable-model-invocation"]) return "manual only";
-  if (skill.slug === SKILL_SLUGS.nightShift) return "scheduler-fired";
   if (STANDING_SESSION_SLUGS.has(skill.slug)) return "standing session";
   return "model + manual";
 }

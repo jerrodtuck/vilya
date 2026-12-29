@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { SKILL_INVOKES } from "@/shared/skills/invokes";
 import { BoardStrip } from "@/shared/ui/board-strip";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
 import { PromptList } from "@/shared/ui/prompt-list";
 import { SITE_TAGLINE } from "@/shared/ui/site-tagline";
 import { ASK_VILYA } from "./ask-vilya";
@@ -18,15 +19,19 @@ export function OverviewView() {
       <h1>The Dev Loop</h1>
       <p className="mono-kicker">01 · system</p>
       <p className="lead">
-        <b>Vilya is the Dev Loop</b> — the skills, board, and night-shift that
+        <b>Vilya is the Dev Loop</b> — the skills and the board that
         turn you into the <b>architect</b> who sets direction, the{" "}
         <b>planner</b> who plans onto the board, and the{" "}
         <b>orchestrator</b> who dispatches it: one architect seat per product
         board, one orchestrator per repo, and a separate Planner on Codex and Claude
         Code chip-flow (Cursor daytime Planner is optional — see{" "}
         <Link href="/differences">Desktop differences</Link>). You point them by day,
-        decide at the forks, and keep the board honest. Night-shift runs that{" "}
-        <b>same</b> chain unattended. One <code>GITHUB-PROJECTS.md</code> per
+        decide at the forks, and keep the board honest. For unattended work you give
+        the orch a{" "}
+        <a href={OPERATOR_GRANT_URL} target="_blank" rel="noreferrer">
+          timed operator grant
+        </a>
+        . One <code>GITHUB-PROJECTS.md</code> per
         repo; Claude Code, Cursor and Codex share the board and quality contracts.
       </p>
       <p className="note"><Link href="/setup#update-skills"><b>Update all Vilya skills</b></Link> from any project with <code>$vl-update</code> in Codex or <code>/vl-update</code> in Claude Code or Cursor.</p>
@@ -152,7 +157,7 @@ export function OverviewView() {
           <p className="desc">
             The interactive map per desktop. Light up any path — happy path,
             review↔refactor loop, PR merge, consult forks, bug-mid-work,
-            blocked, verifying, epic fan-out, night shift.
+            blocked, verifying, epic fan-out.
           </p>
           <span className="more">Open the orch map →</span>
         </Link>
@@ -172,14 +177,6 @@ export function OverviewView() {
             Shared-file rules, platform toggle, plan → execute flow.
           </p>
           <span className="more">Set up a project →</span>
-        </Link>
-        <Link className="card" href="/night-shift">
-          <h3>Night shift</h3>
-          <p className="desc">
-            Same daytime chain, unattended. Actions on each product repo;
-            personal per-repo runners or org pool later; Claude stays personal.
-          </p>
-          <span className="more">Run overnight →</span>
         </Link>
       </div>
 
@@ -216,7 +213,7 @@ export function OverviewView() {
         Instruments:{" "}
         <b>
           /vl-start-feature · per-stack crucibles · /vl-finish-feature · /vl-merge-pr
-          · /vl-update-docs · /vl-history · /vl-night-shift
+          · /vl-update-docs · /vl-history
         </b>
         .
       </div>
