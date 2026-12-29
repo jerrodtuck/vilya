@@ -4,7 +4,7 @@
 > [operator grant](../../skills/vl-orch-codex/references/operator-grant.md).
 
 **Created:** 2026-07-19  
-**Last updated:** 2026-07-19  
+**Last updated:** 2026-12-28  
 **Owning issues:** [#214](https://github.com/jerrodtuck/vilya/issues/214) (epic), [#217](https://github.com/jerrodtuck/vilya/issues/217) (this spec + ADR), [#215](https://github.com/jerrodtuck/vilya/issues/215) (canon + template), [#216](https://github.com/jerrodtuck/vilya/issues/216) (skills + site), [#240](https://github.com/jerrodtuck/vilya/issues/240) (REST issue-dependencies)  
 **Status:** Template/spec use REST issue-dependencies (#240); ADR + canon via #217/#215; skills/site teach prep via #216
 
