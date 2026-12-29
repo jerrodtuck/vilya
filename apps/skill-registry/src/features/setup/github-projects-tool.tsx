@@ -224,7 +224,7 @@ export function GithubProjectsTool({
         Blank means not recorded. Setup never guesses a label.
       </p>
 
-      <h3 className="gph3" id="ci-runners">
+      <h3 className="gph3" id="ci-runners" style={{ scrollMarginTop: "6rem" }}>
         Where CI jobs run
       </h3>
       <p className="muted">
