@@ -159,8 +159,13 @@ test('an unreadable subfolder of the host scratch folder gets its own line', {
   const { folder } = hostScratch(t);
   const closed = path.join(folder, 'nested');
   fs.chmodSync(closed, 0o000);
-  t.after(() => fs.chmodSync(closed, 0o700));
-  const result = report([tree], { hostScratch: folder });
+  // Restore the mode in the test: the hook that removes the folder runs before a later hook.
+  let result;
+  try {
+    result = report([tree], { hostScratch: folder });
+  } finally {
+    fs.chmodSync(closed, 0o700);
+  }
   assert.equal(result.leftovers.length, 1);
   assert.equal(result.notChecked[0], NOT_CHECKED_WITH_SCRATCH);
   assert.ok(result.notChecked[1].endsWith('(host scratch; cannot be read: EACCES)'), result.notChecked[1]);
