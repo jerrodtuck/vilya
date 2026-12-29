@@ -7,6 +7,10 @@
 // conforms to the same shapes.
 
 import type { FlowDef, FlowNode } from "@/shared/ui/flow-map-types";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
+
+/** Who rules at a fork during a timed grant. The rule file holds the rest. */
+export const GRANT_RULING = `During a timed grant with the decision part, the Architect rules and records the ruling. A ruling clears no fixed gate (<a href="${OPERATOR_GRANT_URL}" target="_blank" rel="noreferrer">operator grant rule</a>).`;
 
 export const NODES: Record<string, FlowNode> = {
   ARCH: {
@@ -57,7 +61,8 @@ export const NODES: Record<string, FlowNode> = {
     c: "--fork",
     bodyHtml: `
     <p>For a real design fork, surface <b>2–3 viable options</b> with their costs, and recommend one with your reasoning.</p>
-    <p><b>The operator decides.</b> The issue moves to <code>needs:decision</code> until they call it.</p>`,
+    <p><b>The operator decides.</b> The issue moves to <code>needs:decision</code> until they call it.</p>
+    <p>${GRANT_RULING}</p>`,
   },
   ADR: {
     kicker: "Decision record",
@@ -167,6 +172,7 @@ export const DEFAULT_DRAWER: FlowNode = {
     <h4><span class="swatch" style="background:var(--fork)"></span>Every fork gets a recommendation</h4>
     <ul>
       <li>2–3 options, their costs, and a stated recommendation — the operator decides.</li>
+      <li>${GRANT_RULING}</li>
       <li>The call gets written down twice: <code>DECISIONS.md</code> and the owning issue.</li>
     </ul>`,
 };
