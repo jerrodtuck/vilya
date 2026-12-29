@@ -2,6 +2,21 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2026-12-29 — `/vl-grant` is the command for the timed grant, and a merge that deploys waits (#462)
+
+**Decision:** A new skill, `vl-grant`, gives, shows and revokes a timed operator grant. The typed line of the operator is the grant message. Only the operator starts the skill. `all` counts only as a word of the typed command. On a host where the typed command has no measured form, the skill gives no grant. During a grant with the decision part, the Architect rules after a check of the grant issue, and a ruling clears no fixed gate and no merge limit. A merge that deploys to production waits for the operator, unless the Repo config row **Merge deploys to production** says otherwise. Architect ruling on #462 (comment 8175885926), asked for by the operator on 2026-12-28. Plan: comment 8188897051.
+
+**Options considered:**
+1. A section and an example message in each orchestrator entry — cost: the operator still does not see the grant in the skill list.
+2. A page on the site that builds the message — cost: no status and no revoke.
+3. **A skill** ← chosen.
+4. For a merge that deploys, no way to open it — cost: in a repository that deploys at each merge, the merge part does nothing.
+5. For a merge that deploys, no rule — cost: a merge deploys with no person present.
+
+**This repository:** the row is `yes`, because a merge to `master` deploys the site (measured, #462 comment 8175904770). The fourth value is set for no repository.
+
+**Measured (#462, 2026-12-29):** Claude Code desktop 2.1.358 and terminal 2.1.349 record a typed command in a form that a message, a paste, a peer message, a tool result and a summary do not have. The host refused a start by the model. Codex and Cursor are not verified.
+
 ## 2026-12-28 — Night-shift is retired; the timed operator grant is the one way to do unattended work (#452, #451)
 
 **Decision:** Remove the night-shift flow: the skill `vl-night-shift`, its workflow and two templates, the canon section, the two `night-shift:*` label rows and label-script entries, and the site page. Unattended work uses the timed operator grant of #451 (`skills/vl-orch-codex/references/operator-grant.md`). Operator-direct on 2026-12-28, recorded in the body of #452. Plan: #452 comment 8156827253.

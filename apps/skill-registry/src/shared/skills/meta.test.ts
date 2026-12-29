@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categorize, levelOf, stackOf } from "./meta";
+import { categorize, invocationOf, levelOf, stackOf } from "./meta";
 import type { Skill } from "./types";
 
 const skill = (frontmatter: Skill["frontmatter"]): Skill => ({
@@ -35,6 +35,16 @@ describe("categorize", () => {
     expect(categorize("vl-orch-claude")).toBe("process");
     expect(categorize("vl-orch-cursor")).toBe("process");
     expect(categorize("vl-ask")).toBe("process");
+  });
+});
+
+describe("vl-grant listing (#462)", () => {
+  // Failure prevented: the site lists the grant skill as one that a model can start.
+  it("is a process skill that only the operator starts", () => {
+    expect(categorize("vl-grant")).toBe("process");
+    expect(
+      invocationOf({ ...skill({ "disable-model-invocation": true }), slug: "vl-grant" })
+    ).toBe("manual only");
   });
 });
 
