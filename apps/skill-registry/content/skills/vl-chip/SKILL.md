@@ -4,7 +4,7 @@ description: >-
   Orchestrator dispatch — chip a self-contained unit of work off to a background session
   via the current host dispatch path (Claude spawn_task or Codex native collaboration).
   One chip = one branch = one worktree = one session. Use when the
-  orchestrator says "chip #<N>", "chip this out", "dispatch a chip", or is fanning issues out
+  orchestrator says "chip #N", "chip this out", "dispatch a chip", or is fanning issues out
   to workers. The orchestrator stays on the default branch and never edits feature code; chips
   do the work and open their own PRs. Pairs with /vl-start-feature, /vl-merge-pr, /vl-prune.
 codex-support: "codex-adapted"

@@ -1,6 +1,7 @@
 ---
 name: vl-history
-description: Reconstruct the full history of an issue, feature, or topic — what we've tried, in order, and what happened each time. Use when the user asks "what did we do last on X", "what have we tried on <issue/topic>", "history of #N", "previous attempts", "catch me up on <area>", or points at an issue and wants the backstory.
+description: >-
+  Reconstruct the full history of an issue, feature, or topic — what we've tried, in order, and what happened each time. Use when the user asks "what did we do last on X", "what have we tried on ISSUE or TOPIC", "history of #N", "previous attempts", "catch me up on AREA", or points at an issue and wants the backstory.
 codex-support: "shared-compatible"
 codex-notes: "Read-only issue and code history; no host lifecycle calls."
 codex-invocation: "$vl-history"
