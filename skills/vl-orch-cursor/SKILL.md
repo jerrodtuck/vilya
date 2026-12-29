@@ -58,8 +58,8 @@ before canonical naming; titles grant no ownership or archival authority.
 > Companions: [/vl-start-feature](../vl-start-feature/SKILL.md) (issue +
 > worktree + kickoff), [/vl-cursor-handoff](../vl-cursor-handoff/SKILL.md)
 > (Worker A **fallback** when not using Task chips),
-> [/vl-plan](../vl-plan/SKILL.md) (optional daytime; required for
-> night-shift prep), [/vl-merge-pr](../vl-merge-pr/SKILL.md),
+> [/vl-plan](../vl-plan/SKILL.md) (optional daytime),
+> [/vl-merge-pr](../vl-merge-pr/SKILL.md),
 > [/vl-prune](../vl-prune/SKILL.md), [/vl-adhd](../vl-adhd/SKILL.md)
 > (shared writing policy — load it). Repo / owner / project / labels /
 > stack / crucible / test command from
@@ -143,7 +143,6 @@ operator choices; Codex Sol/Astra names do not silently replace Fable/Sonnet set
 Other operators retain their existing standing Fable [/vl-plan](../vl-plan/SKILL.md)
 route. Enqueue opt-in needs:plan only when that route is needed; preserve kickoff + verify
 plan and plan:ready artifacts. Never activate another seat by invoking its skill.
-Night-shift prep still requires plan:ready and night-shift:ready; no eligibility waiver.
 
 Read and apply the full [shared board-intake contract](../vl-orch-codex/references/board-intake.md).
 At session start/idle, reconcile `handoff:pending`, `plan:ready` and registered parked issues through REST.
@@ -161,8 +160,6 @@ Record each own write; the watch does not report it ([Own writes](../vl-orch-cod
 This entry cannot do the longer idle check today: no mechanism is authorized for Cursor, and the host is not exercised (#447).
 Keep healthy watches across drains. Never poll Projects/GraphQL or monitor the Planner process.
 Verify effective source, issue, board, marker and pending ACK before blaming a missing signal.
-
-Night-shift prep before an unattended window: scope → `needs:plan` → `plan:ready` → label `night-shift:ready` on tonight's head (eligibility is `night-shift:ready ∧ plan:ready ∧ ¬needs:decision ∧ ¬epic`). When queuing a daisy-chain path: set native blocked-by on each successor, label successors `night-shift:chain` (not `night-shift:ready`), and ensure `plan:ready` on each before you expect `chain-promote.yml` to promote chain→ready after a blocker closes. Night-shift never promotes — promotion is the workflow. Expectation: one chain link per merge cycle.
 
 ## GraphQL quota hygiene
 

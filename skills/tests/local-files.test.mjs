@@ -11,7 +11,7 @@ const RULE = 'vl-handoff/references/local-files.md';
 // Each entry through which a session writes local files. An entry without the
 // link starts a session that never reads the rule (#435).
 const entries = [
-  'skills/vl-chip/SKILL.md', 'skills/vl-start-feature/SKILL.md', 'skills/vl-night-shift/SKILL.md',
+  'skills/vl-chip/SKILL.md', 'skills/vl-start-feature/SKILL.md',
   'skills/vl-cursor-handoff/SKILL.md', 'skills/vl-lab/SKILL.md', 'skills/vl-orch-claude/SKILL.md',
   'skills/vl-orch-codex/SKILL.md', 'skills/vl-orch-cursor/SKILL.md', 'skills/vl-arch/SKILL.md',
   'skills/vl-plan/references/planner-contract.md',

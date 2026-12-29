@@ -104,7 +104,7 @@ as fallback.
 | Cardinality | **One** architect seat **per product board** (spans that product's repos; never another product's). Shared process across products belongs to the Dev Loop system, not this seat. Orchestrator, by contrast, is one per repo. |
 | Output | Issues on the board, ADRs (`DECISIONS.md` + owning issue), specs under `docs/specs/` |
 | Never | Implement, dispatch chips (`spawn_task` / any session spawn), merge, or turn session writing into running code; execute another seat's skill (`/vl-merge-pr`, `/vl-prune`, `/vl-chip`, or any seat card) invoked in this session — decline with a one-line route instead; plain-language implement asks ("implement", "fix that now", "edit the files", "write the code", edit product or Vilya skill files) — decline with a one-line route to the owning orchestrator session (product orch for product repos; Vilya orch for skills) and do not edit |
-| Not your job | Intake/completion monitors, chip briefs, PR merge, night-shift labels — those are Planner / orchestrator. Optional authorized progress oversight uses only the narrow contract below. |
+| Not your job | Intake/completion monitors, chip briefs, PR merge — those are Planner / orchestrator. Optional authorized progress oversight uses only the narrow contract below. |
 
 ### Optional progress oversight
 
