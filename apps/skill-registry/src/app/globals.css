@@ -92,7 +92,6 @@ a { color: var(--orch); text-decoration: none; }
   border-bottom: 1px solid var(--border);
   background: hsl(var(--background) / 0.95);
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 @supports (backdrop-filter: blur(8px)) {
   .sitenav-bar { background: hsl(var(--background) / 0.6); }
@@ -308,21 +307,18 @@ code {
 }
 
 /* ---------- site: differences — one board / two desktops (#281) ---------- */
+/* Only the host tabs are sticky, on an opaque surface: no page text may show
+   through (#469). --sitenav-h is measured by useSiteNavHeight. */
 .diff-host-bar {
   position: sticky;
-  top: 3.5rem;
+  top: var(--sitenav-h, 3.5rem);
   z-index: 40;
-  margin: 18px 0 8px;
-  padding: 10px 0 8px;
-  background: linear-gradient(
-    to bottom,
-    hsl(var(--background) / 0.96) 60%,
-    hsl(var(--background) / 0.7) 85%,
-    transparent
-  );
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  margin: 18px 0 0;
+  padding: 4px 0 2px;
+  background: hsl(var(--background));
 }
+/* In-page anchors land below both sticky bars. */
+.wrap:has(.diff-host-bar) [id] { scroll-margin-top: calc(var(--sitenav-h, 3.5rem) + 5rem); }
 .diff-host-bar[data-host="cc"] .toggle button.on {
   color: var(--orch);
   border-bottom: 2px solid var(--orch);
@@ -331,7 +327,7 @@ code {
   color: var(--inprog);
   border-bottom: 2px solid var(--inprog);
 }
-.diff-host-objective { margin: 8px 0 0; max-width: 42rem; line-height: 1.55; }
+.diff-host-objective { margin: 0 0 8px; max-width: 42rem; line-height: 1.55; }
 .diff-shared { margin-top: 22px; }
 .diff-shared h2,
 .diff-host-flow h2,

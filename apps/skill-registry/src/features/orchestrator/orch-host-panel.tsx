@@ -8,6 +8,7 @@ import { DESKTOP_HOST_LABEL } from "@/shared/ui/desktop-host";
 import { DesktopHostSelector, useDesktopHost } from "@/shared/ui/desktop-host-selector";
 import { FlowMap } from "@/shared/ui/flow-map";
 import { PromptList } from "@/shared/ui/prompt-list";
+import { useSiteNavHeight } from "@/shared/ui/use-site-nav-height";
 import { CodexOrchestration } from "./codex-orchestration";
 import { ClaudeDispatchPath } from "./claude-dispatch-path";
 import { CursorDispatchPath } from "./cursor-dispatch-path";
@@ -18,6 +19,7 @@ import { LAB_RUNS_ARE_CHIPS_ASIDE, PROMPTS } from "./prompts";
 
 export function OrchHostPanel() {
   const { host, selectHost } = useDesktopHost();
+  useSiteNavHeight();
 
   const prompts = useMemo(() => filterPromptsForHost(PROMPTS, host), [host]);
   const seatInvoke =
@@ -27,16 +29,16 @@ export function OrchHostPanel() {
     <>
       <div className="diff-host-bar" data-host={host} style={{ marginTop: 16 }}>
         <DesktopHostSelector host={host} onSelect={selectHost} />
-        <p className="muted diff-host-objective" style={{ marginTop: 10 }}>
-          Seat this desktop: <code>{seatInvoke}</code>
-          {" — "}
-          {DESKTOP_HOST_LABEL[host]} orch skill.{" "}
-          <b>Orchestrator</b> is the seat/job;{" "}
-          <code>/vl-orch-claude</code> / <code>/vl-orch-cursor</code> / <code>{SKILL_INVOKES.orchestratorCodex}</code> are
-          which desktop skill. Host story:{" "}
-          <Link href="/differences">Desktop differences</Link>.
-        </p>
       </div>
+      <p className="muted diff-host-objective">
+        Seat this desktop: <code>{seatInvoke}</code>
+        {" — "}
+        {DESKTOP_HOST_LABEL[host]} orch skill.{" "}
+        <b>Orchestrator</b> is the seat/job;{" "}
+        <code>/vl-orch-claude</code> / <code>/vl-orch-cursor</code> / <code>{SKILL_INVOKES.orchestratorCodex}</code> are
+        which desktop skill. Host story:{" "}
+        <Link href="/differences">Desktop differences</Link>.
+      </p>
 
       {host === "codex" ? <CodexOrchestration /> : <>
       <FlowMap

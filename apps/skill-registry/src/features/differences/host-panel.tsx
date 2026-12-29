@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { DesktopHostSelector, useDesktopHost } from "@/shared/ui/desktop-host-selector";
+import { useSiteNavHeight } from "@/shared/ui/use-site-nav-height";
 import {
   FAILURE_MUSEUM,
   HOST_FLOWS,
@@ -14,6 +15,7 @@ import { DifferencesMatrix } from "./matrix";
 
 export function HostPanel() {
   const { host, selectHost } = useDesktopHost();
+  useSiteNavHeight();
 
   const flow = HOST_FLOWS[host];
   const museum = FAILURE_MUSEUM.filter((f) => f.host === host || f.host === "both");
@@ -22,8 +24,8 @@ export function HostPanel() {
     <>
       <div className="diff-host-bar" data-host={host}>
         <DesktopHostSelector host={host} onSelect={selectHost} />
-        <p className="muted diff-host-objective">{flow.objective}</p>
       </div>
+      <p className="muted diff-host-objective">{flow.objective}</p>
 
       <section className="diff-shared" aria-labelledby="diff-shared-heading">
         <h2 id="diff-shared-heading">Shared board (does not move)</h2>
