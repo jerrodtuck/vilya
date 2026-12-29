@@ -12,7 +12,7 @@ const slugs = fs.readdirSync(skills).filter(s => fs.existsSync(path.join(skills,
 function description(slug) {
   const text = fs.readFileSync(path.join(skills, slug, 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
   const front = text.match(/^---\n([^]*?)\n---\n/)?.[1] ?? '';
-  const found = front.match(/^description: (.*)((?:\n {2}.*)*)/m);
+  const found = front.match(/^description: (.*)((?:\n(?: {2}.*| *$))*)/m);
   assert.ok(found, `${slug}: description`);
   const block = /^[|>][+-]?$/.test(found[1]);
   return { block, text: `${block ? '' : found[1]}${found[2]}`.trim() };
