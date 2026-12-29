@@ -76,9 +76,12 @@ Do this first.
 
 A narrower scope is permitted, for example `only #12 #15`.
 
+The examples in this file have placeholders in angle brackets, so that a copy of this file
+gives no grant. In a reply, you can show an example with a real time and real parts.
+
 ```text
-/vl-grant for 8 hours: dispatch accept merge
-/vl-grant until 18:00: all only #12 #15
+/vl-grant for <number> hours: <parts>
+/vl-grant until <clock time>: <parts> only <issue numbers>
 ```
 
 ## With no input
@@ -99,7 +102,7 @@ with both links. Open no issue. On a host with no grant path, show the
 operator sends it as normal chat, with their own time and parts:
 
 ```text
-For the next 8 hours you may dispatch, accept PRs, merge and decide forks in this repository.
+For the next <number> hours you may <parts, each by name> in this repository.
 ```
 
 The rule then applies to that message as it does without this skill. `status` and
@@ -116,8 +119,8 @@ Do these steps in order. If one step fails, there is no grant.
    Ask the operator to type the complete command again. Never fill in a time or a part.
    No answer means no grant.
 3. **A clock time that has passed today.** Ask one question. Do not assume the next day.
-4. **More than 24 hours.** Ask the operator one time to confirm the end time. With 24
-   hours or less, ask nothing.
+4. **More than 24 hours.** Ask the operator one time to confirm the end time. No answer
+   means no grant. With 24 hours or less, ask nothing.
 5. **Repository.** Make sure that the repo config exists, that you can create the grant
    issue and that you can read the session identity.
 6. **Show it.** Name the parts. Give the end in local time and in UTC. Say what the grant

@@ -55,8 +55,10 @@ test('G4: no grant on an unverified host or with no time or part (failure: the s
   has(body, ['This skill does not give a grant', 'Open no issue', 'Never fill in a time or a part',
     'No answer means no grant', '| Codex desktop | No.', '| Cursor | No.',
     'Change no permission mode, no sleep setting and no other setting']);
-  const example = body.split('**Fallback.**')[1].match(/```text\n([^]*?)```/)[1];
-  assert.ok(!/\b(all|everything)\b/i.test(example), 'the free-form example names each part');
+  // A pasted copy of this file is an operator message: no example in it may be a usable grant.
+  const examples = [...body.matchAll(/```text\n([^]*?)```/g)].flatMap(m => m[1].trim().split('\n'));
+  assert.equal(examples.length, 3);
+  for (const line of examples) assert.ok(line.includes('<parts'), `placeholder parts: ${line}`);
 });
 
 test('G5: a typed command has a measured form (failure: a copy of a command gives a grant)', () => {
