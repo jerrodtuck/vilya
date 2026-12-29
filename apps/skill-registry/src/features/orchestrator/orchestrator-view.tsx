@@ -4,6 +4,7 @@ import { SKILL_INVOKES } from "../../shared/skills/invokes";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BoardStrip } from "@/shared/ui/board-strip";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
 import { SITE_TAGLINE } from "@/shared/ui/site-tagline";
 import { OrchHostPanel } from "./orch-host-panel";
 
@@ -47,32 +48,19 @@ export function OrchestratorView() {
       </Suspense>
 
       <div className="panel" style={{ marginTop: 16 }}>
-        <div className="kicker">Autonomous · your runbook</div>
-        <h3>Night shift — same chain, unattended</h3>
-        <p className="muted" style={{ margin: "6px 0 12px", lineHeight: 1.55 }}>
-          Full setup lives on the{" "}
-          <Link href="/night-shift">Night shift</Link> page (Actions or Desktop
-          routines; no new Codex unattended backend in this release). Short version: prep with Planner to <code>plan:ready</code>,
-          label <code>night-shift:ready</code>, fire the launcher, wake to PRs —
-          never auto-merge. Actions path: self-hosted runner +{" "}
-          <code>CLAUDE_CODE_OAUTH_TOKEN</code>; Bypass rides in workflow{" "}
-          <code>claude_args</code>. Desktop: enable Allow bypass in Settings, set
-          that routine to Bypass (not a user-global default).
+        <div className="kicker">Unattended work</div>
+        <h3>The timed operator grant</h3>
+        <p className="muted" style={{ margin: "6px 0 0", lineHeight: 1.55 }}>
+          This is the one way to do unattended work. You give the grant in the
+          orch&apos;s own chat, name its parts (dispatch, PR acceptance, merge,
+          decisions) and state the time. A timed grant ends at that time or when
+          you revoke it. A grant with no stated time covers merge only and ends
+          at your next message. Read the{" "}
+          <a href={OPERATOR_GRANT_URL} target="_blank" rel="noreferrer">
+            operator grant rule
+          </a>{" "}
+          before you give one.
         </p>
-        <div className="note" style={{ marginTop: 8 }}>
-          Template:{" "}
-          <a
-            href="https://github.com/jerrodtuck/vilya/blob/master/docs/project-tracking/templates/night-shift.yml"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <code>docs/project-tracking/templates/night-shift.yml</code>
-          </a>
-          {" "}
-          (one file for every stack — Stack / Crucible / Test command stay in
-          each product&apos;s <code>GITHUB-PROJECTS.md</code>). Manual{" "}
-          <code>workflow_dispatch</code> until a green run; then optional cron.
-        </div>
       </div>
 
       <div className="pagefoot">
@@ -85,7 +73,7 @@ export function OrchestratorView() {
         and the whole loop works. &nbsp;·&nbsp; Instruments:{" "}
         <b>
           /vl-start-feature · /vl-crucible-{"{blazor,nextjs}"} · /vl-finish-feature ·
-          /vl-merge-pr · /vl-update-docs · /vl-history · /vl-night-shift
+          /vl-merge-pr · /vl-update-docs · /vl-history
         </b>{" "}
         over the GitHub Projects board.
       </div>

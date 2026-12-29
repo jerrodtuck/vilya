@@ -43,7 +43,6 @@ This default stays until the operator decides otherwise.
 ## What this rule does not do
 
 It registers no runner, names no machine and changes no existing workflow.
-It does not apply to night-shift, which already uses a self-hosted runner.
 
 ## The close-out check
 

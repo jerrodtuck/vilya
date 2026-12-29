@@ -35,21 +35,11 @@ gh project field-list <n> --owner <owner> --format json \\
 const POINTER_HEADER = `# GitHub Projects — repo config
 
 > **Config only.** Process — the daytime/chip chains, labels model, PR + merge
-> conventions, night-shift — is canonical in Vilya:
+> conventions — is canonical in Vilya:
 > \`docs/project-tracking/GITHUB-PROJECTS.md\` in the \`jerrodtuck/vilya\` repo,
 > described at https://vilya.jerrodtuck.com/setup. Skills read **config** from this
 > file and process from their own \`SKILL.md\`. Do not add process prose here — it
 > goes stale.`;
-
-const NIGHT_SHIFT_NOTE = `### Night-shift (per-repo)
-
-Only if this repo runs the overnight loop: generate \`.github/workflows/night-shift.yml\`
-at https://vilya.jerrodtuck.com/night-shift#generate-workflow (repo + \`claude.exe\`
-path), or copy Vilya's \`docs/project-tracking/templates/night-shift.yml\`. Register a
-self-hosted runner on this repo (labels \`self-hosted\`, \`windows\`) and set secret
-\`CLAUDE_CODE_OAUTH_TOKEN\` (\`claude setup-token\`). **Stack**, **Crucible variant**,
-and **Test command** in this file are what the skill uses — no per-stack workflow
-fork. Eligibility and guardrails are process — see the canon above.`;
 
 function orPlaceholder(value: string, placeholder: string): string {
   const t = value.trim();
@@ -224,8 +214,6 @@ export function generateSlim(config: GithubProjectsConfig): string {
     POINTER_HEADER,
     "",
     buildConfigSections(config),
-    "",
-    NIGHT_SHIFT_NOTE,
   ];
   return `${parts.join("\n").trimEnd()}\n`;
 }

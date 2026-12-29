@@ -27,7 +27,6 @@ describe("categorize", () => {
   it("buckets vl-* slugs into review / autonomous / recall / process", () => {
     expect(categorize("vl-crucible-python")).toBe("review");
     expect(categorize("vl-crucible-nextjs")).toBe("review");
-    expect(categorize("vl-night-shift")).toBe("autonomous");
     expect(categorize("vl-plan")).toBe("autonomous");
     expect(categorize("vl-history")).toBe("recall");
     expect(categorize("vl-product-map")).toBe("recall");

@@ -162,7 +162,7 @@ function parseNativeFieldLines(markdown: string): {
 
 function parseAreaLabels(markdown: string): string[] {
   const section = markdown.match(
-    /### Area labels[\s\S]*?(?=\n## |\n### |\n$)/i
+    /### Area labels[\s\S]*?(?=\n## |\n### |\n?$)/i
   );
   if (section) {
     const found = section[0].match(/`area:[^`]+`/g);

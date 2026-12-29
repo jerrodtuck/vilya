@@ -46,7 +46,6 @@ describe("generateSlim", () => {
     expect(out).toContain("| **Crucible variant** | `vl-crucible-blazor` |");
     expect(out).toContain("Todo:         aaa");
     expect(out).toContain("`area:api` · `area:ui`");
-    expect(out).toContain("### Night-shift (per-repo)");
     // No shared process sections — those live only in the Vilya canon.
     expect(out).not.toContain("## Model (same everywhere)");
     expect(out).not.toContain("Daytime chain");
@@ -92,7 +91,7 @@ describe("generateSlim", () => {
     expect(slim).toContain("| Owner | `jerrodtuck` |");
     expect(slim).toContain("| Repo | `jerrodtuck/vilya` |");
     expect(slim).not.toContain("## Model (same everywhere)");
-    expect(slim).not.toContain("Night-shift via GitHub Actions");
+    expect(slim).not.toContain("One-time repo setup");
     expect(slim).not.toContain("Implementation checklist");
 
     // Config survives the fat → slim migration 100%…

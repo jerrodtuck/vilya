@@ -4,7 +4,7 @@ description: >-
   Operator-side PR merge flow — triage an open PR, confirm operator-owned smoke when
   owed, squash-merge, confirm the board moved, hand off worktree/branch cleanup to
   /vl-prune. Use when the user says "merge PR #N", "review and merge", "process the
-  review queue", or the morning after /vl-night-shift leaves PRs. Pairs with
+  review queue". Pairs with
   /vl-finish-feature and /vl-prune.
 codex-support: "codex-adapted"
 codex-notes: "Codex orch verifies amendments/head/gates and preserves managed worktree lifecycle."
@@ -57,9 +57,8 @@ it and keep all subsequent orch operations explicitly rooted at main. Cleanup is
 [vl-prune Codex archival](../vl-prune/SKILL.md#codex-managed-worktree-path), not §5's
 legacy removal/kill advice. Sidebar chat archival does not archive a worktree.
 
-> Companion: [/vl-finish-feature](../vl-finish-feature/SKILL.md) opens PRs; [/vl-night-shift](../vl-night-shift/SKILL.md)
-> leaves them overnight **unreviewed** (morning batch — not chip as-they-open review);
-> [/vl-prune](../vl-prune/SKILL.md) cleans Cursor + Claude (chip `claude/*` and night-shift
+> Companion: [/vl-finish-feature](../vl-finish-feature/SKILL.md) opens PRs;
+> [/vl-prune](../vl-prune/SKILL.md) cleans Cursor + Claude (chip `claude/*` and daytime
 > `feat|fix|docs/*`) worktrees after squash. This skill is the operator's side of the
 > handshake — **nothing merges without the operator's turn**, with two exceptions: a valid
 > [standing merge authorization](#standing-merge-authorization) that the operator recorded
@@ -144,7 +143,7 @@ Then pick the depth:
 - **Merge on review alone** — CI green, crucible signal `Ready`, small or mechanical diff, no
   operator actions owed.
 - **Local checkout owed** — checks red/absent for the touched path, Operator actions ask for it,
-  a night-shift PR touching anything beyond its slice, or the diff smells.
+  a PR touching anything beyond its slice, or the diff smells.
 - **Manual test owed** — the issue's verify plan declared `local-smoke`, or a UI/behavioral
   change has thin automated coverage. The routing was decided at kickoff (`/vl-start-feature`
   step 5) — read it off the issue; re-derive only if it's missing, and say so. Where it runs:
@@ -168,7 +167,7 @@ Daytime flow: the **operator** already smoked in the feature worktree (Explorer,
 
 ### Optional — agent-prepped smoke (only when asked)
 
-Use when the operator requests it (unfamiliar night-shift PR, `local-smoke` they have not
+Use when the operator requests it (unfamiliar PR, `local-smoke` they have not
 run yet, "set me up"):
 
 Fastest when your main clone is clean:
@@ -307,8 +306,7 @@ substitute for returning.
   lightly at most once ("prune when you hit ~5 leftovers") or say nothing; do not push it as a
   required next step alongside the merge confirmation.
 - **At or above 5:** from the main clone, tell the operator to run `/vl-prune` (dry-run) then
-  `/vl-prune --apply` (and, after a night-shift batch, from the Actions `_work` checkout if
-  trees remain). Cursor Archive / Claude delete do **not** replace `/vl-prune` for
+  `/vl-prune --apply`. Cursor Archive / Claude delete do **not** replace `/vl-prune` for
   `%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-*` or `.claude/worktrees/` paths. If prune
   hits Permission denied on an eligible row, see [/vl-prune](../vl-prune/SKILL.md) §5a —
   leftover `cursor-agent-worker` may hold `--worker-dir`; `/vl-prune --apply` kills matching
@@ -350,7 +348,7 @@ cannot check it, do not merge.
    or weaken a gate in item 5.
 7. **Never qualifies.** A PR that changes the `Merge authorization` row, the authorizing
    record or the text of this skill never qualifies.
-8. **Who.** Only the orch seat merges under this rule. Night-shift, the architect, the
+8. **Who.** Only the orch seat merges under this rule. The architect, the
    Planner and workers never merge under it.
 9. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
    post a merge note on the owning issue. The note names the record and gives the test counts.

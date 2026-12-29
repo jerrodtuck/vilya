@@ -1,6 +1,6 @@
 # Codex skill coverage
 
-**Created: 2026-10-03** · **Last updated: 2026-12-27**
+**Created: 2026-10-03** · **Last updated: 2026-12-28**
 Owning issue: [#330](https://github.com/jerrodtuck/vilya/issues/330).
 Parent: [#329](https://github.com/jerrodtuck/vilya/issues/329).
 
@@ -59,7 +59,6 @@ Source tests and registry gate results are recorded in the owning PR/issue.
 | [vl-handoff](../../skills/vl-handoff/SKILL.md) | shared-compatible | $vl-handoff | A verified repo, board and owning issue or PR at a safe work boundary. | Small helper behind the shared continue/compact/fresh-chat checkpoint; creates no chat or authority. | Reviewed; runtime pending |
 | [vl-history](../../skills/vl-history/SKILL.md) | shared-compatible | $vl-history | Repo config, git and authenticated GitHub read access. | Read-only issue and code history; no host lifecycle calls. | Reviewed; runtime pending; shared contract references |
 | [vl-merge-pr](../../skills/vl-merge-pr/SKILL.md) | codex-adapted | $vl-merge-pr | Codex orch seat, operator merge authorization, GitHub and attachment tools. | Codex orch verifies amendments/head/gates and preserves managed worktree lifecycle. | Reviewed; runtime pending |
-| [vl-night-shift](../../skills/vl-night-shift/SKILL.md) | unsupported-deferred | Not applicable; Codex unattended deferred | Existing supported unattended launcher; no Codex executor in this release. | Existing unattended behavior is preserved; a new Codex backend is deferred. | Reviewed; runtime pending; shared contract references |
 | [vl-orch-claude](../../skills/vl-orch-claude/SKILL.md) | other-host-only | Not applicable; $vl-orch-codex | Claude Code host and its documented session/monitor capabilities. | Claude orchestrator stays distinct; Codex uses vl-orch-codex. | Reviewed; runtime pending; shared contract references |
 | [vl-orch-codex](../../skills/vl-orch-codex/SKILL.md) | codex-adapted | $vl-orch-codex | Main/default checkout, repo config, runtime capabilities and trusted same-board human messaging authorization. | Codex desktop coordination seat with separate Planner ownership; implementation stays in isolated workers. | Reviewed; runtime pending |
 | [vl-orch-cursor](../../skills/vl-orch-cursor/SKILL.md) | other-host-only | Not applicable; $vl-orch-codex | Cursor host and its documented Task/worktree/monitor capabilities. | Cursor orchestrator stays distinct; Codex uses vl-orch-codex. | Reviewed; runtime pending; shared contract references |

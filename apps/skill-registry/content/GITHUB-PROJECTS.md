@@ -8,14 +8,13 @@ sections below live only in this file; skills read config from each repo's file 
 from their own SKILL.md.
 
 Skills (`vl-start-feature` / `vl-finish-feature` / `vl-update-docs` /
-`vl-night-shift` / `/vl-plan` / …) read owner, project, labels, stack, test command,
+`/vl-plan` / …) read owner, project, labels, stack, test command,
 and crucible variant from here. **Model selections are per operator, never product config.**
 This Vilya process canon records approved policy; downstream config-only files must not
 copy phase choices. Claude Code: **Planner session = Fable** (`claude --model fable`); **orchestrator + chips =
 Sonnet** via `model` in `.claude/settings.local.json` (gitignored; chips inherit it via
 `.worktreeinclude`) — **not** orchestrator `/model` as the planner. **Cursor** — per-conversation
-model dropdown, both phases; **night-shift** — the model is fixed by the launcher (workflow
-file), one model for the whole run. Single-session daytime work still hand-switches per
+model dropdown, both phases. Single-session daytime work still hand-switches per
 `/vl-start-feature` when not using a Planner session.
 
 ## Codex desktop workflow (2026-10-03; #329 / #332)
@@ -27,8 +26,8 @@ Reuse sufficient plans. Return gaps and exhausted repairs to the Planner without
 The compatibility $vl-plan routes to $vl-plan-codex. Claude /vl-plan routes to /vl-plan-claude.
 Both host entries load one shared role contract in skills/vl-plan/references/planner-contract.md.
 Cursor retains /vl-plan with its existing tools and model policy.
-Claude Code/Cursor mechanics below stay scoped to those hosts. Night-shift eligibility
-is unchanged: plan:ready ∧ night-shift:ready. Codex CLI and a new unattended backend are deferred.
+Claude Code/Cursor mechanics below stay scoped to those hosts. Codex CLI and a new unattended
+backend are deferred.
 
 Editorial website pages/prompts and browser verification remain deferred under the
 [operator amendment](https://github.com/jerrodtuck/vilya/issues/380#issuecomment-6315508728).
@@ -265,7 +264,7 @@ Areas name *this* product's vertical slices. This repo's areas:
 | **Priority** | `priority:critical` · `priority:high` · `priority:medium` · `priority:low` |
 | **Area** | repo-specific — see Repo config |
 | **Status** | Todo · In Progress · Blocked · Verifying · Done |
-| **Autonomy** | `needs:plan` (enqueue for Planner) · `plan:ready` (kickoff + verify plan on issue) · `night-shift:chain` (waiting in a chain; not yet eligible) · `night-shift:ready` (safe for unattended night-shift) · `needs:decision` (loop stopped at a fork) |
+| **Autonomy** | `needs:plan` (enqueue for Planner) · `plan:ready` (kickoff + verify plan on issue) · `needs:decision` (loop stopped at a fork) |
 
 Sync the standard Type/Priority/Autonomy labels into a new repo:
 
@@ -274,23 +273,8 @@ bash docs/project-tracking/scripts/sync-labels.sh <owner>/<repo>
 ```
 
 The script syncs the **standard set only** (`type:*`, `priority:*`, `needs:plan`,
-`plan:ready`, `night-shift:chain`, `night-shift:ready`, `needs:decision`); `area:*`
+`plan:ready`, `needs:decision`); `area:*`
 labels are repo-specific — create them from the repo's config file's Area labels section.
-
-#### Migrating `auto:ready` → `night-shift:ready`
-
-`auto:ready` is retired. Product repos that still have it should rename the label (GitHub
-keeps issue associations on rename):
-
-```bash
-gh label edit auto:ready --repo <owner>/<repo> --name night-shift:ready \
-  --description "Safe for night-shift to pick up autonomously"
-```
-
-Or run `sync-labels.sh` (creates `night-shift:ready`), then for each open issue still on the
-old name: `gh issue edit <n> --repo <owner>/<repo> --add-label night-shift:ready
---remove-label auto:ready`, and delete `auto:ready`. Relabeling remotes (Anduin, etc.) is
-operator follow-through after this canon lands — not part of the label-contract PR.
 
 ### Creating an issue (two commands)
 
@@ -331,13 +315,14 @@ gh project item-edit --project-id "$PID" --id "$item" --field-id "$SF" --single-
 
 ## Process
 
+**Unattended work** has one way: a timed [operator grant](../../skills/vl-orch-codex/references/operator-grant.md)
+to the orchestrator.
+
 ### Daytime chain (primary)
 
 New work = GitHub issue, never a new markdown tracker file. One issue = one branch = one worktree
-(`feat|fix|docs/<issue#>-slug` for Claude/Cursor daytime **and** night-shift;
+(`feat|fix|docs/<issue#>-slug` for Claude/Cursor daytime;
 `claude/*` for Claude chips; Codex defaults to `codex/` per its desktop contract).
-Night-shift reuses daytime branch names under `.claude/worktrees/` (often Actions `_work`) —
-`/vl-prune` owns that pairing; do not expect `claude/*` for overnight trees.
 
 ```text
 /vl-start-feature → implement → /vl-crucible-<stack> → remediate → /vl-finish-feature → /vl-merge-pr → Done
@@ -359,8 +344,7 @@ Never a process monitor on the Planner session. Planner intake for `needs:plan` 
 Planner-owned (#255). Daytime may chip without `plan:ready` when the issue is already
 clear (attended judgment). **Host split (#271 / #281):** Claude Code chip-flow still
 needs the standing Fable Planner; **Cursor daytime Planner is optional** — orch or
-in-session plan may write the kickoff; enqueue Planner when you want the Fable drain /
-night-shift prep. Night-shift eligibility still requires `plan:ready`.
+in-session plan may write the kickoff; enqueue Planner when you want the Fable drain.
 
 **One board, host-specific machinery:** GitHub issues + Project Status + labels + verify-plan merge
 routing are the shared contract across hosts; chip spawn, Planner seat, model split,
@@ -467,86 +451,6 @@ orch) run that script — Cursor setup does not fire on bare git worktrees. Prod
 copy the shim from Vilya once, then only extend `.worktreeinclude` (e.g. `.env.local`).
 Teaching: site Setup + `/differences`.
 
-### Night-shift via GitHub Actions
-
-Night-shift is **not** a second methodology. It runs the **same daytime chain** unattended on a
-**product** repo (headless Claude Code via Actions). Vilya ships **one** generic workflow
-template; each product repo copies it. Stack-specific commands are **not** forked into YAML —
-the skill reads them from that product’s config-only `GITHUB-PROJECTS.md`.
-
-Eligibility: labeled `night-shift:ready` and `plan:ready`, not `needs:decision`, not
-`type:epic`. Opens PRs; **never merges**. Stricter than daytime — unattended does not skip
-planning. Prep (operator + orchestrator): scope issues → run Planner (`needs:plan` →
-`plan:ready`) → label `night-shift:ready` before the unattended window. At a real design
-fork: comment options + recommendation, label `needs:decision`, Blocked, next issue.
-
-**Chain promote (Option 3):** night-shift never merges, so a successor labeled only
-`night-shift:chain` stays ineligible until something promotes it. Product repos copy
-`docs/project-tracking/templates/chain-promote.yml` → `.github/workflows/chain-promote.yml`.
-On `issues: closed`, that workflow finds dependents via the **REST issue-dependencies
-API** (`GET …/dependencies/blocking` on the closed issue; each dependent's blockers via
-`…/dependencies/blocked_by`) — **no GraphQL**. When **all** of a dependent's blockers are
-closed, and the dependent has `night-shift:chain` ∧ `plan:ready`, not `needs:decision`,
-not `type:epic`, it applies `night-shift:ready` (and drops `night-shift:chain`). The
-`/vl-night-shift` stays **dumb** — eligibility read only; promotion is this workflow, not
-agent-side. Expectation: **one chain link per merge cycle**, not a full path per overnight
-run. Prep a chain: native blocked-by edges + `night-shift:chain` (+ `plan:ready`) on
-successors; do not invent body-text `Blocked-by:` conventions. REST issue-dependencies
-are on github.com (and GHE Cloud where available); not on GHES until those endpoints
-exist there.
-
-**Unlike chips:** night-shift PRs land **unreviewed** overnight (morning triage via
-`/vl-merge-pr`). Chip PRs are reviewed as each chip opens. Branches stay
-`feat|fix|docs/<issue#>-*`; after each PR, night-shift detaches its worktree so self-hosted
-`_work` does not accumulate — leftovers still go through `/vl-prune` (including `_work`
-checkouts on the runner box).
-
-| Topology | What you configure |
-|----------|-------------------|
-| **Personal account** (current default) | Per product repo: `.github/workflows/night-shift.yml`, self-hosted runner **registered on that repo**, repo secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`). Same machine may be registered once per repo. |
-| **Org later** (e.g. `jestrion`) | Org self-hosted runners + runner groups; workflows still per repo; optional org-level secret. **Claude Max/Pro stays personal** — the OAuth token still bills your subscription. **Personal GitHub Pro does not cover the org** — org Actions entitlements follow the org’s plan. |
-
-Manual-only by default (`workflow_dispatch`). Uncomment `schedule:` only after a product run is
-proven green. Portable templates:
-`docs/project-tracking/templates/night-shift.yml` (live copy on this repo:
-`.github/workflows/night-shift.yml`) and `docs/project-tracking/templates/chain-promote.yml`
-(product repos copy for daisy-chain promotion; see Chain promote above). Generate a filled
-night-shift YAML for a product repo at
-https://vilya.jerrodtuck.com/night-shift#generate-workflow (repo name + `claude.exe` path).
-
-#### What is generic vs what you fill in
-
-| Concern | Where it lives |
-|---------|----------------|
-| Workflow shape (checkout, Git Bash pin, Claude action, Bypass, job `timeout-minutes`) | One YAML — copy the template |
-| **Stack**, **Crucible variant**, **Test command**, **Manual smoke** | Product `docs/project-tracking/GITHUB-PROJECTS.md` (skills already read these) |
-| `path_to_claude_code_executable` | Edit once in the copied workflow (per machine; `Get-Command claude`) |
-| Machine toolchains (Node, .NET, CygNet SDK, …) | Already installed on the self-hosted box — **not** a second workflow file |
-
-| Stack (config key) | Box must already have |
-|--------------------|------------------------|
-| `nextjs` | Node 20+, npm |
-| `blazor` (incl. CygNet products) | .NET SDK; CygNet SDK + live access when the Test command / issue needs them |
-| other | whatever that repo’s **Test command** requires |
-
-#### Self-hosted runner bring-up (Windows)
-
-Per **private** product repo, on the always-on box:
-
-1. **Fill product config** — Repo config block has Stack, Crucible variant, Test command.
-2. **Copy workflow** — from `docs/project-tracking/templates/night-shift.yml` →
-   `.github/workflows/night-shift.yml`; set `path_to_claude_code_executable`.
-3. **Register runner** — Settings → Actions → Runners → New self-hosted runner → Windows x64.
-   Separate folder per repo; labels `self-hosted,windows` (per-repo registration scopes the box;
-   no stack label required).
-4. **Start listening** — Bring-up: `.\run.cmd` (keep terminal open). Always-on: `.\svc.cmd install`
-   + `start` if present. Job waits forever if the listener is offline or `runs-on` asks for a
-   missing label.
-5. **Secret** — `claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN`.
-6. **Bash** — the workflow prepends Git Bash via `GITHUB_PATH` and sets
-   `CLAUDE_CODE_GIT_BASH_PATH`. Host PATH / WSL tweaks are unnecessary when that pin is present.
-7. **Verify** — runner Idle/Online; `gh workflow run night-shift`; job leaves Queued.
-
 ## One-time repo setup
 
 1. Create the Project (one per product); record its number + ids in the Repo config block above.
@@ -555,26 +459,8 @@ Per **private** product repo, on the always-on box:
 4. Project → ⋯ → **Workflows**: Auto-add (`is:issue`), Item added → Todo, Item closed → Done,
    PR merged → Done, Auto-add sub-issues, Item reopened → In Progress.
 5. Recreate views: Current Work, Roadmap, Bugs, By area.
-6. (Optional) Night-shift: add workflow + runner + `CLAUDE_CODE_OAUTH_TOKEN`; see Night-shift via
-   GitHub Actions above. For daisy chains, also copy `chain-promote.yml` (`issues: write` on the
-   default `GITHUB_TOKEN` is enough — no Claude secret).
 
 ## Frozen
 
 Do not invent `BUGS.md` / `ROADMAP.md` as live trackers — use the board.
 
-## Implementation checklist → board issues (Vilya meta)
-
-Live work is on the board (do not grow a markdown backlog here):
-
-| Slice | Issue |
-|-------|-------|
-| Site: `/night-shift` + nav + overview/setup/flows | #48 |
-| Docs: `GITHUB-PROJECTS.md` direction sections | #49 |
-| Skills: thin night-shift + unattended consult | #50 |
-| Skills: plan→execute in start-feature + prompts | #51 |
-| Skills: dating / DECISIONS read rules | #52 |
-| Actions: slim workflow prompts + CygNet template | #53 |
-| README purpose + install-skills | #54 |
-
-These slices are implemented together in the night-shift direction PR; close with `Closes #48 #49 #50 #51 #52 #53 #54` (or individual PRs later).

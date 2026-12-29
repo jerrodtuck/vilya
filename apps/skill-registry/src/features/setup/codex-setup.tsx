@@ -1,5 +1,6 @@
 import { SKILL_INVOKES } from "../../shared/skills/invokes";
 import { CopyButton } from "../../shared/ui/copy-button";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
 
 const VERIFY_DISCOVERY = "In this Codex desktop session, discover the installed vl-orch-codex, vl-plan-codex, vl-plan, vl-arch, vl-workflow-health, vl-adhd and vl-present skills. Report the exact resolved source paths and their Codex support, invocation and prerequisites. Read/apply the full vl-adhd writing policy and vl-present presentation contract through supported $vl-adhd / $vl-present invocation or explicit resolved source fallback. Read the intended skill source and perform a read-only invocation check without seating another role or dispatching work. If missing, shadowed, stale or unsupported, stop and report the evidence; installation success alone is not discovery proof.";
 
@@ -29,6 +30,6 @@ export function CodexSetup() {
     <p>Managed attachments, permanent worktree projects and sidebar chats are distinct. Subagent-created attachments belong to the top-level parent chat. Ordinary subagents require no separate sidebar chat or permanent project; new sidebar chats require an explicit human request. GUI visibility is a Codex product concern, not a Vilya acceptance requirement.</p>
     <p>Follow the <a href="/orch?host=codex#codex-dispatch-path">chip, active-turn wait, amendment, PR verification, interrupted recovery and archival cards</a>. Future wakeups require an explicitly requested automation. Use managed archival and verify attachment state; chat archival alone is not proof of cleanup.</p>
     <p><a href="/differences?host=codex">Evidence and host differences</a>{" · "}<a href="/skills">Every skill’s Codex applicability</a>{" · "}<a href="https://learn.chatgpt.com/docs/build-skills">Official skills documentation</a></p>
-    <p>Codex desktop only. Codex CLI and a new Codex unattended backend are deferred. Existing night-shift remains <code>plan:ready ∧ night-shift:ready</code>.</p>
+    <p>Codex desktop only. Codex CLI and a new Codex unattended backend are deferred. Unattended work needs a <a href={OPERATOR_GRANT_URL}>timed operator grant</a> to the orch.</p>
   </section>;
 }

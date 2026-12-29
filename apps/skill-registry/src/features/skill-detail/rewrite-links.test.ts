@@ -11,10 +11,10 @@ describe("rewriteSkillLinks", () => {
 
   it("rewrites multiple links in one body", () => {
     const html =
-      '<a href="../vl-start-feature/SKILL.md">a</a> and <a href="../vl-night-shift/SKILL.md">b</a>';
+      '<a href="../vl-start-feature/SKILL.md">a</a> and <a href="../vl-merge-pr/SKILL.md">b</a>';
     const out = rewriteSkillLinks(html);
     expect(out).toContain('href="/skills/vl-start-feature"');
-    expect(out).toContain('href="/skills/vl-night-shift"');
+    expect(out).toContain('href="/skills/vl-merge-pr"');
   });
 
   it("leaves absolute and non-skill links alone", () => {

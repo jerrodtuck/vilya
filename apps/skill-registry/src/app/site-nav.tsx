@@ -12,7 +12,6 @@ const LINKS = [
   { href: "/skills", label: "Skills" },
   { href: "/setup", label: "Setup" },
   { href: "/evaluation", label: "Evaluation" },
-  { href: "/night-shift", label: "Night shift" },
   { href: "/differences", label: "Desktop differences" },
   { href: "/local-files", label: "Local files" },
 ];

@@ -1,6 +1,6 @@
 // Feature slice: orchestrator — daytime Task/BoN Cursor path (#285);
 // Worker A three-step demoted to collapsed fallback (#219 / #253).
-// Local steps markup (same setupsteps pattern as Setup / Night shift);
+// Local steps markup (same setupsteps pattern as Setup);
 // VSA forbids importing those features' step components.
 import Link from "next/link";
 import {
@@ -47,7 +47,7 @@ export function CursorDispatchPath() {
             <small>
               <code>/vl-start-feature</code> writes the brief on the issue.
               Daytime Planner is optional — enqueue <code>needs:plan</code> for
-              night-shift / hard forks.
+              hard forks.
             </small>
           </span>
         </div>

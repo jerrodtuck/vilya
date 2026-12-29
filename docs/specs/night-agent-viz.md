@@ -1,5 +1,8 @@
 # Night-agent visualization
 
+> **Status: retired by #452.** The text below is history. Unattended work now uses the timed
+> [operator grant](../../skills/vl-orch-codex/references/operator-grant.md).
+
 **Created:** 2026-07-12  
 **Last updated:** 2026-07-19  
 **Issue:** [#36](https://github.com/jerrodtuck/vilya/issues/36)  

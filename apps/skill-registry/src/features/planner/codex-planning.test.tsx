@@ -12,7 +12,7 @@ describe("Codex planning route", () => {
     expect(html).toContain("$vl-plan-codex");
     expect(html).toContain("without replanning");
     expect(html).toContain("/orch?host=codex");
-    expect(html).toContain("plan:ready ∧ night-shift:ready");
+    expect(html).toContain("timed operator grant");
     expect(html).not.toContain("Planner prompt library");
     for (const term of ["Sol/medium", "Sol/high", "Luna/low", "recorded Sol impasse", "cannot change the active chat", "references/model-routing.md", "second consecutive unsuccessful repair", "Renamed gates do not reset counts"]) expect(html).toContain(term);
   });

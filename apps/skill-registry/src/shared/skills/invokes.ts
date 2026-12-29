@@ -11,7 +11,6 @@ export const SKILL_SLUGS = {
   planner: "vl-plan",
   plannerCodex: "vl-plan-codex",
   plannerClaude: "vl-plan-claude",
-  nightShift: "vl-night-shift",
   cursorHandoff: "vl-cursor-handoff",
   architect: "vl-arch",
   orchestrator: "vl-orch-claude",
@@ -37,7 +36,6 @@ export const SKILL_INVOKES = {
   planner: `/${SKILL_SLUGS.planner}`,
   plannerCodex: "$" + SKILL_SLUGS.plannerCodex,
   plannerClaude: `/${SKILL_SLUGS.plannerClaude}`,
-  nightShift: `/${SKILL_SLUGS.nightShift}`,
   cursorHandoff: `/${SKILL_SLUGS.cursorHandoff}`,
   architect: `/${SKILL_SLUGS.architect}`,
   orchestrator: `/${SKILL_SLUGS.orchestrator}`,
@@ -52,7 +50,6 @@ export const SKILL_INVOKES = {
 } as const;
 
 export const AUTONOMOUS_SLUGS = new Set<string>([
-  SKILL_SLUGS.nightShift,
   SKILL_SLUGS.planner,
   SKILL_SLUGS.plannerCodex,
   SKILL_SLUGS.plannerClaude,

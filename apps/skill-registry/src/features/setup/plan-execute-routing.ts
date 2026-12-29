@@ -5,7 +5,6 @@
 export const AUTONOMY_LABELS = [
   "needs:plan",
   "plan:ready",
-  "night-shift:ready",
   "needs:decision",
 ] as const;
 
@@ -33,7 +32,7 @@ export const PLAN_EXECUTE_BLOCKS: PlanExecuteBlock[] = [
   },
   {
     title: "Daytime",
-    body: "may skip Planner when the issue is already clear (attended judgment) — hand the worker a build without waiting for `plan:ready`. Use Planner when scope, verify plan, or forks need a planning pass. **Night-shift** requires `plan:ready` ∧ `night-shift:ready` — planning is already locked on the issue; the unattended job stays on one model for the whole run.",
+    body: "may skip Planner when the issue is already clear (attended judgment) — hand the worker a build without waiting for `plan:ready`. Use Planner when scope, verify plan, or forks need a planning pass. Unattended work needs a timed operator grant to the orch.",
   },
   {
     title: "`opusplan` does not automate this.",
@@ -45,7 +44,7 @@ export const PLAN_EXECUTE_BLOCKS: PlanExecuteBlock[] = [
   },
   {
     title: "Cursor is a different mechanism.",
-    body: "`.claude/settings.local.json` and `/model` are Claude Code only. **`.worktreeinclude`** is the shared declarative list Claude reads natively; Cursor applies it via Vilya's `scripts/apply-worktreeinclude` shim (`.cursor/worktrees.json` + `/vl-start-feature` after orch `git worktree add`) — Cursor still does not parse the file itself. In **Cursor**, daytime Planner is **optional** (orch or in-session plan may write the kickoff; enqueue `/vl-plan` for night-shift / hard forks). The IDE model is chosen per conversation or per Task; optional two-Task plan→execute on the same worktree; same model for both is valid. Cloud Agents take a `model.id` per dispatch in `POST /v1/agents`. Local BoN needs an explicit worktree-first ask. Why the seats diverge: [Three desktops](/differences). If you run both tools on one repo, set the model in each tool separately.",
+    body: "`.claude/settings.local.json` and `/model` are Claude Code only. **`.worktreeinclude`** is the shared declarative list Claude reads natively; Cursor applies it via Vilya's `scripts/apply-worktreeinclude` shim (`.cursor/worktrees.json` + `/vl-start-feature` after orch `git worktree add`) — Cursor still does not parse the file itself. In **Cursor**, daytime Planner is **optional** (orch or in-session plan may write the kickoff; enqueue `/vl-plan` for hard forks). The IDE model is chosen per conversation or per Task; optional two-Task plan→execute on the same worktree; same model for both is valid. Cloud Agents take a `model.id` per dispatch in `POST /v1/agents`. Local BoN needs an explicit worktree-first ask. Why the seats diverge: [Three desktops](/differences). If you run both tools on one repo, set the model in each tool separately.",
   },
 ];
 

@@ -17,7 +17,7 @@ function promptCorpus(): string {
 }
 
 describe("investigate-first hard-stop — orchestrator (#239)", () => {
-  it("chip + start-feature + night-shift teach the marking split", () => {
+  it("chip + start-feature teach the hard stop", () => {
     const chip = skill("vl-chip");
     expect(chip).toContain("## 2a. Investigate-first / hard-stop");
     expect(chip).toContain("non-negotiable");
@@ -29,10 +29,6 @@ describe("investigate-first hard-stop — orchestrator (#239)", () => {
     const start = skill("vl-start-feature");
     expect(start).toContain("Investigate-first / hard-stop");
     expect(start).toContain("non-negotiable");
-
-    const night = skill("vl-night-shift");
-    expect(night).toContain("Investigate-first / hard-stop");
-    expect(night).toContain("needs:decision");
   });
 
   it("orchestrator CONSULT node + worker prompts align", () => {

@@ -7,8 +7,9 @@ canonical skills, the registry/flows site, the prompts, and the tracking templat
 product repo copies. Built for **Claude Code + Cursor + Codex desktop**, with **per-stack crucible dialects**
 across frontend (Next.js, .NET/Blazor) and backend/Python (general packages/CLI/jobs, FastAPI, Django, ML) repos.
 
-**Daytime is primary.** You orchestrate with skills; the board is the shared state. Night-shift
-runs that **same** chain unattended via GitHub Actions on each product repo.
+**Daytime is primary.** You orchestrate with skills; the board is the shared state. Unattended work
+has one way: a timed [operator grant](skills/vl-orch-codex/references/operator-grant.md) to the
+orchestrator.
 
 ```
 vilya/
@@ -28,8 +29,7 @@ vilya/
 │   ├── crucible-python/        # review: general Python packages, CLI, automation/jobs
 │   ├── crucible-ml/            # review: same, Python ML/data dialect
 │   ├── crucible-go/            # review: Go packages, one package per feature
-│   ├── planner/                # autonomous: drain needs:plan → plan:ready (Fable)
-│   └── night-shift/            # autonomous: daytime chain → opens PRs
+│   └── planner/                # autonomous: drain needs:plan → plan:ready (Fable)
 ├── apps/
 │   └── skill-registry/         # Next.js (VSA) app — The Dev Loop site + registry
 ├── docs/project-tracking/      # GITHUB-PROJECTS.md — per-repo config + shared process
@@ -39,7 +39,7 @@ vilya/
 ```
 
 See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live site:
-**https://vilya.jerrodtuck.com** (Overview · Architect · Orchestrator · Skills · Setup · Night shift · Desktop differences).
+**https://vilya.jerrodtuck.com** (Overview · Architect · Orchestrator · Skills · Setup · Desktop differences).
 
 ## The model
 
@@ -51,7 +51,7 @@ See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live si
   exists only for old Cursor builds.)
 - **Per-repo config is the only thing that varies** — each product you run the
   loop on gets its own `docs/project-tracking/GITHUB-PROJECTS.md` (board ids,
-  shared-file rules, night-shift Actions topology).
+  shared-file rules).
 - **Python selection:** choose `vl-crucible-python` for general packages, CLI tools, automation and jobs; use the matching FastAPI, Django or ML variant for specialized projects. Select one variant per repo.
 - **Go selection:** choose `vl-crucible-go` for Go services, commands and libraries. A small command or a protocol library is exempt from its slice rules.
 - **Happy path:** `/start-feature` → implement → crucible → `/finish-feature` →
@@ -95,8 +95,7 @@ Start with [Setup](https://vilya.jerrodtuck.com/setup?host=codex),
 [Differences](https://vilya.jerrodtuck.com/differences?host=codex).
 Per-skill applicability is in the registry and
 [coverage audit](docs/design/codex-skill-coverage.md).
-Codex CLI and a new unattended backend are deferred; existing night-shift eligibility stays
-`plan:ready ∧ night-shift:ready`. The full desktop cycle and interruption recovery are
+Codex CLI and a new unattended backend are deferred. The full desktop cycle and interruption recovery are
 separate [#329 integration gates](https://github.com/jerrodtuck/vilya/issues/329).
 
 ## Deployment

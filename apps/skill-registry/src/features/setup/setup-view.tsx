@@ -7,11 +7,12 @@ import { GithubProjectsTool } from "./github-projects-tool";
 import { MigrationConfigGuide } from "./migration-config-guide";
 import { loadGithubProjectsTemplate } from "./load-github-projects-template";
 import { AUTONOMY_LABELS } from "./plan-execute-routing";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
 import { PlanExecuteSection } from "./plan-execute-section";
 import { PlatformToggle } from "./platform-toggle";
 import { Steps, type SetupStep } from "./setup-steps";
 
-const [needsPlan, planReady, nightShiftReady, needsDecision] = AUTONOMY_LABELS;
+const [needsPlan, planReady, needsDecision] = AUTONOMY_LABELS;
 
 const STEPS: SetupStep[] = [
   {
@@ -27,8 +28,8 @@ const STEPS: SetupStep[] = [
         stack · crucible variant · test command · default branch · your{" "}
         <code>area:*</code> labels — use <b>Regenerate GITHUB-PROJECTS.md</b>{" "}
         below (paste the old full copy or fill the short form; the output is
-        the slim format). Process — chains, labels model, PR conventions,
-        night-shift — is <b>not</b>{" "}
+        the slim format). Process — chains, labels model, PR conventions — is
+        <b>not</b>{" "}
         copied per repo: it lives once, in Vilya&apos;s canonical file.
       </>
     ),
@@ -73,7 +74,7 @@ const STEPS: SetupStep[] = [
       <>
         Add the autonomy labels: <code>{needsPlan}</code> (enqueue for the host Planner; Codex uses $vl-plan-codex),{" "}
         <code>{planReady}</code> (kickoff + verify plan on the issue),{" "}
-        <code>{nightShiftReady}</code> (safe for unattended night-shift), and{" "}
+        and{" "}
         <code>{needsDecision}</code> (the loop sets this at a fork).
       </>
     ),
@@ -275,10 +276,12 @@ cat "$root/docs/project-tracking/GITHUB-PROJECTS.md"`}</pre>
       </p>
 
       <div className="note" style={{ marginTop: 16 }}>
-        Overnight runs: full per-repo checklist on{" "}
-        <a href="/night-shift">Night shift</a> — Actions (canonical) or Claude
-        Code Desktop routines; Bypass is set by the <b>launcher</b>, not the
-        skill (and not a user-global default).
+        Unattended work needs no per-repo setup. Give the orch a{" "}
+        <a href={OPERATOR_GRANT_URL} target="_blank" rel="noreferrer">
+          timed operator grant
+        </a>{" "}
+        in its own chat. A timed grant ends at its stated time or when you revoke
+        it.
       </div>
 
       <div className="pagefoot">

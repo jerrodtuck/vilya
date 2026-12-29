@@ -1,5 +1,8 @@
 # Night-shift chain promote
 
+> **Status: retired by #452.** The text below is history. Unattended work now uses the timed
+> [operator grant](../../skills/vl-orch-codex/references/operator-grant.md).
+
 **Created:** 2026-07-19  
 **Last updated:** 2026-07-19  
 **Owning issues:** [#214](https://github.com/jerrodtuck/vilya/issues/214) (epic), [#217](https://github.com/jerrodtuck/vilya/issues/217) (this spec + ADR), [#215](https://github.com/jerrodtuck/vilya/issues/215) (canon + template), [#216](https://github.com/jerrodtuck/vilya/issues/216) (skills + site), [#240](https://github.com/jerrodtuck/vilya/issues/240) (REST issue-dependencies)  

@@ -1,7 +1,7 @@
 # Planner flow
 
 **Created:** 2026-07-19  
-**Last updated:** 2026-10-21
+**Last updated:** 2026-12-28
 **Owning issues:** [#203](https://github.com/jerrodtuck/vilya/issues/203) (epic), [#204](https://github.com/jerrodtuck/vilya/issues/204) (docs), [#206](https://github.com/jerrodtuck/vilya/issues/206) (skill + start-feature), [#207](https://github.com/jerrodtuck/vilya/issues/207) (eligibility), [#208](https://github.com/jerrodtuck/vilya/issues/208) (`/planner` site), [#255](https://github.com/jerrodtuck/vilya/issues/255) (Planner intake Monitor), [#261](https://github.com/jerrodtuck/vilya/issues/261) (orchestrator standing `plan:ready` poller), [#267](https://github.com/jerrodtuck/vilya/issues/267) (persist intake across drains), [#270](https://github.com/jerrodtuck/vilya/issues/270) (Cursor shell teardown)
 **Status:** Docs + labels + skills + eligibility landed (#204–#207); `/planner` teaching surface (skill invoke `/vl-plan`) landed in #208; Setup/differences model-routing rewrite remains #209; skill rename canonized in #257/#260; intake Monitor (#255) amends idle/monitor clause from #203; #261 makes orchestrator standing `plan:ready` poller the required completion wake (per-enqueue reinforcement); #267 amends lifecycle to persist one poller across drains; Cursor monitor-shell teardown/re-arm taught in #270
 
@@ -44,8 +44,8 @@ Historical sections below describe Claude/Cursor mechanisms and retain their hos
 
 Make plan≠execute real on Claude Code with a dedicated **Planner** loop: a standing
 Fable session that plans issues onto the board; Sonnet orchestrator + Sonnet chips
-that execute. Night-shift stays a separate loop and only consumes work that already
-has a plan.
+that execute. Unattended work uses the timed
+[operator grant](../../skills/vl-orch-codex/references/operator-grant.md) (#451, #452).
 
 This spec is the durable story for the seat. Canon label tables (`#205`), skills
 (`#206`/`#207`), and site pages (`#208`/`#209`) implement it — they do not redefine it.
@@ -54,7 +54,7 @@ This spec is the durable story for the seat. Canon label tables (`#205`), skills
 
 | Rule | Call |
 |------|------|
-| Role | Anytime **loop** (peer of orchestrator / night-shift), not a product-direction seat |
+| Role | Anytime **loop** (peer of the orchestrator), not a product-direction seat |
 | Cardinality | One Planner session **per repo** |
 | Model | Session launched on **Fable** (`claude --model fable` or equivalent). Orchestrator + chips stay on **Sonnet** via `settings.local.json` + `.worktreeinclude` |
 | Output | Kickoff comment + verify plan (+ fork options) on the issue; label transition to `plan:ready` |
@@ -66,8 +66,7 @@ This spec is the durable story for the seat. Canon label tables (`#205`), skills
 | Label | Meaning |
 |-------|---------|
 | `needs:plan` | Opt-in enqueue for planning. Operator or orchestrator applies it; the Planner drains the queue. |
-| `plan:ready` | Plan is on the issue (kickoff + verify plan, forks if any). Safe for night-shift's planning gate. |
-| `night-shift:ready` | Safe for unattended execute. Renames former `auto:ready` — night-shift ownership only. |
+| `plan:ready` | Plan is on the issue (kickoff + verify plan, forks if any). |
 
 v1 enqueue is the `needs:plan` label. The operator does **not** manually brief each
 issue into Planner chat.
@@ -168,21 +167,12 @@ the shell is gone). Do **not** arm-once-and-forget. Complement #267: re-seed
 **Claude Code** Monitor tool path stays host-specific — no process-lifetime parity.
 Canon + ADR: `GITHUB-PROJECTS.md` chip-chain section; `DECISIONS.md` (#270).
 
-## Daytime vs night-shift gates
+## Daytime and unattended gates
 
 | Mode | Gate |
 |------|------|
 | **Daytime chip** | May chip **without** `plan:ready` when the issue is already clear (attended judgment). Use Planner when scope, verify plan, or forks need a planning pass. |
-| **Night-shift** | Requires `plan:ready` ∧ `night-shift:ready` ∧ not `needs:decision` ∧ not epic. Unattended does not skip planning. |
-
-## Prep ritual (before an unattended window)
-
-Operator + orchestrator:
-
-1. Scope the issues that should run overnight.
-2. Enqueue them with `needs:plan`; let the Planner drain to `plan:ready`.
-3. Label `night-shift:ready` on issues that are safe to execute unattended.
-4. Night-shift picks up only what clears both gates.
+| **Timed grant** | The [operator grant](../../skills/vl-orch-codex/references/operator-grant.md) sets the eligibility. |
 
 ## What this supersedes
 
@@ -208,7 +198,7 @@ shape applies to the orchestrator standing `plan:ready` poller (#261).
 
 ## Non-goals (this landing)
 
-- Planner inside Actions / the night-shift job (deferred).
+- Planner inside Actions (deferred).
 - Per-`spawn_task` model pin (blocked on Claude Code).
 - Planner as orchestrator subagent; cross-session notify between Cursor chats.
 - Auto-dispatching a chip on `plan:ready` without orchestrator judgment.
