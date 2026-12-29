@@ -199,17 +199,31 @@ A shared app host is not this branch's item; it stays probe-never-manage
 
 The [local files rule](../vl-handoff/references/local-files.md) puts each local file in the
 local folder of the main clone. This step reports each path that the work unit left in
-another location. The check reads git state and prints paths. It deletes, moves and copies nothing.
+another location. The check reads git state and the names in the host scratch folder, and prints
+paths. It deletes, moves and copies nothing.
 
 1. After the last commit of the branch, run the bundled [local-leftovers.mjs](scripts/local-leftovers.mjs):
 
    ```bash
-   node <absolute-vl-finish-feature>/scripts/local-leftovers.mjs "<absolute worktree path>"
+   node <absolute-vl-finish-feature>/scripts/local-leftovers.mjs "<absolute worktree path>" --host-scratch "<absolute host scratch folder of this session>"
    ```
+
+   If the host tells this session its scratch folder, give `--host-scratch`. The script cannot
+   find that folder. Give that folder only, not `local/scratch/`.
+   A Claude Code worker in an isolated worktree also gives `--claude-worktree-worker`.
+   No other session gives that option.
 
    The script finds the main clone with the command of the rule. It reads the optional
    `Local folder` row of the Repo config. Without a value, the folder is `local/`.
-2. Read the output. Each `LEFTOVER` line names one path and its kind:
+2. Read the output. Each `LEFTOVER` line names one path and its kind.
+   With `--host-scratch`, the output can also have these two lines, one for each file there:
+
+   | Line | Meaning | Action |
+   |------|---------|--------|
+   | `LEFTOVER \| host scratch \| file` | The session left a file outside the local folder | Move a file that must stay to `local/evidence/<issue>/`. If this session made a file with no further use, delete it. |
+   | `SCRATCH \| host scratch \| file` | A file of the Claude Code worktree worker. This is not a fault | Delete a file with no further use. Keep evidence that must stay, and name it as the Claude Code case says. |
+
+   The kinds of a worktree line or a main clone line are these:
 
    | Kind | Meaning | Action |
    |------|---------|--------|
@@ -221,13 +235,13 @@ another location. The check reads git state and prints paths. It deletes, moves 
    A Claude Code worker in an isolated worktree does not move a file to `local/`. It follows
    [the Claude Code case](../vl-handoff/references/local-files.md#a-claude-code-worker-in-an-isolated-worktree)
    and moves a result that must stay to the host scratch folder.
-3. If you moved or committed a file, run the script again.
-4. Copy each remaining `LEFTOVER` line and each `NOT CHECKED` line into the completion comment (§8).
+3. If you moved, deleted or committed a file, run the script again.
+4. Copy each remaining `LEFTOVER`, `SCRATCH` and `NOT CHECKED` line into the completion comment (§8).
 
 The script does not list known build output. The one definition is `KNOWN_BUILD_OUTPUT` in
 the script. Do not write a second list in a skill or a brief.
 
-The check sees only the worktree and the main clone. It does not search the locations of the
+The check sees only the worktree, the main clone and the given host scratch folder. It does not search the locations of the
 items in the rule section "What this rule does not move". A `NOT CHECKED` line names each
 location that the check did not see. Do not report full coverage.
 
@@ -272,7 +286,7 @@ keyword **observed** in the created PR body (after §7), e.g. `observed: Closes 
 or `observed: Refs #317 in PR body` — **never** the keyword the brief/template intended.
 §7 failed or keyword still absent → do not claim success; say the keyword is missing.
 When §7a ran, the comment also lists the Docker items removed and any removal that failed.
-The comment gives the §7b result: each `LEFTOVER` line and each `NOT CHECKED` line, or the
+The comment gives the §7b result: each `LEFTOVER`, `SCRATCH` and `NOT CHECKED` line, or the
 statement that the check did not run.
 The comment gives the §7c result: each `HOSTED` and `NOT CHECKED` line and each **not ready**, or the
 statement that the check did not run.

@@ -15,12 +15,12 @@ describe("local files page (#438)", () => {
   it("shows the layout and each exemption of the rule file", () => {
     const rule = source("local-files.md");
     const folders = [...rule.matchAll(/^\| `(local\/[^`]+)` \|/gm)].map((m) => m[1]);
-    expect(folders).toHaveLength(5);
+    expect(folders).toHaveLength(6);
     for (const folder of folders) expect(html).toContain(`<code>${folder.replace("<", "&lt;").replace(">", "&gt;")}</code>`);
 
     const exemptions = rule.split("## What this rule does not move")[1].split("\n## ")[0];
     const items = [...exemptions.matchAll(/^- ([^.,]+)/gm)].map((m) => m[1]);
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(3);
     for (const item of items) expect(html).toContain(item);
   });
 
