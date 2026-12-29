@@ -402,11 +402,25 @@ check it, do not merge.
    or change the host computer, for example a file under `skills/vl-lab/` or an installer.
    A PR that changes the merge rules, an authorization record or the grant rule is never
    covered. If you are in doubt, the PR is not covered.
-6. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
+6. **Merge deploys to production.** A merge that starts a production deploy is the
+   [fixed gate](../vl-orch-codex/references/operator-grant.md#fixed-gates) "an action that
+   deploys to production". Read the Repo config row **Merge deploys to production** in
+   `docs/project-tracking/GITHUB-PROJECTS.md` of the default branch before the merge.
+
+   | Value | Result under a grant with the merge part |
+   | --- | --- |
+   | `no` | The other limits of this section apply. |
+   | `yes` | Each merge waits for the operator. |
+   | Blank or absent | Treated as `yes`. |
+   | `yes — allowed under a grant`, with a link to a dated entry in that repository's `docs/DECISIONS.md` that the operator decided | The other limits of this section apply. A PR that changes a database schema or runs a data migration still waits. |
+
+   Treat any other value as `yes`. Only the operator sets the fourth value. It opens a
+   fixed gate for one repository, so no seat and no grant sets it.
+7. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
    post a merge note on the owning issue. The note quotes the grant and gives the time of
    the grant, the tested head and the test counts. For a timed grant it also links the grant
    issue. The note is a record, not a grant. No seat merges because of a merge note.
-7. **Fail closed.** If one item fails or you cannot check it, do not merge. The PR waits
+8. **Fail closed.** If one item fails or you cannot check it, do not merge. The PR waits
    for the operator turn.
 
 Merge note shape (on the owning issue, after the §4c merge returns success):

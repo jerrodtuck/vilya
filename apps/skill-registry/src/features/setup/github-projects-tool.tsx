@@ -20,8 +20,8 @@ import { parseConfig } from "./github-projects-parse";
 /** Policy fields remain editable; clearing them explicitly records an unknown value. */
 function isPolicyField(key: string): boolean {
   return ["componentBaseline", "customComponentPolicy", "mergeAuthorization",
-    "localFolder", "ciRunnerLabels", "migrationTool", "migrationCommand",
-    "migrationStatus"].includes(key);
+    "mergeDeploysToProduction", "localFolder", "ciRunnerLabels", "migrationTool",
+    "migrationCommand", "migrationStatus"].includes(key);
 }
 
 /** Checklist key → config override. Empty non-policy fields mean "no override". */
@@ -53,6 +53,7 @@ export function overridesToPartial(overrides: FieldOverrides): Partial<GithubPro
       case "componentBaseline":
       case "customComponentPolicy":
       case "mergeAuthorization":
+      case "mergeDeploysToProduction":
       case "localFolder":
       case "ciRunnerLabels":
       case "defaultBranch":
@@ -198,6 +199,13 @@ export function GithubProjectsTool({
         and links the operator-decided dated entry in this repo&apos;s{" "}
         <code>docs/DECISIONS.md</code>. Setup keeps a recorded row exactly and never
         writes one. See <code>/vl-merge-pr</code> Standing merge authorization.
+      </p>
+
+      <p className="muted">
+        Merge deploys to production is a merge limit of a timed grant. Blank is
+        treated as <code>yes</code>: each merge then waits for the operator. Enter{" "}
+        <code>no</code> only if a merge does not deploy this product. Setup keeps a
+        recorded row exactly and never writes one.
       </p>
 
       <p className="muted">

@@ -144,6 +144,12 @@ function buildConfigSections(config: GithubProjectsConfig): string {
       config.mergeAuthorization.trim(),
       "optional; `none`, or the PR class plus a link to the operator-decided dated entry in this repo's `docs/DECISIONS.md` (see `/vl-merge-pr` Standing merge authorization); blank or `none` means no authorization",
     ],
+    // A blank row stays blank: regeneration must not record that a merge does not deploy.
+    [
+      "**Merge deploys to production**",
+      config.mergeDeploysToProduction.trim(),
+      "optional; `no`, `yes`, or the value that only the operator sets (see `/vl-merge-pr` Temporary operator grant); blank or no row is treated as `yes`",
+    ],
     // An empty cell means the default folder name; regeneration must not write one.
     [
       "**Local folder**",

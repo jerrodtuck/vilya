@@ -26,6 +26,8 @@ export interface GithubProjectsConfig {
   customComponentPolicy: string;
   /** Standing merge authorization row; empty means no row (no authorization). */
   mergeAuthorization: string;
+  /** Optional merge-limit row for a grant; empty is read as `yes` by `/vl-merge-pr` (#462). */
+  mergeDeploysToProduction: string;
   /** Optional other name for the local folder; empty means the default `local/` (#435). */
   localFolder: string;
   /** Optional `runs-on` labels for CI jobs; empty means not recorded, never guessed (#460). */
@@ -73,6 +75,7 @@ export function emptyConfig(): GithubProjectsConfig {
     componentBaseline: "",
     customComponentPolicy: "",
     mergeAuthorization: "",
+    mergeDeploysToProduction: "",
     localFolder: "",
     ciRunnerLabels: "",
     defaultBranch: "",
@@ -109,6 +112,8 @@ export function mergeConfig(
     componentBaseline: overrides.componentBaseline?.trim() ?? parsed.componentBaseline,
     customComponentPolicy: overrides.customComponentPolicy?.trim() ?? parsed.customComponentPolicy,
     mergeAuthorization: overrides.mergeAuthorization?.trim() ?? parsed.mergeAuthorization,
+    mergeDeploysToProduction:
+      overrides.mergeDeploysToProduction?.trim() ?? parsed.mergeDeploysToProduction,
     localFolder: overrides.localFolder?.trim() ?? parsed.localFolder,
     ciRunnerLabels: overrides.ciRunnerLabels?.trim() ?? parsed.ciRunnerLabels,
     defaultBranch: pick(overrides.defaultBranch, parsed.defaultBranch),
@@ -170,6 +175,7 @@ export function configChecklist(config: GithubProjectsConfig): ChecklistItem[] {
     item("componentBaseline", "Component baseline", config.componentBaseline),
     item("customComponentPolicy", "Custom component policy", config.customComponentPolicy),
     item("mergeAuthorization", "Merge authorization", config.mergeAuthorization),
+    item("mergeDeploysToProduction", "Merge deploys to production", config.mergeDeploysToProduction),
     item("localFolder", "Local folder", config.localFolder),
     item("ciRunnerLabels", "CI runner labels", config.ciRunnerLabels),
     item("defaultBranch", "Default branch", config.defaultBranch),
