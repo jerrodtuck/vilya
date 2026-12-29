@@ -232,6 +232,7 @@ items in the rule section "What this rule does not move". A `NOT CHECKED` line n
 location that the check did not see. Do not report full coverage.
 
 If the script prints `STOP`, report that the local files check did not run, with the error.
+If the script prints no output, the check did not run. Report that; do not report zero leftovers.
 
 ## 8. Completion report — observed, not intended
 
