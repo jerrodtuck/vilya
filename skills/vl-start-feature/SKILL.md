@@ -249,6 +249,7 @@ run before a real choice exists — see [/vl-chip](../vl-chip/SKILL.md) §2a.
 - **New defect mid-work** → new Bug issue (`/vl-update-docs`), link it, keep going.
 - Do **not** edit `docs/project-tracking/GITHUB-PROJECTS.md` on a feature branch unless this issue
   is about that config.
+- **CI workflows:** when you add or change a file under `.github/workflows/`, apply the [CI runner rule](../vl-handoff/references/ci-runners.md).
 - **VSA non-negotiable:** feature logic lives in its slice; the shared kernel holds
   contracts/primitives only; no coupling across product or feature boundaries (in .NET, no
   `ProjectReference` into a sibling product; in JS/TS, no cross-feature internal imports).
