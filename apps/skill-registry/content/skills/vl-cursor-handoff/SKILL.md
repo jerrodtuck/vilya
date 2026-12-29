@@ -108,6 +108,7 @@ You're the implementer for issue `#<N>`, working **only** in this worktree.
 
 - Build in the owning vertical slice named in the kickoff. Report progress on the
   issue/PR — the orchestrator only sees the board.
+- When you add or change a file under `.github/workflows/`, apply the [CI runner rule](../vl-handoff/references/ci-runners.md).
 - At a real design fork: stop, comment 2–3 options with costs + your recommendation
   on the issue, and wait for the operator.
 - If the kickoff marks **Investigate-first / hard-stop**: investigate, post

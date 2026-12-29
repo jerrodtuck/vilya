@@ -234,6 +234,37 @@ location that the check did not see. Do not report full coverage.
 If the script prints `STOP`, report that the local files check did not run, with the error.
 If the script prints no output, the check did not run. Report that; do not report zero leftovers.
 
+## 7c. CI runners close-out — report hosted runners (#450)
+
+The [CI runner rule](../vl-handoff/references/ci-runners.md) applies to each changed file under
+`.github/workflows/`. This step reports each `runs-on` in those files. It changes nothing and
+decides no approval.
+
+1. After the last commit of the branch, run the bundled [ci-runners.mjs](scripts/ci-runners.mjs):
+
+   ```bash
+   node <absolute-vl-finish-feature>/scripts/ci-runners.mjs "<absolute worktree path>"
+   ```
+
+   The script compares the worktree with its merge base with the default branch of `origin`.
+   It reads the repository visibility with `gh repo view`.
+2. Read the output. Each result line names the file, the job and the value.
+
+   | Line | Meaning | Action |
+   |------|---------|--------|
+   | `HOSTED` | A GitHub-hosted runner label | If the repository is not public, give the link to the operator's yes for that workflow. |
+   | `SELF-HOSTED` | The labels include `self-hosted` | None |
+   | `NOT CHECKED` | The script cannot resolve the value or the visibility | Copy the line into the completion comment. |
+
+3. Without that link for a `HOSTED` line, the completion comment says **not ready**.
+   For a `PUBLIC` repository, no `HOSTED` line makes the change not ready.
+4. Copy each `HOSTED` line, with its link, and each `NOT CHECKED` line into the completion comment (§8).
+
+A `NOT CHECKED` line is not a pass. Do not report full coverage.
+
+If the script prints `STOP`, report that the CI runner check did not run, with the error.
+If the script prints no output, the check did not run. Report that; do not report zero hosted runners.
+
 ## 8. Completion report — observed, not intended
 
 When this skill opens a PR, the chip/worker completion comment on the issue must state the
@@ -242,6 +273,8 @@ or `observed: Refs #317 in PR body` — **never** the keyword the brief/template
 §7 failed or keyword still absent → do not claim success; say the keyword is missing.
 When §7a ran, the comment also lists the Docker items removed and any removal that failed.
 The comment gives the §7b result: each `LEFTOVER` line and each `NOT CHECKED` line, or the
+statement that the check did not run.
+The comment gives the §7c result: each `HOSTED` and `NOT CHECKED` line and each **not ready**, or the
 statement that the check did not run.
 
 ## Honesty bar
