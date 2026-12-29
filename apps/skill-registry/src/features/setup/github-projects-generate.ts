@@ -150,6 +150,12 @@ function buildConfigSections(config: GithubProjectsConfig): string {
       config.localFolder.trim() === "" ? "" : codeValue(config.localFolder, ""),
       "optional; another name for the folder of local files that do not belong in git; blank or no row means `local/` (see the local files rule in `vl-handoff`)",
     ],
+    // An empty cell means not recorded; regeneration must not guess a runner label.
+    [
+      "**CI runner labels**",
+      config.ciRunnerLabels.trim() === "" ? "" : codeValue(config.ciRunnerLabels, ""),
+      "optional; the `runs-on` labels for a private repository, for example `self-hosted, windows`; a public repository writes `hosted (public repository)` (see the CI runner rule in `vl-handoff`)",
+    ],
     [
       "Default branch",
       backtick(orPlaceholder(config.defaultBranch, PLACEHOLDER.defaultBranch)),
