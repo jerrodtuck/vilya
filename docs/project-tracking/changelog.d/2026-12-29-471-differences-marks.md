@@ -1,0 +1,1 @@
+- **#471** — The "Verified matrix" table on `/differences` shows code as code and bold text as bold, not as Markdown marks.
