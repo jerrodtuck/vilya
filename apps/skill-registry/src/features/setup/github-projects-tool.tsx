@@ -230,7 +230,17 @@ export function GithubProjectsTool({
       <p className="muted">
         A job in a private repository runs on a self-hosted runner of the
         operator by default. A GitHub-hosted runner needs the operator&apos;s yes
-        for that workflow. A public repository keeps hosted runners. Read the{" "}
+        for that workflow. A public repository keeps hosted runners. Standard
+        GitHub-hosted runners are free for a public repository, and larger
+        runners are billed (
+        <a
+          href="https://docs.github.com/en/billing/concepts/product-billing/github-actions"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Actions billing
+        </a>
+        ). Read the{" "}
         <a href={CI_RUNNERS_RULE_URL} target="_blank" rel="noreferrer">
           CI runner rule
         </a>

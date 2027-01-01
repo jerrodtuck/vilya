@@ -142,7 +142,7 @@ test('prints each runs-on of each changed workflow file', t => {
   assert.ok(output.includes('HOSTED | .github/workflows/untracked.yaml | job build | windows-latest'), output);
   assert.ok(!output.includes('PUBLIC') && !output.includes('NOT CHECKED'), output);
 
-  assert.ok(format(report(base, host('PUBLIC'))).includes('PUBLIC | the rule does not require a self-hosted runner'));
+  assert.ok(format(report(base, host('PUBLIC'))).includes('PUBLIC | a hosted runner is correct here'));
   const unknown = format(report(base, () => null));
   assert.ok(unknown.includes('NOT CHECKED | repository visibility'), unknown);
   assert.ok(!unknown.includes('PUBLIC |'), unknown);
@@ -173,4 +173,15 @@ test('vl-finish-feature gives the command, the not-ready rule and the report', (
     '](scripts/ci-runners.mjs)', 'scripts/ci-runners.mjs "<', '**not ready**',
     'If the script prints no output, the check did not run.', 'The comment gives the §7c result',
   ]) assert.ok(finish.includes(fact), fact);
+});
+
+// Prevents: a public repository keeps a job that runs a stranger's code on the operator's machine.
+test('says not ready for a self-hosted label in a public repository only', t => {
+  const { base } = repository(t);
+  write(path.join(base, '.github/workflows/new.yml'), job('runs-on: [self-hosted, windows]'));
+  const line = 'SELF-HOSTED IN PUBLIC | .github/workflows/new.yml job build | not ready: a public repository keeps hosted runners';
+  assert.ok(format(report(base, host('PUBLIC'))).split('\n').includes(line));
+  assert.ok(!format(report(base, host('PRIVATE'))).includes('IN PUBLIC'));
+  assert.ok(!format(report(base, () => null)).includes('IN PUBLIC'));
+  assert.ok(read('skills/vl-finish-feature/SKILL.md').includes('| `SELF-HOSTED IN PUBLIC` |'));
 });

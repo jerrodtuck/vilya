@@ -30,7 +30,7 @@ The refusal comes before a lock, a lease write and a VM action. The lease keeps 
 - The limits are fixed. They do not change when the `LongPathsEnabled` host setting is 1. Thus plain tools can open the evidence on each host.
 - Reason: Windows accepts a plain file path of 259 characters. The host-evidence export of a return adds 111 characters below the context path. A session adds `\preflight` (10 characters) for that return.
 - `Reserve-TestVm.ps1` has no artifacts path. After a refused direct entry, the lease is unchanged. Call the entry again with a shorter path. A refused Resume does not consume its recovery record.
-- Use a short private root, for example `%USERPROFILE%\vilya-lab\<run>`. A chip's `side-session-notes` folder is too long for session artifacts: its root has more than 120 characters.
+- Put the files of a run in `local/lab/<run>/` of the main clone. If a path is too long for the lab, stop and report it.
 - The guest decides the names below `results`, and the engine does not check them. A name that does not fit can still fail the export and block the slot.
 - Room below `results` at the session limit: 99 characters for a file path and 87 for a folder path. The session's `first-export` copy sets these numbers.
 - Room below `results` at the direct limit of 148: 102 characters for a file path and 90 for a folder path. These two numbers are arithmetic and are not tested.
