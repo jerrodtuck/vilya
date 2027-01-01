@@ -26,9 +26,6 @@ Two exemptions stay:
 | File length | 400 lines |
 | Function length | 60 body lines |
 
-**Blazor, until the operator decides (#481):** the file limit keeps its present value of about 1000 lines.
-All other rules of this file apply to Blazor.
-
 A file above the file limit is a 🔴 Blocker. A function above 60 body lines is a 🔴 Blocker.
 Each limit applies to what a PR changes or adds. The ratchet below gives the result.
 

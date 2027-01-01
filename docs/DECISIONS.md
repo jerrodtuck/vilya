@@ -18,9 +18,9 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 - Fork 1: a changed file that is shorter and still above the limit passes, and the review names it. Rejected: an exception each time, and a blocker until the file is under the limit.
 - Fork 2: for a React or Razor component, 60 lines counts the logic. Returned markup counts in the file only. Logic inside a markup expression is a finding. Rejected: markup included, and a second number for components.
 
-**Blazor:** The operator keeps 400 lines and orders a measurement first ([comment 8286831733](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8286831733)). Until then the Blazor file limit keeps its present value of about 1000 lines. The change is a later PR under #481.
+**Blazor:** The file limit changes from about 1000 lines to 400. The operator kept 400 and asked for a measurement first ([comment 8286831733](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8286831733)). The [measurement](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8287172421) does not show that 400 is wrong: 7.0 % of the C# files are above it. 16 of 57 measured Razor files are above 400, all in one repository; the Architect or the operator can set a different `.razor` value later.
 
-**Accepted cost:** The value 60 has no measurement. A large file can stay large for many PRs.
+**Accepted cost:** The value 60 had no measurement when the operator decided it; the measurement of 2027-01-01 shows no stack where it is wrong. A large file can stay large for many PRs.
 
 **Evidence:** [#481](https://github.com/jerrodtuck/vilya/issues/481) (body, plan comment 8284872291, measurement comment 8285606357); base `a2b6b75206a271dfb5dedb6ebcd56c1113b7804e`. Not verified: no review has run on another repository, and the audit mode has not run.
 
