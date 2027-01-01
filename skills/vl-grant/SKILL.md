@@ -74,7 +74,7 @@ Do this first.
 | --- | --- |
 | `dispatch` | Dispatch: start chips. |
 | `accept` | PR acceptance: accept a PR or return it. It does not merge. |
-| `merge` | Merge: merge inside the merge limits. |
+| `merge` | Merge: merge a PR of any merge routing, inside the merge limits. |
 | `decisions` | Decisions: decide a fork. |
 | `all` | The four parts above. Name the four in your reply and on the grant issue. |
 
@@ -128,7 +128,8 @@ Do these steps in order. If one step fails, there is no grant.
 5. **Repository.** Make sure that the repo config exists, that you can create the grant
    issue and that you can read the session identity.
 6. **Show it.** Name the parts. Give the end in local time and in UTC. Say what the grant
-   never covers, with the two links.
+   never covers, with the two links. With the merge part, also say that a PR can merge
+   before the operator looks at it or before its live check, and that the report lists each one.
 7. **Record.** Create the grant issue as the rule says. For the quoted grant, use the
    line that the operator typed. Link the issue in your reply.
 8. **Warn.** Name the conditions that stop unattended work, as below.
@@ -140,6 +141,8 @@ normal chat.
 
 Warn about each one. Change no permission mode, no sleep setting and no other setting.
 
+- With the merge part: the repo config row **Merge deploys to production** of the default
+  branch stops each merge. Say that merges wait in this repository, and name the value.
 - A permission mode that asks for approval.
 - A computer that sleeps.
 - A closed app.

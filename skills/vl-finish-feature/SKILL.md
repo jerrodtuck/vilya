@@ -129,6 +129,8 @@ merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediati
   say in the PR that you did.
 - **Done-done** (`tests-only` / `local-smoke`): PR body includes `Closes #<issue>` — a
   `local-smoke` needs early worker evidence and any declared operator confirmation before merge.
+  Record the steps, the result and the tested head of your smoke in the PR. Under a grant,
+  the [merge limits](../vl-merge-pr/SKILL.md#temporary-operator-grant) use that record.
 - **Live retest owed** (`live-only`): use `Refs #<issue>`; after merge move to **Verifying**;
   close → Done only after live confirmation.
 - Structure: **Summary** · **Remaining / deferred** (linked issues) · **Verification** ·

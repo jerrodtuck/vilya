@@ -64,7 +64,7 @@ legacy removal/kill advice. Sidebar chat archival does not archive a worktree.
 > [standing merge authorization](#standing-merge-authorization) that the operator recorded
 > in advance for a `tests-only` PR, and a current
 > [temporary operator grant](#temporary-operator-grant) that the operator gave in the
-> orch's own chat for a `tests-only` PR. Repo / test command / default branch come from
+> orch's own chat for a PR of any merge routing. Repo / test command / default branch come from
 > this repo's `docs/project-tracking/GITHUB-PROJECTS.md` config block.
 > [/vl-adhd](../vl-adhd/SKILL.md) (shared writing policy — load it).
 
@@ -378,8 +378,8 @@ The §5 return, board check and prune handoff still apply after the merge.
 
 ## Temporary operator grant
 
-This section is the second exception to the operator merge turn (#422, scope confirmed
-by the operator 2026-12-20; timed grant #451). The grant rule is one shared file,
+This section is the second exception to the operator merge turn (#422; timed grant #451;
+each merge routing #475, operator words 2027-01-01). The grant rule is one shared file,
 [operator grant](../vl-orch-codex/references/operator-grant.md). It holds the source, the
 parts, the time, the end, the record, the identity check, the decisions and the report.
 Read it in full. This section holds only the merge limits of a grant.
@@ -391,12 +391,23 @@ check it, do not merge.
    check of that file before the merge.
 2. **One PR is different.** A go that names one PR is the normal operator turn. This
    section does not limit it.
-3. **Class.** Item 4 (Class) of [Standing merge authorization](#standing-merge-authorization)
-   applies. Only merge routing `tests-only` qualifies. `local-smoke`, `live-only` and a
-   missing routing go to the operator.
+3. **Class.** A PR of each merge routing qualifies. The class limit of the standing
+   authorization does not apply to a grant. For a covered PR, this table replaces the
+   operator smoke and the operator confirmation of §1 and §2.
+
+   | Merge routing | Needed before the merge, with the gates of item 4 | PR keyword | After the merge |
+   | --- | --- | --- | --- |
+   | `tests-only` | Nothing more. | `Closes #<N>` | Done. |
+   | `local-smoke` | The smoke that the builder ran on its own stack. The PR records the steps, the result and the tested head. The result is a pass. | `Closes #<N>` | Done. The operator looks at the change after the merge. |
+   | `live-only` | Nothing more. The live check is after the merge. | `Refs #<N>` | Move the issue to Verifying. It goes to Done only after the live check. |
+   | Missing | The orch finds the routing from the issue and the diff, and records it on the issue. Then the row of that routing applies. If the routing is not clear, use the `live-only` row. | As that row | As that row |
+
+   The smoke must be from the pinned head, or from an earlier head with the same product
+   source. An absent or failed smoke goes to the operator.
 4. **Gates.** All gates in item 5 (Minimum gates) of
    [Standing merge authorization](#standing-merge-authorization) must hold. Use that list.
-   This section keeps no second copy of it.
+   This section keeps no second copy of it. One gate is different: the keyword of item 3
+   replaces the close keyword of that list.
 5. **Never covered.** Lab or host work is never covered. Lab or host work runs on or changes
    a lab VM or the host computer. It also includes code or instructions that control a lab VM
    or change the host computer, for example a file under `skills/vl-lab/` or an installer.
@@ -418,7 +429,8 @@ check it, do not merge.
    fixed gate for one repository, so no seat and no grant sets it.
 7. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
    post a merge note on the owning issue. The note quotes the grant and gives the time of
-   the grant, the tested head and the test counts. For a timed grant it also links the grant
+   the grant, the tested head, the merge routing and the test counts. For `local-smoke` it
+   links the smoke record. For a timed grant it also links the grant
    issue. The note is a record, not a grant. No seat merges because of a merge note.
 8. **Fail closed.** If one item fails or you cannot check it, do not merge. The PR waits
    for the operator turn.
@@ -427,7 +439,8 @@ Merge note shape (on the owning issue, after the §4c merge returns success):
 
 ```text
 Merged PR #<n> under a temporary operator grant, given <time> in this orch's chat: "<grant quote>".
-Grant issue #<g> (timed grant only). Tested head <sha>; routing tests-only; Test command <command>: <counts>; crucible Ready.
+Grant issue #<g> (timed grant only). Tested head <sha>; routing <routing>; Test command <command>: <counts>; crucible Ready.
+Smoke record: <link> (local-smoke only). Still owed: <operator look | live check | none>.
 ```
 
 The §5 return, board check and prune handoff still apply after the merge.

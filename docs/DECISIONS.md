@@ -2,6 +2,21 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-01 — The merge part of an operator grant covers each merge routing (#475)
+
+**Decision:** A grant with the merge part covers a PR of each merge routing: `tests-only`, `local-smoke`, `live-only` and a missing routing. For `local-smoke`, the recorded smoke of the builder on its own stack is enough, and the operator looks after the merge. A `live-only` PR keeps `Refs` and its issue goes to Verifying. For a missing routing, the orchestrator records a routing first. Operator words: "change grant rules to cover all merges." (operator-direct in the Nenya orchestrator chat, 2027-01-01T05:51Z, relayed to this change; the same words are recorded on #475 from the iant orchestrator chat). This entry has effect when the operator merges its PR.
+
+**Replaces in the 2026-12-20 entry (#422):** the class limit `tests-only`, for a grant of each kind. That entry rejected "any routing" as option C. The standing merge authorization (#379) keeps its class limit.
+
+**Options considered:**
+1. Keep `tests-only` — cost: in a repository where most PRs are `local-smoke` or `live-only`, a grant merges almost nothing.
+2. `live-only` only after its live test passed before the merge, with a row that opts in for each repository (#475, options A and B) — cost: one more row for each repository, and narrower than the operator's words.
+3. **Each merge routing, with every other gate** ← chosen.
+
+**Unchanged:** the fixed gates, lab or host work, the row **Merge deploys to production** (blank is `yes`), and the operator turn for a PR that changes the merge rules, an authorization record or the grant rule.
+
+**Accepted cost:** Under a grant, no person looks at a `local-smoke` change before it merges, and a `live-only` change is on the default branch before its live check. A wrong change needs a revert or a second PR.
+
 ## 2026-12-29 — `/vl-grant` is the command for the timed grant, and a merge that deploys waits (#462)
 
 **Decision:** A new skill, `vl-grant`, gives, shows and revokes a timed operator grant. The typed line of the operator is the grant message. Only the operator starts the skill. `all` counts only as a word of the typed command. On a host where the typed command has no measured form, the skill gives no grant. During a grant with the decision part, the Architect rules after a check of the grant issue, and a ruling clears no fixed gate and no merge limit. A merge that deploys to production waits for the operator, unless the Repo config row **Merge deploys to production** says otherwise. Architect ruling on #462 (comment 8175885926), asked for by the operator on 2026-12-28. Plan: comment 8188897051.
