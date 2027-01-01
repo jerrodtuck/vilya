@@ -311,9 +311,10 @@ above, but the following host dispatch/monitor instructions do not apply.
 
 `/vl-chip` dispatch is **orchestrator-only**. If this session is seated as `/vl-arch`,
 `/vl-plan`, `/vl-ask`, or any seat that is not `/vl-orch-cursor` / `/vl-orch-claude` / `$vl-orch-codex`, **decline**
-— one line: "chip dispatch is orch-owned: on Claude Code use `/vl-chip` in the `/vl-orch-claude` session; on Codex use
-the dispatch of `$vl-orch-codex`; on Cursor use the Task dispatch of `/vl-orch-cursor`, which is not `/vl-chip`" — and stop. Do not call `spawn_task` from here. This file's steps below do not
-outrank the seat's Never list just because they're written down (the #306 failure: a
+— one line: "chip dispatch is orch-owned: on Claude Code use `/vl-chip` in the `/vl-orch-claude`
+session; on Codex use the dispatch of `$vl-orch-codex`; on Cursor use the Task dispatch of
+`/vl-orch-cursor`, which is not `/vl-chip`" — and stop. Do not call `spawn_task` from here. This
+file's steps below do not outrank the seat's Never list just because they're written down (the #306 failure: a
 `/vl-arch` session ran orch-only skills because their body read like license to proceed).
 
 ## What a chip is
