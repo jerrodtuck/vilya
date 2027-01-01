@@ -202,6 +202,19 @@ gh api repos/<owner>/<repo>/pulls/<n> --jq .state
 `closed` passes. It includes a merged PR. `open`, or no result, means skip. The branch `pr-<n>`
 has no remote branch, so the other tests of gate 5 do not apply to this row.
 
+**Commit test for PR check rows:** this is also part of gate 5. A person can make a commit on
+`pr-<n>`. Each commit on the branch must be in the head of PR `<n>`:
+
+```bash
+git fetch origin "pull/<n>/head" && git rev-list "pr-<n>" --not FETCH_HEAD
+```
+
+| Result | Verdict |
+|--------|---------|
+| Exit 0 and no output | The row passes. |
+| Exit 0 and one or more commit IDs | `skip: local commits`. Print each commit below the row with `git log --oneline --no-walk <id> …`. |
+| The fetch fails, or a command gives an error | `skip: not checked`. Prune skips the row. |
+
 **Do not require `claude/*` for `.claude/worktrees/`** — that would skip every daytime tree.
 Never delete locals outside that pairing. Never delete the default branch.
 
@@ -272,6 +285,7 @@ PATH | BRANCH | PR | REMOTE | VERDICT
 ...  | feat/224-… | MERGED #239 | gone | eligible   # daytime leftover
 ...  | claude/… | — | — | skip (live session)
 ...  | pr-61 | MERGED #61 | — | eligible   # PR check checkout
+...  | pr-62 | CLOSED #62 | — | skip: local commits   # commits printed below the row
 ...  | worktree-spike | — | — | not removed: unknown name
 ```
 

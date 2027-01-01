@@ -157,6 +157,9 @@ Blockers unless the author justifies clearly (canon: HackSoft Django Styleguide)
 
 ## Django layer — guidance, not blockers (stack-specific)
 
+Never edit an applied migration; add a new one. The
+[database rule](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database) makes this a 🔴. This rule is not guidance.
+
 Non-blocking 🟡 review questions for the Django layer. Escalate one to 🔴 only when it breaks a
 security or boundary line — secrets in templates / client-bound context, validation dropped at the
 boundary — (then it's a blocker *on those grounds*, not on Django style):
@@ -173,10 +176,8 @@ boundary — (then it's a blocker *on those grounds*, not on Django style):
   arguments and never touch `request` / transport. Model-level rules: prefer DB constraints when
   expressible; `clean` for simple non-relational checks, with `full_clean()` called in the service
   before save.
-- **Migrations discipline** — never edit an applied migration; add a new one. This is not guidance: the
-  [database rule](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database) makes it a 🔴. Data migrations stay
-  separate from schema migrations. A squash or a backwards-incompatible migration deserves its own
-  PR, not a ride-along.
+- **Migrations discipline** — data migrations stay separate from schema migrations. A squash or a
+  backwards-incompatible migration deserves its own PR, not a ride-along.
 - **Signals as a last resort** — per the canon, signals are for connecting things that should *not*
   know about each other (and cache invalidation) — never for structuring the domain. A signal
   between two apps that already know each other should be an explicit service call.

@@ -52,6 +52,7 @@ The host refuses the Write tool on a path in the main clone for that worker.
 - The worker does not write to `local/` of the main clone.
 - The worker keeps its short-lived files in the host scratch folder and deletes them.
 - The worker gives its results on the owning issue.
+- The worker starts no lab run. It prepares the change and asks for the run on the owning issue. A session in the main clone runs the lab.
 - If evidence must stay, the worker does not delete it. The completion comment says so and gives the scratch path.
   Write a path in the user profile with `%USERPROFILE%`, not with the user name.
 - The orchestrator, which runs in the main clone, saves that evidence in `local/evidence/<issue>/` at acceptance.
