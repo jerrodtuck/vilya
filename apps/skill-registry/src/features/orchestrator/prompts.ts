@@ -271,7 +271,7 @@ Before any brief, board mutation, checkout creation (including managed create_wo
     items: [
       {
         label: "Guardrails",
-        text: "Build it in the owning slice only — shared kernel stays contracts/ports, no ProjectReference into a sibling product. Flag it if this wants to push a file past ~1k lines.",
+        text: "Build it in the owning slice only — shared kernel stays contracts/ports, no ProjectReference into a sibling product. Flag it if this wants to break a size limit of the code structure rules.",
       },
     ],
   },
