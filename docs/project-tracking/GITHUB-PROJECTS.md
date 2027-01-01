@@ -281,7 +281,7 @@ labels are repo-specific — create them from the repo's config file's Area labe
 
 `needs:operator` means: an answer or an action of the operator is open on this issue, and
 other work does not stop for it. `needs:decision` keeps its meaning: the work on the issue is
-stopped at a fork. [`/vl-wdunfm`](../../skills/vl-wdunfm/SKILL.md) lists both.
+stopped at a fork. [`/vl-inbox`](../../skills/vl-inbox/SKILL.md) lists both.
 
 **A seat that puts a question or an action to the operator on an issue** posts one comment for
 each item and adds `needs:operator` in the same turn. The comment starts with:

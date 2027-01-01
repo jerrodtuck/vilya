@@ -49,12 +49,12 @@ describe("vl-grant listing (#462)", () => {
   });
 });
 
-describe("vl-wdunfm listing (#476)", () => {
+describe("vl-inbox listing (#476)", () => {
   // Failure prevented: the site lists the skill as one that a model can start.
   it("is a process skill that only the operator starts", () => {
-    const listed = loadSkill("vl-wdunfm");
+    const listed = loadSkill("vl-inbox");
     expect(listed).not.toBeNull();
-    expect(categorize("vl-wdunfm")).toBe("process");
+    expect(categorize("vl-inbox")).toBe("process");
     expect(invocationOf(listed!)).toBe("manual only");
   });
 });

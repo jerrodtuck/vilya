@@ -57,6 +57,8 @@ has no record other than its merge notes.
 
 At grant time, open one issue in the orch's own repo. Use the two commands of the repo
 config for a new issue. Start the body with `<!-- vilya-handoff:v1 mode=record-only -->`.
+The second line of the body is `<!-- vilya-grant:v1 -->`. It lets
+[vl-inbox](../../vl-inbox/SKILL.md) find the issue. It is not proof of a grant and gives none.
 The grant issue is not work: never plan, rank or dispatch it. The body has these six fields:
 
 1. The grant, quoted. Quote only the words that give the grant.

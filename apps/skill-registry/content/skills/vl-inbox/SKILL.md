@@ -1,17 +1,17 @@
 ---
-name: vl-wdunfm
+name: vl-inbox
 description: |
-  /vl-wdunfm (what do you need from me): one list of what waits for you in this repository.
-  Read-only. Decisions, merges, live checks, questions and actions, from the durable records.
-  Use when the operator types /vl-wdunfm.
+  /vl-inbox (what do you need from me): one list of what waits for you in this repository.
+  Read-only. Decisions, merges, live checks, questions, actions and grants, from the durable records.
+  Use when the operator types /vl-inbox.
 disable-model-invocation: true
 codex-support: "shared-compatible"
 codex-notes: "Read-only list from GitHub records; a Codex run of this skill is not verified until one is observed."
-codex-invocation: "$vl-wdunfm"
+codex-invocation: "$vl-inbox"
 codex-prerequisites: "Repo config of the current repository and authenticated GitHub read access with gh."
 ---
 
-# What do you need from me
+# Inbox: what do you need from me
 
 This skill gives one list of each thing that waits for the operator in one repository,
 from the durable records, with a link for each item. It is a helper, as
@@ -92,6 +92,10 @@ Use REST for each read but the board. Read all pages (`--paginate`).
    no routing, write "routing not declared".
 6. For `local-smoke`, name the check that the operator owes, from the verify plan of the
    kickoff.
+7. For each PR that is left, read `gh api "repos/R/pulls/N"`. With `mergeable` `false` or
+   `mergeable_state` `dirty`, the PR has a merge conflict. It waits for the worker, so leave it
+   out. With no value (`null`), read it a second time. With no value again, keep the PR and add
+   "merge conflict not checked" to its line.
 
 A PR that a grant can merge stays in this group. This skill does not decide what a grant
 covers.
@@ -112,7 +116,7 @@ An item is an open issue of this repository with board Status `Verifying`.
 5. For each item, read its comments. Name the live check from the verify plan of the
    kickoff. With none, write "live check not declared".
 
-### E. Open questions and actions
+### D. Open questions and actions
 
 1. `gh api --paginate "repos/R/issues?labels=needs:operator&state=open&per_page=100"`.
    Skip a result that has a `pull_request` field.
@@ -121,6 +125,23 @@ An item is an open issue of this repository with board Status `Verifying`.
 4. With the label and no ask comment at all, give one item: the issue title and the words
    "question not marked".
 5. When each ask has an answer, give no item.
+
+### E. Grants
+
+A grant issue is an issue with `<!-- vilya-grant:v1 -->` as the second line of its body, as
+[Record and identity](../vl-orch-codex/references/operator-grant.md#record-and-identity) says.
+The marker helps this search. It is not proof of a grant, and this list gives no grant.
+Count a grant issue and its comments only with the `author_association` values above.
+
+1. Open grants: `gh api --paginate "repos/R/issues?state=open&per_page=100"`.
+2. Ended grants: `gh api --paginate "repos/R/issues?state=closed&since=TIME&per_page=100"`,
+   where `TIME` is 72 hours before now, in UTC. Keep an issue only if its `closed_at` is
+   `TIME` or later.
+3. Give one line for each grant issue:
+   - open: "open until" and the end time from the record. If that time has passed, write
+     "end passed, issue still open";
+   - closed: "ended, report posted". The report is the last comment. With no comment, write
+     "ended, no report".
 
 ### Open asks
 
@@ -158,7 +179,8 @@ Live checks
 Questions and actions
 - <link> <question or action> Recommended: <answer>
 
-Grants are not in this list. An absent line does not mean that no grant is open. To check, type /vl-grant status in the orchestrator session.
+Grant
+- <link> <open until TIME | ended, report posted>
 
 Not read: <source>
 
@@ -172,11 +194,10 @@ From this session, not on an issue
   number from low to high. A PR takes the priority of its owning issue.
 - One line for each item. Shorten a long title or check, but keep the exact question.
 - Leave out an empty group.
-- The line about grants is fixed. Put it in each output, word for word.
 - `From this session, not on an issue` is optional. Use it for an item that this session
   knows and no issue holds.
-- With no item and no failed read, the output is two lines:
-  `Nothing waits for you in <owner/repo> (read <UTC time>).` and the line about grants.
+- With no item and no failed read, the output is the one line
+  `Nothing waits for you in <owner/repo> (read <UTC time>).`
 
 ## Failed reads
 
@@ -189,21 +210,22 @@ page set or a quota of `0`. For each failed read, add one line with the source:
 | Open PRs | `Not read: merges (open PRs)` |
 | The quota, the board or the Repo config board rows | `Not read: board Status (live checks)` |
 | Issues with `needs:operator` | `Not read: questions and actions (needs:operator)` |
+| Open or closed issues for grants | `Not read: grants` |
 | Comments, checks or the state of one issue or PR | `Not read: <comments, checks or state> of #N` |
 
 Keep an item that you read in part, and write "not read" for the part that is absent. A PR
 with checks that you could not read is not in Merges; its `Not read` line names it.
 
 If a read failed, never write that nothing waits. With a failed read and no item, the
-output gives only the `Not read` lines and the line about grants.
+output gives only the `Not read` lines.
 
 ## Hosts
 
 | Host | Invocation | Runtime |
 | --- | --- | --- |
-| Claude Code | `/vl-wdunfm` | Live check of #476 owed. |
-| Codex desktop | `$vl-wdunfm` | Not verified. |
-| Cursor | `/vl-wdunfm` | Not verified. |
+| Claude Code | `/vl-inbox` | Live check of #476 owed. |
+| Codex desktop | `$vl-inbox` | Not verified. |
+| Cursor | `/vl-inbox` | Not verified. |
 
 ## New-model recalibration
 

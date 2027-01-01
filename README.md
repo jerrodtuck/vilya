@@ -30,7 +30,7 @@ vilya/
 │   ├── crucible-ml/            # review: same, Python ML/data dialect
 │   ├── crucible-go/            # review: Go packages, one package per feature
 │   ├── vl-grant/               # operator only: give, show and revoke a timed grant
-│   ├── vl-wdunfm/              # operator only: one list of what waits for you
+│   ├── vl-inbox/              # operator only: one list of what waits for you
 │   └── planner/                # autonomous: drain needs:plan → plan:ready (Fable)
 ├── apps/
 │   └── skill-registry/         # Next.js (VSA) app — The Dev Loop site + registry
@@ -57,7 +57,7 @@ See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live si
 - **Python selection:** choose `vl-crucible-python` for general packages, CLI tools, automation and jobs; use the matching FastAPI, Django or ML variant for specialized projects. Select one variant per repo.
 - **Go selection:** choose `vl-crucible-go` for Go services, commands and libraries. A small command or a protocol library is exempt from its slice rules.
 - **Unattended work:** in an orchestrator session, `/vl-grant` shows, gives and revokes a timed operator grant. Only the operator starts it. On Codex and Cursor it shows an example message and gives no grant.
-- **What waits for you:** `/vl-wdunfm` gives one read-only list of the decisions, merges, live checks, questions and actions that wait for the operator in the repository. Grants are not in it.
+- **What waits for you:** `/vl-inbox` gives one read-only list of the decisions, merges, live checks, questions, actions and grants that wait for the operator in the repository.
 - **Happy path:** `/start-feature` → implement → crucible → `/finish-feature` →
   `/merge-pr`. `/update-docs` is routing only.
 - **The registry app** reads `skills/` as its source of truth (via `SKILLS_DIR`)

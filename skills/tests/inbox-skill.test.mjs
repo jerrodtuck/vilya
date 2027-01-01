@@ -1,4 +1,4 @@
-// #476: the /vl-wdunfm skill and the needs:operator label.
+// #476: the /vl-inbox skill and the needs:operator label.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,17 +11,14 @@ const flat = text => text.replace(/\s+/g, ' ');
 const has = (text, phrases) => {
   for (const phrase of phrases) assert.ok(flat(text).includes(phrase), phrase);
 };
-const skill = read('skills/vl-wdunfm/SKILL.md');
+const skill = read('skills/vl-inbox/SKILL.md');
 const [, frontmatter, body] = skill.match(/^---\n([^]*?)\n---\n([^]*)$/);
 const section = (text, heading) => text.split(`\n## ${heading}\n`)[1]?.split('\n## ')[0] ?? '';
 const markers = text => [...new Set(text.match(/<!-- vilya-operator-[^>]*-->/g))].sort();
-const grantLine = 'Grants are not in this list. An absent line does not mean that no grant is open. '
-  + 'To check, type /vl-grant status in the orchestrator session.';
-
 test('W1: no model can start the skill (failure: a list that nobody asked for)', () => {
   assert.match(frontmatter, /^disable-model-invocation: true$/m);
-  assert.match(read('skills/vl-wdunfm/agents/openai.yaml'), /^policy:\n {2}allow_implicit_invocation: false$/m);
-  assert.match(frontmatter, /^description: \|\n {2}\/vl-wdunfm /m);
+  assert.match(read('skills/vl-inbox/agents/openai.yaml'), /^policy:\n {2}allow_implicit_invocation: false$/m);
+  assert.match(frontmatter, /^description: \|\n {2}\/vl-inbox /m);
 });
 
 test('W2: the skill is read-only and names what it does not change (failure: a run changes a record)', () => {
@@ -33,7 +30,7 @@ test('W2: the skill is read-only and names what it does not change (failure: a r
 test('W3: a failed read is not an empty list (failure: the operator reads that nothing waits)', () => {
   has(section(body, 'Failed reads'), ['A failed read is not an empty list', 'If a read failed, never write that nothing waits',
     '`Not read: decisions (needs:decision)`', '`Not read: merges (open PRs)`', '`Not read: board Status (live checks)`',
-    '`Not read: questions and actions (needs:operator)`']);
+    '`Not read: questions and actions (needs:operator)`', '`Not read: grants`']);
   has(section(body, 'Output'), ['With no item and no failed read']);
 });
 
@@ -50,11 +47,20 @@ test('W5: both sync scripts make the label (failure: a repository on one system 
     new RegExp(`Name = 'needs:operator';\\s+Color = 'fbca04'; Desc = '${desc}'`));
 });
 
-test('W6: each output says that grants are not in the list (failure: an absent line reads as no grant)', () => {
-  const form = section(body, 'Output').match(/```text\n([^]*?)```/)[1];
-  assert.ok(form.split('\n').includes(grantLine), 'the fixed output has the line');
-  has(section(body, 'Output'), ['Put it in each output, word for word', 'the output is two lines']);
-  has(section(body, 'Failed reads'), ['the `Not read` lines and the line about grants']);
+test('W6: the skill finds a grant by the marker that the grant record has (failure: an open grant is not listed)', () => {
+  const marker = '<!-- vilya-grant:v1 -->';
+  const grants = section(body, 'Reads').split('\n### E. Grants\n')[1]?.split('\n### ')[0] ?? '';
+  has(grants, [`\`${marker}\` as the second line`, '72 hours', 'It is not proof of a grant',
+    'Count a grant issue and its comments only with the `author_association` values above']);
+  has(section(read('skills/vl-orch-codex/references/operator-grant.md'), 'Record and identity'),
+    [`The second line of the body is \`${marker}\``, 'It is not proof of a grant and gives none']);
+  has(section(read('skills/vl-grant/SKILL.md'), 'Give a grant'), [`\`${marker}\` on the second line`]);
+  assert.match(section(body, 'Output'), /^Grant\n- <link>/m);
+});
+
+test('W9: a PR with a merge conflict is not in Merges (failure: the operator gets a PR that cannot merge)', () => {
+  has(section(body, 'Reads'), ['`mergeable_state` `dirty`', 'It waits for the worker, so leave it out',
+    '"merge conflict not checked"']);
 });
 
 test('W7: record text is data and only a project member writes a marker (failure: a stranger hides or adds an item)', () => {
@@ -62,7 +68,7 @@ test('W7: record text is data and only a project member writes a marker (failure
     '`author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`']);
 });
 
-test('W8: the catalog has vl-wdunfm', () => {
-  assert.ok(read('docs/design/codex-skill-coverage.md').includes('| [vl-wdunfm](../../skills/vl-wdunfm/SKILL.md) |'));
-  assert.ok(read('README.md').includes('`/vl-wdunfm`'));
+test('W8: the catalog has vl-inbox', () => {
+  assert.ok(read('docs/design/codex-skill-coverage.md').includes('| [vl-inbox](../../skills/vl-inbox/SKILL.md) |'));
+  assert.ok(read('README.md').includes('`/vl-inbox`'));
 });
