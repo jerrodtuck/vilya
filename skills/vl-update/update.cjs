@@ -44,6 +44,57 @@ function installRoots(args) {
   return roots;
 }
 
+// A link can point below a folder that is gone: resolve the part that still exists.
+function realTarget(file) {
+  try {
+    return fs.realpathSync.native(file);
+  } catch (e) {
+    // An entry that exists but does not resolve (a dead link on the way) proves nothing.
+    if (e.code !== 'ENOENT' || fs.lstatSync(file, { throwIfNoEntry: false })) throw e;
+    const parent = path.dirname(file);
+    if (parent === file) throw e;
+    return path.join(realTarget(parent), path.basename(file));
+  }
+}
+
+function linkTarget(root, link) {
+  let target = fs.readlinkSync(link);
+  if (process.platform === 'win32') {
+    target = target.replace(/^\\\\\?\\UNC\\/i, '\\\\').replace(/^\\\\\?\\(?=[a-z]:)/i, '');
+    if (/^\\\\[?.]\\/.test(target)) throw Error('Unsupported target form ' + target);
+  }
+  return realTarget(path.resolve(root, target));
+}
+
+// Remove the links of retired skills: dead vl- links that point into this checkout.
+function removeDeadLinks(root) {
+  const checkout = fs.realpathSync.native(repo);
+  for (const name of fs.readdirSync(root)) {
+    if (!name.startsWith('vl-')) continue;
+    const link = path.join(root, name);
+    try {
+      if (!fs.lstatSync(link).isSymbolicLink()) continue;
+      // path.relative ignores letter case on Windows and does not match a sibling by name prefix.
+      const inside = path.relative(checkout, linkTarget(root, link));
+      if (!inside || inside === '..' || inside.startsWith('..' + path.sep) || path.isAbsolute(inside)) continue;
+      if (fs.statSync(link, { throwIfNoEntry: false })) continue;
+    } catch (e) {
+      console.error('Unreadable link preserved:', link, '-', e.message);
+      process.exitCode = 1;
+      continue;
+    }
+    try {
+      fs.unlinkSync(link); // Removes the link only, never the content of a folder.
+      console.log('Removed dead link:', link);
+    } catch (e) {
+      const command = process.platform === 'win32' ? 'cmd /c rmdir "' + link + '"' : "rm '" + link.replaceAll("'", "'\\''") + "'";
+      console.error('Could not remove dead link:', link, '-', e.message);
+      console.error('Remove it with:', command);
+      process.exitCode = 1;
+    }
+  }
+}
+
 function update() {
   if (fs.realpathSync(git('rev-parse', '--show-toplevel')) !== repo ||
       !/^https:\/\/github\.com\/jerrodtuck\/vilya(?:\.git)?\/?$|^(?:ssh:\/\/git@github\.com\/|git@github\.com:)jerrodtuck\/vilya(?:\.git)?$/i.test(git('remote', 'get-url', 'origin')))
@@ -64,6 +115,7 @@ function update() {
     .filter(file => /^skills\/vl-[a-z0-9-]+\/SKILL\.md$/.test(file)).map(file => file.split('/')[1]);
   if (!names.includes('vl-update')) throw Error('Updated catalog does not contain vl-update');
   for (const root of roots) {
+    removeDeadLinks(root);
     let created = 0, verified = 0;
     for (const name of names) {
       const target = path.join(source, name);

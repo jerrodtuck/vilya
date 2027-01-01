@@ -29,15 +29,29 @@ Run once on each machine. Use the absolute path of this installed skill folder
 1. Run `node "<absolute skill folder>/update.cjs"`. For an additional custom
    install root, append `--root "<absolute skills root>"` for each such root.
    Standard Claude, Codex and Cursor roots linked to this checkout are detected.
-2. Report the checkout, old and new revisions, verified links and any conflicts.
-   A nonzero exit can mean the pull succeeded but some links need attention.
+2. Report the checkout, old and new revisions, verified links, each removed
+   link and any conflicts. If a removal failed, give the link name and the
+   command that the helper printed. A nonzero exit can mean the pull succeeded but some links need attention.
    Preserve local work, copies and other checkouts. Never reset, stash, switch
    branches or run the migrating installer to clear a conflict automatically.
 3. Ask the user to open a fresh session to discover new skills. Verify the
    resolved skill path before claiming the host has loaded the update.
 
-The helper only fast-forwards master from jerrodtuck/vilya. It leaves retired
-links alone. A copied manifest cannot locate the source. For first installation,
+The helper only fast-forwards master from jerrodtuck/vilya. After the pull, it
+removes the link of a retired skill. It removes an entry only if all of these
+are true:
+
+- The entry is a link (a junction or a symbolic link).
+- Its name starts with `vl-`.
+- It is in a skill root that the helper detects or that `--root` gives.
+- Its target is in this Vilya checkout.
+- The target does not exist.
+
+The helper never removes a real folder or a copy. It keeps a link that it cannot
+resolve, and it reports that link. If the pull fails, it removes nothing.
+
+The pull does not change the helper that already runs. If the old and new
+revisions are different, run the command one more time. A copied manifest cannot locate the source. For first installation,
 follow [Setup](https://vilya.jerrodtuck.com/setup) in a trusted Vilya clone.
 
 ## New-model recalibration
