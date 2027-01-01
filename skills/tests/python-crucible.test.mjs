@@ -33,7 +33,7 @@ test('general Python contract retains import exceptions and proportional boundar
   assert.match(skill, /missing automated enforcement alone is 🟠, not proof of a violation/);
   assert.match(skill, /Type hints and dataclasses describe contracts but do not themselves validate runtime input/);
   assert.match(skill, /no mandatory Pydantic, framework, ORM\/service layer or ML scaffold/);
-  assert.match(skill, /small\s+single-purpose script does not need artificial packages or a wholesale reorganization/);
+  assert.match(skill, /They apply to a script also: one feature\s+in one package or folder is enough\./);
   assert.match(skill, /Permitted composition[\s\S]*from tool.exporting.api import export_report[\s\S]*from tool.reporting.api import build_report/);
   assert.match(skill, /Prohibited inside[\s\S]*from tool.reporting._storage import load_rows/);
   assert.match(skill, /blanket independence contract would wrongly ban this permitted exception/);

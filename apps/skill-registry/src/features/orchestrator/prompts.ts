@@ -8,7 +8,6 @@
 
 import type { PromptGroup } from "@/shared/ui/flow-map-types";
 
-const INTAKE_PAUSE = "Before startup intake, scheduled entry or rearm, read and apply coordinated Pause intake / Resume intake in vl-orch-codex/references/board-intake.md. One command goes to the owning orchestrator for exact scoped orch/Planner/Architect identities. Durable owning-issue intent precedes supported controls or authorized seat consumption and actual readback. Paused intake performs ZERO queue checks and cannot rearm from a stale prompt. Preserve current units, native completion/results, necessary in-flight decisions and unrelated Architect scope; do not take the next unrelated backlog unit. Resume the same pause identity with one reconciliation; restore only previously active authorized mechanisms and saved settings, preserving independent pauses, holds, rank and #360 deferral. Restart 30/120/120/300/300/600 backoff capped at 600; only actionable work resets, errors are not empty, provider minimums/Retry-After win above the cap. These guards override unconditional initial/continue/keep-running recipes in this entry. No routine means none; create none for proof. Report each seat paused/resumed/pending/none with exact capability limits; transport acceptance, silence and source parity do not prove actual stopped runs. Use real Codex controls or exposed Claude Monitor controls with required confirmations, never invented APIs.";
 import { SKILL_SLUGS } from "../../shared/skills/invokes";
 import { CLAUDE_ORCH_PROMPT_LABEL } from "./claude-dispatch";
 import {
@@ -18,6 +17,7 @@ import {
   CURSOR_WORKER_A_PROMPT_LABEL,
 } from "./cursor-dispatch";
 import { ORCH_INTRO_BY_HOST, ORCH_NOTE_BY_HOST } from "./orch-host";
+import { INTAKE_PAUSE, withSharedContracts } from "./prompt-contracts";
 
 /**
  * Shared GraphQL quota hygiene — Claude + Cursor orchestrator standing orders
@@ -111,10 +111,8 @@ export const DISPATCH_PRIORITY_ORCH_DOCTRINE = [
   HANDOFF_DISPATCH_MARKER_DOCTRINE,
 ].join(" ");
 
-const ACCEPTED_COMPLETION_CONTRACT = "Read and apply the full shared accepted worker completion contract from the resolved complete vl-orch-codex/references/model-routing.md, section Accepted worker completion (#368); its host-neutral unit boundary does not import Codex tools or model tiers. A PR or completion signal is not accepted completion: the owning orch verifies the declared unit, required gates, independent review and amendments. Keep the viable worker for related repairs until acceptance with its pin and ledger. At acceptance save compact result/evidence references, exact head, obligations and needed environment/ownership/setup/lock state. Consume that result; inspect raw child logs only for a specific unresolved question. Completed workers receive no unrelated assignments; new unrelated work gets a new compact self-contained brief, not completed full history. Preserve needed environments and ownership; release only task-owned locks when lifecycle permits and no active/dependent work needs them. Retirement does not archive chats or delete worktrees. Use only the actual host lifecycle capabilities; claim no disposal, memory/context/subscription release or ongoing idle-history charges.";
-const COMPLETION_PARENT_LABELS = new Set([CLAUDE_ORCH_PROMPT_LABEL, CURSOR_ORCH_PROMPT_LABEL]);
 
-export const PROMPTS: PromptGroup[] = ([
+export const PROMPTS: PromptGroup[] = withSharedContracts([
   {
     node: "ORCH",
     group: "Standing orders — paste once per session",
@@ -271,7 +269,7 @@ Before any brief, board mutation, checkout creation (including managed create_wo
     items: [
       {
         label: "Guardrails",
-        text: "Build it in the owning slice only — shared kernel stays contracts/ports, no ProjectReference into a sibling product. Flag it if this wants to push a file past ~1k lines.",
+        text: "Build it in the owning slice only — shared kernel stays contracts/ports, no ProjectReference into a sibling product. Flag it if this wants to break a size limit of the code structure rules.",
       },
     ],
   },
@@ -432,10 +430,4 @@ Before any brief, board mutation, checkout creation (including managed create_wo
       },
     ],
   },
-] satisfies PromptGroup[]).map(group => ({
-  ...group,
-  items: group.items.map(item => ({
-    ...item,
-    text: item.text.startsWith("#!/") || item.text.startsWith("gh workflow run") || item.text.startsWith("# Agent:") ? item.text : item.text.replace(/(\n\n|$)/, "\n\nIdentify the actual host. Read and apply the full vl-adhd writing policy and vl-present presentation contract from their resolved complete skill folders. On Codex use $vl-adhd / $vl-present when discovered; on Claude Code/Cursor use supported /vl-adhd / /vl-present, or explicitly read/apply source. Preserve complete facts, uncertainty, permissions, options/costs and stop/verification gates; fixed output contracts and explicit formats win. Loading these contracts does not activate a seat or expand authority. For planning prose and worker instructions, apply full ASD-STE100 Issue 9 and bounded brevity from vl-adhd. Consult relevant references on demand; reuse valid checks and recheck changed wording, meanings and contexts. Give a short actual-check receipt with links, not recurring checklists or matrices. Keep authority, stops and acceptance self-contained; missing necessary checks block readiness.\n\n") + (["ORCH", "CHIP", "WORK", "FINISH", "PR"].includes(group.node) ? "\n\nRead and apply the full proportional TEST proof contract in vl-plan/references/impact-verification.md. Keep outcome, exact disposable target, recovery/risk acceptance, existing approved entry and smallest action/readback in the issue plan. Reuse scoped human consent and execute eligible authorized work through supported tools. Justify extra infrastructure only for an explicit requirement or concrete applicable threat/failure, existing insufficiency and incremental value/cost. Preserve actual credential/native/production/collision limits; snapshot acceptance grants no restore/cleanup authority. Product owners explicitly reconcile running controls. Separate plan/dispatch, executed effects, CLI, GUI and production evidence; continue through the owning acceptance lifecycle or report the exact blocker. Preserve host planning/review exceptions." : "") + (group.node === "ORCH" && !item.text.includes(INTAKE_PAUSE) ? "\n\n" + INTAKE_PAUSE : "") + (COMPLETION_PARENT_LABELS.has(item.label) ? "\n\n" + ACCEPTED_COMPLETION_CONTRACT : "")
-  })),
-}));
+] satisfies PromptGroup[]);

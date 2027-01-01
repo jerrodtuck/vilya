@@ -87,8 +87,11 @@ and isolates what varies; fake SOLID just adds indirection.
 ### Structural non-negotiables (shared rules, stack-tuned examples)
 
 0. Prefer the solution that makes the code feel inevitable — delete whole branches/helpers/modes.
-1. Don't push a file from under ~400 to over ~400 lines without a strong reason — decompose first.
+1. Apply the [code structure rules](../vl-handoff/references/code-structure.md): vertical slices and size limits, from 2027-01-01.
    (Split a growing slice module by use case, never into a package-wide god `utils.py`.)
+   One feature in one package or folder is a correct slice, so a small project needs no added layers.
+   A `Crucible variant` row with text other than the variant name is a finding for the orchestrator of that repository.
+   With the argument `audit`, run the audit mode of those rules and change nothing.
 2. No random spaghetti growth — special cases earn their own abstraction.
 3. Bias toward cleaning the design, not accepting "it works."
 4. Prefer direct, boring code over magic.
@@ -102,9 +105,9 @@ and isolates what varies; fake SOLID just adds indirection.
 
 Use three groups within the existing review method:
 
-1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
-2. **Advisory signals:** file growth, broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep approximate size guidance and justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
-3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. Keep the existing severity and concrete-refactor contract.
+1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Also enforce the file length and function length limits of the [code structure rules](../vl-handoff/references/code-structure.md); a reviewer can count them with no tool. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
+2. **Advisory signals:** broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
+3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. This is about all judgment other than the two size limits. Keep the existing severity and concrete-refactor contract.
 
 Run tools before broad cleanup. Baseline legacy debt by exact site/rule or source/target/reason; retain enforcement for new violations. Keep tests as source-scoped consumers, and forbid production imports of tests. Exclude generated output without hiding handwritten adapters or production graph paths. Treat generation parity, migration history and affected workflow evidence as separate gates.
 
@@ -124,8 +127,8 @@ Select **one variant per repo**; do not stack reviews or inherit another variant
 
 Prefer `src/<package>/` for packaged applications. [PyPA's layout discussion](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)
 explains packaging/import differences; a `src` folder does not prove VSA. These feature boundaries
-are Vilya design intent, not a claimed Python standard. For a small single-purpose script, keep
-clear responsibilities and boundaries without manufacturing packages or extra layers.
+are Vilya design intent, not a claimed Python standard. They apply to a script also: one feature
+in one package or folder is enough. Do not manufacture extra packages or layers.
 
 ## VSA for general Python — presumptive 🔴 blockers (stack-specific)
 
@@ -220,13 +223,14 @@ contract break, not for a preferred library:
 In a repo that did **not** start sliced (flat scripts, a growing `main.py`, or app-wide
 `services/` + `utils/`) and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing flat/legacy code is legacy, not a regression** — flag it 🟡 as a *migration
   candidate* ("this touched `utils/reports.py`; when you next own this flow, move it into the
   `reporting` feature"), never 🔴 merely for its existing structure.
 - The one hard rule that still bites: growing a legacy dumping ground for a **new** feature is
-  🔴 — new feature work belongs in its slice even while the old core is flat. A small
-  single-purpose script does not need artificial packages or a wholesale reorganization.
+  🔴 — new feature work belongs in its slice even while the old core is flat. Do not
+  demand a wholesale reorganization.
 - Actual security, data/resource and type-contract breaks are **never** downgraded, brownfield or not.
 - Track broader migration as an Epic + per-feature sub-issues, not a ride-along feature rewrite.
 
@@ -294,7 +298,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 3. 🟠 Missed dramatic simplification
 4. 🟠 Spaghetti / branching growth
 5. 🔴/🟠 Type-contract problems (unsafe casts, unvalidated input)
-6. 🟠 File-size / decomposition and missing boundary enforcement
+6. 🔴/🟠 File-size / decomposition and missing boundary enforcement
 7. 🟡 Python execution and IO guidance
 8. 🟡 Legacy migration candidates (brownfield repos)
 9. **Merge-readiness signal + top refactors by leverage**
@@ -309,7 +313,7 @@ Correct behavior is not enough. Withhold `Ready` while any of these stand:
 - unjustified public-contract collaboration
 - a hand-edited generated artifact
 - an obvious missed simplification on a visible path
-- an unjustified file-size explosion
+- a size blocker from the [code structure rules](../vl-handoff/references/code-structure.md)
 - feature logic or feature-specific IO in shared
 - **new** feature work added to a legacy dumping ground instead of a slice
 

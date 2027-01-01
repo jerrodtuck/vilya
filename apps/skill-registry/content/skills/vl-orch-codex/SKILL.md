@@ -22,6 +22,8 @@ Apply the shared [operator question rules](../vl-handoff/references/operator-que
 
 Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
 
+At the next Vilya update or at adoption, run the crucible [audit mode](../vl-handoff/references/code-structure.md#the-audit-mode) and copy a failing list to one restructure issue.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and

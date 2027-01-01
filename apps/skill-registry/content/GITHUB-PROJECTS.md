@@ -202,7 +202,7 @@ separate integration gate. Cursor cross-seat messaging absence/parity is not inf
 | Project id | `PVT_kwHOAYNJN84BdH1y` | `gh project view <n> --owner <owner> --format json --jq .id` |
 | Status field id | `PVTSSF_lAHOAYNJN84BdH1yzhXrqCM` | see "Field ids" below |
 | **Stack** | `nextjs` | the repo's framework |
-| **Crucible variant** | `vl-crucible-nextjs` | the review skill installed in this repo |
+| **Crucible variant** | `vl-crucible-nextjs` | the review skill installed in this repo; the variant name only |
 | **Test command** | `npm test && npm run build` (in `apps/skill-registry`) | what `/vl-finish-feature` runs in step 1 |
 | **Manual smoke** | `npm run dev` in `apps/skill-registry` → http://localhost:3000 | how to launch the app for a hands-on pre-merge test (`/vl-merge-pr`); for hardware/live-only checks write `live-only` — those go through Verifying instead |
 | **Component baseline** | `none` — no configured external component library | the repo's library/design system, location and constraints, or explicitly `none` |
