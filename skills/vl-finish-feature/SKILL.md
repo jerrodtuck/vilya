@@ -266,12 +266,15 @@ decides no approval.
    | Line | Meaning | Action |
    |------|---------|--------|
    | `HOSTED` | A GitHub-hosted runner label | If the repository is not public, give the link to the operator's yes for that workflow. |
-   | `SELF-HOSTED` | The labels include `self-hosted` | None |
+   | `SELF-HOSTED` | The labels include `self-hosted` | None, unless the next line is also there. |
+   | `SELF-HOSTED IN PUBLIC` | A public repository, and the labels include `self-hosted` | Not ready. Change the job to a hosted runner, or stop and report. |
    | `NOT CHECKED` | The script cannot resolve the value or the visibility | Copy the line into the completion comment. |
 
 3. Without that link for a `HOSTED` line, the completion comment says **not ready**.
    For a `PUBLIC` repository, no `HOSTED` line makes the change not ready.
-4. Copy each `HOSTED` line, with its link, and each `NOT CHECKED` line into the completion comment (§8).
+   With a `SELF-HOSTED IN PUBLIC` line, the completion comment says **not ready**.
+4. Copy each `HOSTED` line, with its link, each `SELF-HOSTED IN PUBLIC` line and each `NOT CHECKED` line
+   into the completion comment (§8).
 
 A `NOT CHECKED` line is not a pass. Do not report full coverage.
 

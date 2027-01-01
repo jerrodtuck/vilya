@@ -311,12 +311,16 @@ above, but the following host dispatch/monitor instructions do not apply.
 
 `/vl-chip` dispatch is **orchestrator-only**. If this session is seated as `/vl-arch`,
 `/vl-plan`, `/vl-ask`, or any seat that is not `/vl-orch-cursor` / `/vl-orch-claude` / `$vl-orch-codex`, **decline**
-— one line: "chip dispatch is orch-owned; run it from the `/vl-orch-cursor` / `/vl-orch-claude` / `$vl-orch-codex`
-session" — and stop. Do not call `spawn_task` from here. This file's steps below do not
-outrank the seat's Never list just because they're written down (the #306 failure: a
+— one line: "chip dispatch is orch-owned: on Claude Code use `/vl-chip` in the `/vl-orch-claude`
+session; on Codex use the dispatch of `$vl-orch-codex`; on Cursor use the Task dispatch of
+`/vl-orch-cursor`, which is not `/vl-chip`" — and stop. Do not call `spawn_task` from here. This
+file's steps below do not outrank the seat's Never list just because they're written down (the #306 failure: a
 `/vl-arch` session ran orch-only skills because their body read like license to proceed).
 
 ## What a chip is
+
+One chip = one branch = one worktree = one session (on Cursor, see
+[two Tasks on one worktree](../vl-orch-cursor/SKILL.md#your-job)).
 
 A **chip** is a background session dispatched via the **`spawn_task`** tool. It:
 
@@ -503,8 +507,8 @@ otherwise:
 
 1. **Probe, never manage.** Check the repo-configured smoke endpoint (e.g. `GET /health` on the
    **Manual smoke** port from that repo's `GITHUB-PROJECTS.md`) before smoking. The chip never
-   starts the host in-process, never kills it, never restarts it — "restart to pick up config" is
-   forbidden even when a boot-time config gate makes it tempting. A config need discovered
+   starts the host in-process. A chip stops only a process that it started. A chip never stops, kills or restarts a shared host, and a brief can name no exception.
+   "Restart to pick up config" is forbidden even when a boot-time config gate makes it tempting. A config need discovered
    mid-smoke is a **fork**: stop, comment it on the issue, do not restart to force it in.
 2. **Down = fail fast with a named remedy.** A host that doesn't answer the probe is not a silent
    skip and not a reason to self-start it. The PR's Verification section says **"smoke owed — host
@@ -576,7 +580,7 @@ When the chip uses Docker, obey these rules:
 2. **Label every item that the chip creates.** Put `project=<repo-short>` and `chip=<branch>`
    on each container, volume and image. Use `--label` with `docker run`, `docker compose run`,
    `docker build` and `docker volume create`. The value of `chip=` is the chip's branch
-   (`claude/<slug>`, or `feat|fix|docs/<issue#>-<slug>`).
+   (`claude/<slug>`, `codex/<issue>-<slug>`, or `feat|fix|docs/<issue#>-<slug>`).
 3. **Reuse the project's shared dev image.** When the project names one (one image per
    dependency set, named by the project), use it. Do not build a per-worktree copy.
    If the image for the current dependency set is missing, build it once under the project's

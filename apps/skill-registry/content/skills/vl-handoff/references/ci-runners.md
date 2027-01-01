@@ -3,6 +3,18 @@
 Apply this rule when you add or change a file under `.github/workflows/`.
 It applies on Claude Code, Codex and Cursor. It changes no role or authority.
 
+## Cost
+
+| Repository | Runner | Cost | Reason |
+| --- | --- | --- | --- |
+| Public | Standard GitHub-hosted | Free | A self-hosted runner can execute a stranger's pull request on the operator's machine |
+| Private | The operator's self-hosted runner | No GitHub minutes | Hosted runners use the included minutes of the plan, and then cost money |
+
+Only standard hosted runners are free for a public repository.
+Larger runners are billed also for a public repository.
+Sources: [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+and [secure use](https://docs.github.com/en/actions/reference/security/secure-use), read on 2027-01-01.
+
 ## The default and the exception
 
 A job in a private repository runs on a self-hosted runner of the operator by default.

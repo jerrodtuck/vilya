@@ -85,6 +85,13 @@ Feature worktrees live under these roots:
 <main-clone>\.claude\worktrees\<slug>                    # Claude — chips OR daytime
 ```
 
+The PR check checkout of `/vl-merge-pr` is `pr-<n>` in one of these roots:
+
+```text
+<main-clone>\.claude\worktrees\pr-<n>
+%USERPROFILE%\.cursor\worktrees\<repo>\pr-<n>
+```
+
 **Branch naming is not the same as the folder root:**
 
 | Who created it | Worktree root | Branch |
@@ -93,10 +100,13 @@ Feature worktrees live under these roots:
 | Cursor **probe** (gated) | `.cursor/worktrees/<repo>/` | `probe/*` (and/or probe-shaped folder) |
 | Claude **chip** (`spawn_task` / agent-view) | `.claude/worktrees/` | `claude/*` |
 | Claude daytime (`/vl-start-feature`) | `.claude/worktrees/` | `feat\|fix\|docs/<issue#>-*` |
+| PR check (`/vl-merge-pr`) | the worktree folder of the host, folder `pr-<n>` | `pr-<n>` |
 
-**Prune owns the four rows above.** It does **not** touch manual Claude Code `--worktree`
+**Prune owns the five rows above.** It does **not** touch manual Claude Code `--worktree`
 pools (those are on `worktree-*` branches) or **arbitrary** Cursor Parallel / Best-of-N pools —
-only the gated probe patterns in §3a. **Cursor Archive** and **Claude "delete session"** do
+only the gated probe patterns in §3a. A registered worktree of the repository that matches no
+row is listed as `not removed: unknown name`. Prune does not remove it. The main clone is not listed.
+**Cursor Archive** and **Claude "delete session"** do
 **not** reliably remove chip folders — after squash-merge, the worktrees plus their local
 `feat|fix|docs/<issue#>-*` or `claude/*` branches pile up until you prune. Probe leftovers after dogfood
 likewise pile under `.cursor/worktrees/<repo>/` until prune.
@@ -150,6 +160,8 @@ Optional scope (when the operator names it):
      `<main-clone>\.claude\worktrees\<slug>` on `claude/*`.
    - **Claude daytime** (`/vl-start-feature` under Claude):
      `<main-clone>\.claude\worktrees\<slug>` on `feat|fix|docs/<issue#>-*`.
+   - **PR check** (`/vl-merge-pr`): folder `pr-<n>` in one of the two roots above, on branch
+     `pr-<n>` with the same `<n>`.
 3. Also scan those roots on disk for **orphan folders** (on disk but absent from
    `worktree list` — leftover after a failed/locked remove): `$HOME/.cursor/worktrees/<repo>/`
    and `<main-clone>/.claude/worktrees/`. Orphans
@@ -174,12 +186,21 @@ Optional scope (when the operator names it):
 
 | # | Gate | Fail → |
 |---|------|--------|
-| 1 | Worktree is one of ours: (a) Cursor tree (`.cursor/worktrees/<repo>/` with a `<digits>-…` folder) on `feat\|fix\|docs/<issue#>-*`, **or** (b) Cursor **probe** (§3a), **or** (c) Claude chip (`.claude/worktrees/` on `claude/*`), **or** (d) Claude daytime (`.claude/worktrees/` on `feat\|fix\|docs/<issue#>-*`) | skip |
+| 1 | Worktree is one of ours: (a) Cursor tree (`.cursor/worktrees/<repo>/` with a `<digits>-…` folder) on `feat\|fix\|docs/<issue#>-*`, **or** (b) Cursor **probe** (§3a), **or** (c) Claude chip (`.claude/worktrees/` on `claude/*`), **or** (d) Claude daytime (`.claude/worktrees/` on `feat\|fix\|docs/<issue#>-*`), **or** (e) PR check (folder and branch `pr-<n>`, same `<n>`, in the worktree folder of the host) | `not removed: unknown name` |
 | 2 | Path is not cwd (nor a parent of cwd) | skip + warn |
 | 3 | **Session liveness — required for every `.claude/worktrees/*` row**: query `mcp__ccd_session_mgmt__list_sessions` and confirm **no non-archived session** has this worktree's path or branch. A match means live, **regardless of `isRunning`** — sessions report `isRunning: false` between turns while still holding their worktree; only archived/deleted sessions release it | skip (live session) |
 | 4 | No **open** PR for the worktree's branch head (`feat\|fix\|docs/<issue#>-*` **or** `claude/*` **or** `probe/*`) | skip |
 | 5 | Closed out: merged/closed PR for that head, **or** remote branch gone (`git ls-remote --heads origin <branch>` empty), **or** `git merge-base --is-ancestor <branch> origin/<default-branch>` | skip (unmerged) |
 | 6 | Worktree clean (`git status --porcelain` empty) on `--apply` | skip (no default `--force`) |
+
+**PR check rows:** gates 4 and 5 are one gate. PR `<n>` is merged or closed. Read its state:
+
+```bash
+gh api repos/<owner>/<repo>/pulls/<n> --jq .state
+```
+
+`closed` passes. It includes a merged PR. `open`, or no result, means skip. The branch `pr-<n>`
+has no remote branch, so the other tests of gate 5 do not apply to this row.
 
 **Do not require `claude/*` for `.claude/worktrees/`** — that would skip every daytime tree.
 Never delete locals outside that pairing. Never delete the default branch.
@@ -250,6 +271,8 @@ PATH | BRANCH | PR | REMOTE | VERDICT
 ...  | feat/59-… | OPEN #59 | present | skip (open PR)
 ...  | feat/224-… | MERGED #239 | gone | eligible   # daytime leftover
 ...  | claude/… | — | — | skip (live session)
+...  | pr-61 | MERGED #61 | — | eligible   # PR check checkout
+...  | worktree-spike | — | — | not removed: unknown name
 ```
 
 Under each eligible worktree row, list its §3b Docker rows with sizes:
@@ -320,7 +343,7 @@ git worktree remove "<path>"          # add --force only if the operator explici
 # Unix:    rm -rf "<path>"
 
 # matching local branch still present
-git branch -D "<branch>"              # paired feat|fix|docs/<issue#>-*, claude/*, or probe/*
+git branch -D "<branch>"              # paired feat|fix|docs/<issue#>-*, claude/*, probe/*, or pr-<n>
 
 git fetch --prune
 ```
@@ -443,7 +466,7 @@ continue others.
 - The local files report (§4a) only reports. Print its `NOT CHECKED` lines, and never claim that
   it covers the user profile, Temp or an orphan folder. Prune saves no result.
 - Never claim prune cleans **all** Cursor BoN / Parallel pools — only §3a gated probes
-  (`eligible (probe)`); arbitrary pool folders stay skipped.
+  (`eligible (probe)`); arbitrary pool worktrees are `not removed: unknown name`.
 - After `/vl-merge-pr`, `/vl-prune --apply` (or a dry-run the operator reviews) is normal
   hygiene **once eligible rows hit ≥5** — not an in-place delete from the feature worktree
   chat, and not a per-merge ritual below that threshold.

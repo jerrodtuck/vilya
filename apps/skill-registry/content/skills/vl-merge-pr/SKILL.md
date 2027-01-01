@@ -177,15 +177,24 @@ gh pr checkout <n>            # then run the repo's Test command
 ```
 
 **Isolated (default in the one-issue-one-worktree model)** — a throwaway worktree leaves every
-in-flight branch untouched, and `pull/<n>/head` works even for fork PRs:
+in-flight branch untouched, and `pull/<n>/head` works even for fork PRs.
+Put it in the worktree folder of the host, never next to the repository:
+
+| Host | Folder of the checkout |
+|------|------------------------|
+| Claude Code | `<main-clone>/.claude/worktrees/pr-<n>` |
+| Cursor | `%USERPROFILE%\.cursor\worktrees\<repo>\pr-<n>` |
+| Codex | A managed worktree. There is no folder rule. |
+
+On Codex, create the managed worktree at the ref `pr-<n>`. Do not run `git worktree add`.
 
 ```bash
 git fetch origin pull/<n>/head:pr-<n>
-git worktree add ../pr-<n> pr-<n>
+git worktree add "<folder>" pr-<n>      # <folder>: the folder of this host in the table
 # install deps first if the stack needs it — a fresh worktree has none
 # (`npm ci` for Node; `dotnet test` restores automatically)
-# then run the Test command from GITHUB-PROJECTS.md inside ../pr-<n>
-git worktree remove ../pr-<n> && git branch -D pr-<n>
+# then run the Test command from GITHUB-PROJECTS.md inside <folder>
+git worktree remove "<folder>" && git branch -D pr-<n>
 ```
 
 Report exact counts, same bar as `/vl-finish-feature` step 1.
@@ -196,7 +205,8 @@ action, what correct looks like — derived from the issue's verify plan and the
 Verification section. The agent preps the environment and the checklist; **the operator does
 the clicking.** Hold the merge until they call it good.
 
-Throwaway `../pr-<n>` trees are removed in this step when you created them. The **feature**
+Throwaway `pr-<n>` trees are removed in this step when you created them. If one stays,
+[/vl-prune](../vl-prune/SKILL.md) removes it after PR `<n>` is merged or closed. The **feature**
 worktree from `/vl-start-feature` is **not** deleted here — that is [/vl-prune](../vl-prune/SKILL.md).
 
 ## 3. Conflicts / stale branch — mergeable is advisory

@@ -136,7 +136,12 @@ If the repo isn't already known, detect it:
 1. Fetch the default branch (`git remote show origin` if unsure it's `master`/`main`); branch
    `feat/<issue#>-slug`, `fix/<issue#>-slug`, or `docs/<issue#>-slug`.
    `git config core.longpaths true` on Windows / a new worktree.
-   - Cursor daytime: `%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-<slug>`
+   - A worktree for an issue has the name `<issue#>-<slug>` in the worktree folder of the host:
+     - Claude Code: `<main-clone>\.claude\worktrees\<issue#>-<slug>`
+     - Cursor daytime: `%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-<slug>`
+     - Codex: a managed worktree. There is no folder rule.
+   - The Claude Code host selects the worktree and branch name of a `spawn_task` chip. That name
+     can stay `claude/*`. The chip title starts with the issue number ([/vl-chip](../vl-chip/SKILL.md) §1).
    - Prefer never coding in the main clone when a parallel stream exists.
 2. **Apply `.worktreeinclude`** after `git worktree add` (Cursor orch / bare git path). Claude
    Code copies that file natively; Cursor's `.cursor/worktrees.json` only runs when Cursor

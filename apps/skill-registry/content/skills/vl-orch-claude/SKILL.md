@@ -190,9 +190,9 @@ orchestrator worker.
 
 Live verification (e2e smokes, lab rollout steps, probe runs) is dispatched as a
 chip like any other unit of work: the brief states the target system, the isolation
-strategy (env overrides vs config edits), any processes it may stop/restart (named
-explicitly — approving the brief is the consent), and the evidence the completion
-comment must carry (log lines + data-store proof). Your role stays
+strategy (env overrides vs config edits), and the evidence the completion
+comment must carry (log lines + data-store proof).
+A chip stops only a process that it started. A chip never stops, kills or restarts a shared host, and a brief can name no exception. Your role stays
 dispatch → monitor → verify-the-claim. Exception: single-command state checks
 (health curl, key existence) stay orchestrator-side. Corollary: post-merge docs
 appends (`DECISIONS.md`) ride a chip or the next feature branch — you **never**

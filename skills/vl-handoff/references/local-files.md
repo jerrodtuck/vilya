@@ -5,11 +5,13 @@ Apply this rule on Claude Code, Codex and Cursor. It changes no role or authorit
 ## The folder
 
 A local file is a file that a session makes and that does not belong in git.
-Examples are drafts, temporary scripts, test output, evidence, logs, lab files, installers and extra checkouts.
+Examples are drafts, temporary scripts, test output, evidence, logs, lab files and installers.
 
 Put each local file in `local/` of the main clone.
 Do not put it in a worktree, in the user profile or next to the repository.
 A worktree is removed after its merge. The main clone stays.
+
+A checkout goes in the worktree folder of the host. That folder is not a place for other local files.
 
 From a worktree, this command gives the `.git` folder of the main clone.
 The main clone is its parent folder.

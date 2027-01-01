@@ -216,6 +216,7 @@ separate integration gate. Cursor cross-seat messaging absence/parity is not inf
 
 **CI runners (#450).** A job in a private repository runs on a self-hosted runner of the operator by default.
 A GitHub-hosted runner needs the operator's yes for that workflow.
+Standard GitHub-hosted runners are free for a public repository, and larger runners are billed ([Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
 The row `CI runner labels` gives the labels.
 Read the [CI runner rule](../../skills/vl-handoff/references/ci-runners.md) before you add or change a workflow.
 

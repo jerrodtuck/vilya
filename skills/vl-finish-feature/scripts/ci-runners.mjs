@@ -190,9 +190,14 @@ export function report(worktree, repository = ghRepository) {
 export function format(result) {
   if (!result.files.length) return "ci-runners | no changed workflow file";
   const lines = [`ci-runners | visibility ${result.visibility ?? "not known"} | ${result.files.length} changed workflow files`];
-  if (result.visibility === "PUBLIC") lines.push("PUBLIC | the rule does not require a self-hosted runner; no HOSTED line makes the change not ready");
+  if (result.visibility === "PUBLIC") lines.push("PUBLIC | a hosted runner is correct here; no HOSTED line makes the change not ready");
   if (!result.visibility) lines.push("NOT CHECKED | repository visibility | not known, so treat the repository as not public");
-  for (const item of result.entries) lines.push(`${item.kind} | ${item.file} | job ${item.job} | ${item.value}`);
+  for (const item of result.entries) {
+    lines.push(`${item.kind} | ${item.file} | job ${item.job} | ${item.value}`);
+    if (result.visibility === "PUBLIC" && item.kind === "SELF-HOSTED") {
+      lines.push(`SELF-HOSTED IN PUBLIC | ${item.file} job ${item.job} | not ready: a public repository keeps hosted runners`);
+    }
+  }
   return lines.join("\n");
 }
 
