@@ -28,10 +28,9 @@ test('Go preserves raw core/reporting bytes, shared sections and complete genera
 });
 
 test('Go contract retains the guards against too strict a review', () => {
-  assert.match(skill, /Do not demand slices from these three/);
-  assert.match(skill, /\*\*A small command\.\*\* One `main` package can be correct/);
-  assert.match(skill, /\*\*A protocol or single-purpose library\.\*\* One package can be correct/);
+  assert.match(skill, /Do not demand slices from these two/);
   assert.match(skill, /\*\*A generated package\.\*\*/);
+  assert.match(skill, /\*\*A library whose package layout is its public import path\.\*\* Confirm this at each review\./);
   assert.match(skill, /a missing lint rule alone is 🟠, not proof of a violation/);
   assert.match(skill, /Move old code one slice at a time\. Do not demand a full rewrite/);
   assert.match(skill, /Pre-existing layer packages are legacy, not a regression/);
