@@ -141,14 +141,19 @@ normal chat.
 
 Warn about each one. Change no permission mode, no sleep setting and no other setting.
 
-- With the merge part: the repo config row **Merge deploys to production** of the default
-  branch stops each merge. Say that merges wait in this repository, and name the value.
+- With the merge part: read the repo config row **Merge deploys to production** of the
+  default branch, name its value and apply item 6 of the merge limits.
+  With `yes — never under a grant`, or a value that item 6 does not list, say that each
+  merge waits in this repository. With `yes`, blank or absent, say that a covered merge
+  starts a production deploy with no person present, and name the merges that item 6 makes
+  wait.
 - A permission mode that asks for approval.
 - A computer that sleeps.
 - A closed app.
-- On Claude Code desktop, the app refused to start a new session on a turn that an
-  automated event started ([measured 2026-12-29](https://github.com/jerrodtuck/vilya/issues/451#issuecomment-8189011108)).
-  The `dispatch` part can then wait for an operator turn.
+- With the `dispatch` part on Claude Code desktop: the app refuses to start a session on an
+  automated turn. Say what [Dispatch](../vl-orch-codex/references/operator-grant.md#dispatch)
+  does then: ready chips start in this turn, later work waits as a proposed card, and a
+  message from the operator in this chat can start it.
 
 ## status
 

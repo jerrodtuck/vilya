@@ -81,8 +81,10 @@ export function OperatorGrantPanel() {
         </li>
         <li>Fixed gates exist, and no grant covers them.</li>
         <li>
-          A merge waits for you where the row{" "}
-          <code>Merge deploys to production</code> is <code>yes</code> or blank.
+          Where the row <code>Merge deploys to production</code> is{" "}
+          <code>yes</code> or blank, the merge part covers less, and a covered
+          merge starts a production deploy with no person present. With{" "}
+          <code>yes — never under a grant</code>, each merge waits for you.
         </li>
       </ul>
     </div>

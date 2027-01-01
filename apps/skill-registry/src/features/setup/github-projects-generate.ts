@@ -148,7 +148,7 @@ function buildConfigSections(config: GithubProjectsConfig): string {
     [
       "**Merge deploys to production**",
       config.mergeDeploysToProduction.trim(),
-      "optional; `no`, `yes`, or the value that only the operator sets (see `/vl-merge-pr` Temporary operator grant); blank or no row is treated as `yes`",
+      "optional; `no`, `yes`, or `yes — never under a grant`, which only the operator sets (see `/vl-merge-pr` Temporary operator grant); blank or no row is treated as `yes`",
     ],
     // An empty cell means the default folder name; regeneration must not write one.
     [

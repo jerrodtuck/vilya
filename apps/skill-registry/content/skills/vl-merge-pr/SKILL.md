@@ -413,25 +413,34 @@ check it, do not merge.
    or change the host computer, for example a file under `skills/vl-lab/` or an installer.
    A PR that changes the merge rules, an authorization record or the grant rule is never
    covered. If you are in doubt, the PR is not covered.
-6. **Merge deploys to production.** A merge that starts a production deploy is the
+6. **Merge deploys to production.** A merge that starts a production deploy is part of the
    [fixed gate](../vl-orch-codex/references/operator-grant.md#fixed-gates) "an action that
-   deploys to production". Read the Repo config row **Merge deploys to production** in
-   `docs/project-tracking/GITHUB-PROJECTS.md` of the default branch before the merge.
+   deploys to production". A grant with the merge part opens that gate for a `tests-only`
+   merge only (#462, operator decision of 2026-12-31). A `local-smoke` or `live-only` merge
+   that starts a production deploy waits for the operator. So does a merge with a missing
+   routing: a routing that the orch records for it does not open the gate. Read the Repo
+   config row **Merge deploys to production** in `docs/project-tracking/GITHUB-PROJECTS.md`
+   of the default branch before the merge.
 
    | Value | Result under a grant with the merge part |
    | --- | --- |
    | `no` | The other limits of this section apply. |
-   | `yes` | Each merge waits for the operator. |
-   | Blank or absent | Treated as `yes`. |
-   | `yes — allowed under a grant`, with a link to a dated entry in that repository's `docs/DECISIONS.md` that the operator decided | The other limits of this section apply. A PR that changes a database schema or runs a data migration still waits. |
+   | `yes`, blank or absent | Each merge is taken to start a production deploy. A `tests-only` merge goes ahead, inside the other limits of this section. Each other merge waits for the operator. |
+   | `yes — never under a grant` | Each merge waits for the operator. |
 
-   Treat any other value as `yes`. Only the operator sets the fourth value. It opens a
-   fixed gate for one repository, so no seat and no grant sets it.
+   - The earlier value `yes — allowed under a grant` acts as `yes`. It needs no record in
+     `docs/DECISIONS.md`.
+   - With a value that is not in this list, each merge waits for the operator.
+   - **A migration always waits,** with each value: a PR that changes a database schema or
+     runs a data migration. If you are in doubt, the PR is a migration.
+   - Only the operator sets `yes — never under a grant`. A seat can propose it. A seat
+     never removes it. A PR that changes this row changes the merge rules (item 5).
 7. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
    post a merge note on the owning issue. The note quotes the grant and gives the time of
    the grant, the tested head, the merge routing and the test counts. For `local-smoke` it
    links the smoke record. For a timed grant it also links the grant
-   issue. The note is a record, not a grant. No seat merges because of a merge note.
+   issue. If item 6 says that the merge starts a production deploy, the note says so.
+   The note is a record, not a grant. No seat merges because of a merge note.
 8. **Fail closed.** If one item fails or you cannot check it, do not merge. The PR waits
    for the operator turn.
 
@@ -441,6 +450,7 @@ Merge note shape (on the owning issue, after the §4c merge returns success):
 Merged PR #<n> under a temporary operator grant, given <time> in this orch's chat: "<grant quote>".
 Grant issue #<g> (timed grant only). Tested head <sha>; routing <routing>; Test command <command>: <counts>; crucible Ready.
 Smoke record: <link> (local-smoke only). Still owed: <operator look | live check | none>.
+This merge starts a production deploy. (Only if item 6 says so.)
 ```
 
 The §5 return, board check and prune handoff still apply after the merge.

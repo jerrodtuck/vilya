@@ -2,6 +2,23 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-01 — A `tests-only` merge under a grant goes ahead when it deploys; a migration still waits (#462)
+
+**Decision:** Under a grant with the merge part, a `tests-only` merge goes ahead also when it starts a production deploy. The row **Merge deploys to production** that is `yes`, blank or absent permits it. The new value `yes — never under a grant` makes each merge wait; only the operator sets it, and a seat never removes it. The earlier value `yes — allowed under a grant` acts as `yes`. A PR that changes a database schema or runs a data migration always waits. Each other production deploy stays a fixed gate. The merge note names the deploy, and the grant report lists these merges in their own group. Operator words: "Cover by default. Tests-only merges go ahead even if they deploy; migrations still wait" ([#462 comment 8274433895](https://github.com/jerrodtuck/vilya/issues/462#issuecomment-8274433895)). This entry has effect when the operator merges its PR.
+
+**Replaces:** section 4 of the Architect ruling of 2026-12-28 ([comment 8175885926](https://github.com/jerrodtuck/vilya/issues/462#issuecomment-8175885926)) and, in the 2026-12-29 entry (#462), "A merge that deploys to production waits for the operator" and "The fourth value is set for no repository". In the 2027-01-01 entry (#475), a blank row is still read as `yes`, but it no longer stops a `tests-only` merge.
+
+**Options considered:**
+1. **Covered by default** ← chosen.
+2. Keep the limit — cost: the merge part does nothing until the operator records an exception in each repository.
+3. A `deploy` word in the command — cost: one more word to remember.
+
+**Applied with #475:** the decision names `tests-only`, so a `local-smoke`, `live-only` or missing routing that deploys still waits. Where a merge does not deploy, each merge routing qualifies as #475 says.
+
+**This repository:** the row stays `yes`.
+
+**Accepted cost:** In each repository a production deploy can run with no person present. A code deploy can be reverted at the end of the grant; a data migration cannot.
+
 ## 2027-01-01 — The merge part of an operator grant covers each merge routing (#475)
 
 **Decision:** A grant with the merge part covers a PR of each merge routing: `tests-only`, `local-smoke`, `live-only` and a missing routing. For `local-smoke`, the recorded smoke of the builder on its own stack is enough, and the operator looks after the merge. A `live-only` PR keeps `Refs` and its issue goes to Verifying. For a missing routing, the orchestrator records a routing first. Operator words: "change grant rules to cover all merges." (operator-direct in the Nenya orchestrator chat, 2027-01-01T05:51Z, relayed to this change; the same words are recorded on #475 from the iant orchestrator chat). This entry has effect when the operator merges its PR.

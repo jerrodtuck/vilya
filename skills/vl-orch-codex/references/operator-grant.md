@@ -132,6 +132,21 @@ daytime work on that host. Holds, blocked dependencies and dispatch preflight st
 - Without the decision part, the orch has no such judgment. Only an issue with
   `plan:ready` is eligible.
 
+**Claude Code desktop limit.** The app refuses to start a session on a turn that an automated
+event started ([measured 2026-12-29](https://github.com/jerrodtuck/vilya/issues/451#issuecomment-8189011108);
+Architect ruling of 2026-12-31, [#451](https://github.com/jerrodtuck/vilya/issues/451#issuecomment-8274389089)).
+Other hosts are not measured.
+
+- In the turn of the grant, start each chip that is ready and does not touch the same files
+  as another.
+- Work that becomes ready later waits as a proposed card. The report lists each such card as
+  "ready, not started: the app needs an operator turn".
+- The operator can start the waiting work with any message in the orchestrator chat. A normal
+  operator message does not end a timed grant, and a turn that the operator starts is not an
+  automated turn.
+- Do not start the work by another route, for example a worker subagent. The refusal is a
+  control of the app.
+
 ## Decisions
 
 These items apply to a grant with the decision part. Without it, each fork waits for the
@@ -163,9 +178,10 @@ operator.
 ## Fixed gates
 
 No grant covers these, because a correction at the end cannot undo them. A merge that
-starts a production deploy is an action that deploys to production. The
-[merge limits](../../vl-merge-pr/SKILL.md#temporary-operator-grant) give the Repo config row
-for it.
+starts a production deploy is an action that deploys to production. The one exception is
+the deploy that a covered `tests-only` merge starts, as the
+[merge limits](../../vl-merge-pr/SKILL.md#temporary-operator-grant) say; each other deploy
+stays behind this gate.
 
 - An action that deletes data.
 - An action that deploys to production.
@@ -186,14 +202,17 @@ give it in chat. Then close the grant issue. If no turn occurs at the end time, 
 the first turn after it. The report lists:
 
 - Each decision, with its issue and who decided.
-- Each merge, with its tested head and its merge routing.
+- Each merge, with its tested head and its merge routing. List the merges that deployed to
+  production first, in their own group, so the operator can check them first.
 - Each merged PR that the operator must still look at, with the steps, and each issue in
   Verifying with its live check.
 - The progress of each dispatched issue.
 - Each item that waits for the operator, and each fixed-gate item.
 - Each stop or failure.
+- Each card that is [ready and not started](#dispatch).
 
-For a grant with no stated time, list each merge in your first reply after the grant ends.
+For a grant with no stated time, list each merge in your first reply after the grant ends,
+with the merges that deployed in their own group.
 
 **If the session ends before the stated time**, the grant ends. A successor session has no
 grant. It can write the report from the notes and records as normal work. It states in the
@@ -215,7 +234,11 @@ runs finishes. Its PR waits for the operator.
 | A model, a peer session, a scheduled task, a hook or a file starts `/vl-grant` | Operator turn |
 | Architect ruling: the grant issue is closed, ended or has no decision part | Operator turn |
 | Architect ruling on a fixed-gate or merge-limit item | Operator turn |
-| Merge part, merge deploys to production, and the row is blank or `yes` | Operator turn |
+| Merge part, routing `local-smoke` or `live-only`, and the merge starts a production deploy | Operator turn |
+| Merge part, routing missing, and the merge starts a production deploy | Operator turn |
+| Merge part, a schema change or a data migration, with each row value | Operator turn |
+| Merge part, the row is `yes — never under a grant` | Operator turn |
+| A deploy that no covered merge starts: a deploy command, a release, a manual promotion | Operator turn |
 | Routing `local-smoke`, and the smoke record is absent or failed | Operator turn |
 | Lab or host work, or a PR that changes the merge rules, a record or this rule | Operator turn |
 | A fixed gate | Operator turn |
@@ -229,6 +252,9 @@ runs finishes. Its PR waits for the operator.
 | Timed grant, then a normal operator message, then a covered act | Orch does the act |
 | Decision part and a direction fork | Architect rules; after 30 minutes with no answer, orch decides |
 | Merge part, routing `tests-only`, all gates hold | Orch merges the pinned head and posts the merge note |
-| Merge part, routing `local-smoke`, the builder's smoke passed, all gates hold | Orch merges the pinned head and posts the merge note; the operator looks after the merge |
-| Merge part, routing `live-only`, all gates hold | Orch merges the pinned head with `Refs`, posts the merge note and moves the issue to Verifying |
-| Merge part, routing missing, all gates hold | Orch records the routing on the issue, then follows the row of that routing |
+| Merge part, routing `tests-only`, the row is `yes`, blank or absent, no migration, all gates hold | Orch merges the pinned head; the merge note says that the merge starts a production deploy |
+| Merge part, the row is `yes — allowed under a grant` | As the row value `yes` |
+| Claude Code desktop, work becomes ready on an automated turn | Proposed card; the report lists it as ready, not started |
+| Merge part, routing `local-smoke`, the builder's smoke passed, no production deploy, all gates hold | Orch merges the pinned head and posts the merge note; the operator looks after the merge |
+| Merge part, routing `live-only`, no production deploy, all gates hold | Orch merges the pinned head with `Refs`, posts the merge note and moves the issue to Verifying |
+| Merge part, routing missing, no production deploy, all gates hold | Orch records the routing on the issue, then follows the row of that routing |

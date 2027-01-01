@@ -26,7 +26,7 @@ export interface GithubProjectsConfig {
   customComponentPolicy: string;
   /** Standing merge authorization row; empty means no row (no authorization). */
   mergeAuthorization: string;
-  /** Optional merge-limit row for a grant; empty is read as `yes` by `/vl-merge-pr` (#462). */
+  /** Optional merge-limit row for a grant; `/vl-merge-pr` reads empty as `yes` (#462). */
   mergeDeploysToProduction: string;
   /** Optional other name for the local folder; empty means the default `local/` (#435). */
   localFolder: string;

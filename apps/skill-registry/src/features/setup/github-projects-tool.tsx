@@ -206,9 +206,13 @@ export function GithubProjectsTool({
 
       <p className="muted">
         Merge deploys to production is a merge limit of a timed grant. Blank is
-        treated as <code>yes</code>: each merge then waits for the operator. Enter{" "}
-        <code>no</code> only if a merge does not deploy this product. Setup keeps a
-        recorded row exactly and never writes one.
+        treated as <code>yes</code>: a grant can then merge a{" "}
+        <code>tests-only</code> PR, which starts a production deploy, and each
+        other merge waits for the operator. A schema change or data migration
+        always waits. Enter <code>no</code> only if a merge does not deploy this
+        product. Only the operator enters{" "}
+        <code>yes — never under a grant</code>, which makes each merge wait. Setup
+        keeps a recorded row exactly and never writes one.
       </p>
 
       <p className="muted">
