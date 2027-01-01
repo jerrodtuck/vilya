@@ -316,7 +316,7 @@ In a repo that did **not** start sliced (one large `main` package, or module-wid
 `handlers/` + `services/` + `models/`) and is being migrated incrementally:
 
 - The size limits of the code structure rules apply to legacy code too, through their ratchet.
-  [The ratchet](../vl-handoff/references/code-structure.md#the-ratchet) gives the result for a change to existing code.
+  [The ratchet](../vl-handoff/references/code-structure.md#the-ratchet) gives the result for the size of a file or function that the PR changes.
 - Judge the diff, not the repo.
 - **Pre-existing layer packages are legacy, not a regression** — flag them 🟡 as a *migration
   candidate* ("this touched `services/invoice.go`; when you next own this flow, move it into the

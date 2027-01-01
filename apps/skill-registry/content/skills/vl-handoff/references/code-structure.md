@@ -148,6 +148,7 @@ The crucible gives findings and one result. It does not give a score. The caller
 | The structure of the change is wrong, and repairs item by item do not make it `Ready`. | `Needs rework` |
 
 - Give exactly one result. If the last row applies, it wins.
+- In each other case with an open 🔴, or a 🟠 with no accepted reason, the result is `Repair first`.
 - A 🟡 finding never changes the result.
 - A merge waits for `Ready`.
 - Before the PR opens, the reason for a 🟠 is the text that the PR description will carry.

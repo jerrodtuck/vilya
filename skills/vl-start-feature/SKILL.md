@@ -252,7 +252,7 @@ run before a real choice exists — see [/vl-chip](../vl-chip/SKILL.md) §2a.
 - **VSA non-negotiable:** feature logic lives in its slice; the shared kernel holds
   contracts/primitives only; no coupling across product or feature boundaries (in .NET, no
   `ProjectReference` into a sibling product; in JS/TS, no cross-feature internal imports).
-- **Crucible is mandatory:** after implementation and green tests, run the crucible. Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+- **Crucible is mandatory:** after implementation and green tests. Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
   This is the earlier run. The run in [/vl-finish-feature](../vl-finish-feature/SKILL.md) step 5, after
   the rebase, is the required run.
   A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
