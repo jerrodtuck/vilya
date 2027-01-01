@@ -77,6 +77,8 @@ the required ruling exists; elapsed time is not approval. This rule adds no glob
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
+Apply the [worker rule of the operator question rules](../vl-handoff/references/operator-questions.md#worker-rule) to each worker question.
+
 ## Shared disposable lab runs
 
 Read [vl-lab](../vl-lab/SKILL.md) before allocating or mutating a shared Windows lab VM. Preserve its integration stop and host reservation; board status alone grants no ownership.
