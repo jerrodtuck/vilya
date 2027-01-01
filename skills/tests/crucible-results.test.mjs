@@ -125,3 +125,23 @@ test('the canon Crucible variant row lists each variant in the catalog', () => {
     .find(l => l.startsWith('| **Crucible variant** |'));
   assert.deepEqual([...row.split('|')[3].matchAll(/vl-crucible-[a-z]+/g)].map(m => m[0]).sort(), slugs);
 });
+
+// #492: the leftovers of the repairs.
+test('the shared file defines an unresolved check', () => {
+  const results = section(read('skills/vl-handoff/references/code-structure.md'), '## Results');
+  assert.ok(results.includes(
+    '\n- A check is unresolved when a crucible says to keep it unresolved, or to resolve it before acceptance.\n'));
+});
+
+test('the Codex worker brief says that the earlier crucible run is optional', () => {
+  assert.ok(caller('vl-chip').replace(/\s+/g, ' ')
+    .includes('A run before `$vl-finish-feature` is the earlier run. It is optional.'));
+});
+
+test('the Django applied-migration rule is not an item of the 🟡 list', () => {
+  const text = crucible('vl-crucible-django');
+  const [before, list] = text.split('\nNon-blocking 🟡 review questions for the Django layer.');
+  assert.ok(list, 'the 🟡 list');
+  assert.match(before, /\nNever edit an applied migration; add a new one\. The\n[^\n]*makes this a 🔴\./);
+  assert.doesNotMatch(list.split(/\n#{1,3} /)[0], /applied migration/);
+});

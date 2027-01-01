@@ -26,7 +26,9 @@ export function OperatorGrantPanel() {
       <div className="kicker">Unattended work</div>
       <h3>The timed operator grant</h3>
       <p className="muted" style={{ margin: "6px 0 0", lineHeight: 1.55 }}>
-        This is the one way to do unattended work. You give the grant in the
+        A timed grant is one of the three ways to do unattended work, each to
+        the orchestrator. The other two are a grant with no stated time and a
+        standing merge authorization. You give the timed grant in the
         orch&apos;s own chat, name its parts (dispatch, PR acceptance, merge,
         decisions) and state the time. A timed grant ends at that time or when
         you revoke it. A grant with no stated time covers merge only and ends
@@ -137,11 +139,11 @@ export function OrchestratorView() {
         <b>stack</b> · <b>test command</b> · <code>area:*</code>{" "}
         labels) from
         that repo&apos;s <code>GITHUB-PROJECTS.md</code>. Drop the process
-        skills + the matching <code>vl-crucible-&lt;stack&gt;</code>{" "}
-        into any repo
+        skills + the crucible that the <b>Crucible variant</b>{" "}
+        row of the Repo config names into any repo
         and the whole loop works. &nbsp;·&nbsp; Instruments:{" "}
         <b>
-          /vl-start-feature · /vl-crucible-{"{blazor,nextjs}"} · /vl-finish-feature ·
+          /vl-start-feature · the Crucible variant skill · /vl-finish-feature ·
           /vl-merge-pr · /vl-update-docs · /vl-history
         </b>{" "}
         over the GitHub Projects board.

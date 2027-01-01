@@ -53,7 +53,7 @@ export const HOST_FLOWS: Record<
     ],
     advanced: [
       "Daytime may skip Planner when the issue is already clear — still not the Cursor two-Task story.",
-      "Unattended work has one way: a timed operator grant to the orch.",
+      "Unattended work has three ways, each to the orchestrator: a timed operator grant, a grant with no stated time, and a standing merge authorization.",
     ],
   },
   cursor: {

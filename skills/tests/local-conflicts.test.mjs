@@ -72,3 +72,18 @@ test('the runner rule says that only standard hosted runners are free for a publ
   assert.ok(rule.includes('Larger runners are billed also for a public repository.'));
   assert.ok(read('docs/project-tracking/GITHUB-PROJECTS.md').includes('Standard GitHub-hosted runners are free for a public repository'));
 });
+
+// #492: a person can commit on a `pr-<n>` branch, and `git branch -D` would delete that commit.
+test('vl-prune compares the commits of pr-<n> with the PR head and skips the row on an error', () => {
+  const prune = read('skills/vl-prune/SKILL.md');
+  assert.ok(prune.includes('git fetch origin "pull/<n>/head" && git rev-list "pr-<n>" --not FETCH_HEAD'));
+  assert.match(prune, /\n\| Exit 0 and one or more commit IDs \| `skip: local commits`\. Print each commit/);
+  assert.match(prune, /\n\| The fetch fails, or a command gives an error \| `skip: not checked`\. Prune skips the row\. \|/);
+});
+
+test('a worker in an isolated worktree starts no lab run, in the lab README and in the local files rule', () => {
+  assert.ok(read('skills/vl-lab/resources/test-vm/README.md')
+    .includes('If you are a worker in an isolated worktree, do not start a run; ask on the issue.'));
+  assert.ok(read('skills/vl-handoff/references/local-files.md').split('## A Claude Code worker in an isolated worktree')[1]
+    .split('\n## ')[0].includes('The worker starts no lab run.'));
+});

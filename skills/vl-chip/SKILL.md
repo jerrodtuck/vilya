@@ -285,7 +285,7 @@ Include each item in the actual dispatch prompt, even with inherited history:
   A requested reviewer starts with behavior evidence and names each new test's distinct failure.
 - Mandatory crucible, then finish-feature. Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
   A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
-  A run before `$vl-finish-feature` is the earlier run. The required run is in its step 5, after the rebase.
+  A run before `$vl-finish-feature` is the earlier run. It is optional. The required run is in its step 5, after the rebase.
   Immediately before PR,
   re-read owning issue **and parent** for amendments and incorporate them. Title
   `#<N> <outcome>`; routing keyword Closes/Refs from the verify plan. Read the created

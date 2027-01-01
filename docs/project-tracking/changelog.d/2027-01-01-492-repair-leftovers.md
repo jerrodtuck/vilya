@@ -1,0 +1,5 @@
+- **Seven leftovers of the skill conflict repairs are closed (#492):**
+  - The site says that unattended work has three ways, and it selects the crucible by the **Crucible variant** row, not by the stack.
+  - The Django applied-migration rule reads as a 🔴, and the Codex worker brief says that the earlier crucible run is optional.
+  - `/vl-prune` skips a `pr-<n>` row when a commit on the branch is not in the PR head, or when it cannot check this.
+  - A worker in an isolated worktree starts no lab run. It asks on the issue, and a session in the main clone runs the lab.
