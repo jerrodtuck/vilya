@@ -140,7 +140,8 @@ export function OrchestratorView() {
         labels) from
         that repo&apos;s <code>GITHUB-PROJECTS.md</code>. Drop the process
         skills + the crucible that the <b>Crucible variant</b>{" "}
-        row of the Repo config names into any repo and the whole loop works. &nbsp;·&nbsp; Instruments:{" "}
+        row of the Repo config names into any repo
+        and the whole loop works. &nbsp;·&nbsp; Instruments:{" "}
         <b>
           /vl-start-feature · the Crucible variant skill · /vl-finish-feature ·
           /vl-merge-pr · /vl-update-docs · /vl-history
