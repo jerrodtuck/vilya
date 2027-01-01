@@ -26,7 +26,10 @@ Two exemptions stay:
 | File length | 400 lines |
 | Function length | 60 body lines |
 
-A file above 400 lines is a 🔴 Blocker. A function above 60 body lines is a 🔴 Blocker.
+**Blazor, until the operator decides (#481):** the file limit keeps its present value of about 1000 lines.
+All other rules of this file apply to Blazor.
+
+A file above the file limit is a 🔴 Blocker. A function above 60 body lines is a 🔴 Blocker.
 Each limit applies to what a PR changes or adds. The ratchet below gives the result.
 
 ## What the limits count
@@ -65,10 +68,16 @@ Apply these rules also:
 - A migration that a person wrote or changed is code.
 - A file that mixes a data table with logic is code. Move the table to its own file.
 
-### Open: components with markup (React and Razor)
+### Components with markup (React and Razor)
 
-A React component is a function. A Razor method is a function.
-The function limit for the returned markup of a component is not ruled: fork 2 of #481.
+For a component, the function limit counts the logic only.
+The returned markup is not counted in the function. It counts in the file limit.
+For Razor, the `@code` block and the code-behind are the logic.
+
+Logic inside a markup expression is a finding: a condition chain, a data transform or a handler body
+that is written in the markup. Do not move code into the markup to pass the count.
+
+Each function that is not a component has the limit of 60 body lines.
 
 ## The ratchet
 

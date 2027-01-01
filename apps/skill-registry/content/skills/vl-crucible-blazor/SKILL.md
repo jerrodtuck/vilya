@@ -90,6 +90,7 @@ isolates what varies; fake SOLID just adds indirection.
    One feature in one package or folder is a correct slice, so a small project needs no added layers.
    A `Crucible variant` row with text other than the variant name is a finding for the orchestrator of that repository.
    With the argument `audit`, run the audit mode of those rules and change nothing.
+   Logic inside a markup expression is a finding: a condition chain, a data transform or a handler body.
 2. No random spaghetti growth — special cases earn their own abstraction.
 3. Bias toward cleaning the design, not accepting "it works."
 4. Prefer direct, boring code over magic.

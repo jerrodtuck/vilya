@@ -14,9 +14,11 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 3. A blocker on all existing code from the first day — cost: all work stops in each repository that does not conform.
 4. A tracked list of known violations that can only get shorter — cost: one more file in each repository. The audit list on the restructure issue does the same work.
 
-**Not ruled:** Row 3 of the ratchet table (a changed file that is shorter and still above the limit passes) is the Planner's reading, fork 1 of #481. The function limit for the markup of a React or Razor component is fork 2 of #481.
+**Architect rulings** ([comment 8286843666](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8286843666)):
+- Fork 1: a changed file that is shorter and still above the limit passes, and the review names it. Rejected: an exception each time, and a blocker until the file is under the limit.
+- Fork 2: for a React or Razor component, 60 lines counts the logic. Returned markup counts in the file only. Logic inside a markup expression is a finding. Rejected: markup included, and a second number for components.
 
-**Blazor:** The file limit of Blazor changes from about 1000 lines to 400 (Architect correction, comment 8285636511).
+**Blazor:** The operator keeps 400 lines and orders a measurement first ([comment 8286831733](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8286831733)). Until then the Blazor file limit keeps its present value of about 1000 lines. The change is a later PR under #481.
 
 **Accepted cost:** The value 60 has no measurement. A large file can stay large for many PRs.
 

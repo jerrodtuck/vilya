@@ -57,5 +57,8 @@ test('the shared rules hold the limits, the ratchet, the not-counted list, the e
   assert.match(rules, /## What is not counted[\s\S]*test files, generated files, lock files and files that hold only data/);
   for (const stack of ['go', 'python, ml', 'django', 'fastapi', 'nextjs', 'blazor']) assert.ok(rules.includes(`\n| ${stack} |`), stack);
   assert.match(rules, /`vilya-size-exception:`/);
+  assert.match(rules, /\*\*Blazor, until the operator decides \(#481\):\*\* the file limit keeps its present value of about 1000 lines/);
+  assert.match(rules, /the function limit counts the logic only\.\nThe returned markup is not counted in the function\. It counts in the file limit\./);
+  for (const slug of ['vl-crucible-blazor', 'vl-crucible-nextjs']) assert.match(crucible(slug), /Logic inside a markup expression is a finding/, slug);
   assert.match(rules, /## The audit mode[\s\S]*Change no file, issue, label or PR\./);
 });
