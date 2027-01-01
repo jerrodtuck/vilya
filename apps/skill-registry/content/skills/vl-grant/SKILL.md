@@ -131,7 +131,8 @@ Do these steps in order. If one step fails, there is no grant.
    never covers, with the two links. With the merge part, also say that a PR can merge
    before the operator looks at it or before its live check, and that the report lists each one.
 7. **Record.** Create the grant issue as the rule says. For the quoted grant, use the
-   line that the operator typed. Link the issue in your reply.
+   line that the operator typed. Put the grant marker `<!-- vilya-grant:v1 -->` on the second
+   line of the body. Link the issue in your reply.
 8. **Warn.** Name the conditions that stop unattended work, as below.
 
 A grant with no stated time is not a command of this skill. The operator gives it in

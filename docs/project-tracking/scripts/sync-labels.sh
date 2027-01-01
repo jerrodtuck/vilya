@@ -2,7 +2,7 @@
 # Sync the standard label set into a repo — the set every board shares:
 # type:* (bug/feature/epic/task), priority:* (critical/high/medium/low), and the
 # autonomy set (needs:plan, plan:ready,
-# needs:decision).
+# needs:decision, needs:operator).
 # Standard set ONLY — area:* labels are repo-specific by definition; create them
 # from the repo's config file (docs/project-tracking/GITHUB-PROJECTS.md,
 # "Area labels" section).
@@ -44,6 +44,7 @@ labels=(
   "needs:plan|1d76db|Enqueue for Planner (kickoff + verify plan)"
   "plan:ready|0e8a16|Planner finished - kickoff + verify plan on issue"
   "needs:decision|d93f0b|Loop stopped at a fork - operator decision needed"
+  "needs:operator|fbca04|Operator answer or action open - other work continues"
 )
 
 for entry in "${labels[@]}"; do
