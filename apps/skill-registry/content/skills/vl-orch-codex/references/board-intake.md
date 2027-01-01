@@ -239,7 +239,7 @@ Cursor does not support the coordinated form. It has no cross-chat messaging and
 This procedure is not exercised on Cursor.
 
 1. The operator types **Pause intake** in each Cursor seat chat of the repository: orchestrator first, then Planner and Architect.
-2. The orchestrator seat writes the pause record on the owning issue before it stops a shell, as this section says for the other hosts. The other seats read it.
+2. The orchestrator seat writes the pause record on the owning issue, as this section says for the other hosts. It writes the record before it stops a shell. The other seats read it.
 3. Each seat stops its own intake shell and says which shell it stopped. A seat with no shell says "none".
 4. A seat that starts or re-arms reads the pause record first. It does not arm while the pause is in effect.
 5. To resume, the operator types **Resume intake** in each chat. Each seat reconciles the queue one time and arms its shell again.
