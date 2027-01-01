@@ -33,10 +33,41 @@ An acknowledgment consumes only its exact revision. Transport acceptance, label 
 Before removing `handoff:pending`, reconcile all source revisions again. Retain the label if any revision remains unconsumed.
 A concurrent amendment stays pending. A stable pending question or policy gate does not create repeated fresh wakes.
 
-At a worker fork, post exact options, costs and recommendation on the issue before returning.
-Apply `needs:decision` and the existing blocked-state procedure. Stop dependent work until the required ruling exists.
+## Forks and Blocked
+
+At a worker fork:
+
+1. The worker posts the options, their costs and a recommendation on the owning issue before it returns.
+2. The worker adds `needs:decision`. The worker does not move Status.
+3. The orchestrator moves Status to **Blocked** when it reads the fork.
+
+Stop dependent work until the required ruling exists.
+A Planner that stops at a fork is a seat, not a worker. It adds the label and moves Status itself, as
+[Forks while planning](../../vl-plan/references/planner-contract.md#forks-while-planning) says.
 Register the issue as a parked watch. Keep its question and authoritative answers on the issue.
 Do not repeat the request because time elapsed. Re-read answers before escalation or ending work.
+
+### Record a ruling
+
+The seat that records a ruling on the issue removes `needs:decision` in the same turn, if no other fork is open on that issue.
+The ruling comment has the `vilya-decision:v1` marker of the [marker table](#marker-table).
+The orchestrator then moves Status out of **Blocked**.
+
+## Marker table
+
+A marker is an HTML comment that starts with `vilya-`. This table lists each marker that a seat writes.
+A seat or a worker writes no marker that is not in this table.
+
+| Marker | Who writes it | Meaning |
+| --- | --- | --- |
+| `vilya-handoff:v1 mode=dispatch` | The Architect, or a seat that hands work to the orchestrator | Requests ranked triage. |
+| `vilya-handoff:v1 mode=record-only` | Each seat | A record. It requests nothing. A worker report uses it. |
+| `vilya-handoff-ack:v1 source= updated_at= sha256=` | The orchestrator | The handoff is read in full. |
+| `vilya-plan-kickoff issue=N`, with optional `amendment=N` | The Planner | The kickoff and verify plan, or an amendment. |
+| `vilya-decision:v1 needs-decision-resolved=<key> choice=<X>` | The seat that records a ruling | The ruling for a fork. `<key>` is the comment ID of the fork, or a short name for it. |
+| `vilya-operator-ask:v1` | See the [canon rule](https://github.com/jerrodtuck/vilya/blob/master/docs/project-tracking/GITHUB-PROJECTS.md#operator-questions-and-actions-needsoperator) | See the canon rule. |
+| `vilya-operator-answer:v1 ask=<ID>` | See the [canon rule](https://github.com/jerrodtuck/vilya/blob/master/docs/project-tracking/GITHUB-PROJECTS.md#operator-questions-and-actions-needsoperator) | See the canon rule. |
+| `vilya-grant:v1` | See the [grant rule](operator-grant.md) | See the grant rule. |
 
 ## Completion reconciliation
 
@@ -201,6 +232,17 @@ Retain independent pauses, unrelated Architect scope and #360; verify current-un
 An instruction/state walkthrough proves only those boundaries. Source checks do not prove actual stopped scheduler runs.
 Without an existing authorized owned routine, scheduler stop/resume acceptance remains pending; never create one for proof.
 Record Codex and Claude Code observations separately. An unavailable host remains runtime UNVERIFIED.
+
+### Cursor: pause and resume by hand
+
+Cursor does not support the coordinated form. It has no cross-chat messaging and no central control of the shell of another chat.
+This procedure is not exercised on Cursor.
+
+1. The operator types **Pause intake** in each Cursor seat chat of the repository: orchestrator first, then Planner and Architect.
+2. The orchestrator seat writes the pause record on the owning issue, as this section says for the other hosts. It writes the record before it stops a shell. The other seats read it.
+3. Each seat stops its own intake shell and says which shell it stopped. A seat with no shell says "none".
+4. A seat that starts or re-arms reads the pause record first. It does not arm while the pause is in effect.
+5. To resume, the operator types **Resume intake** in each chat. Each seat reconciles the queue one time and arms its shell again.
 
 ## Optional Architect progress oversight
 

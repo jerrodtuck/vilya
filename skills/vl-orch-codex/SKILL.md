@@ -162,6 +162,8 @@ Read and apply the full [board-intake contract](references/board-intake.md).
 Its markers identify board handoff candidates for ranked triage.
 Unmarked board comments and explicit record-only sources stay record-only, even when they require acknowledgment or factual reconciliation.
 A pending label or substantive ACK does not authorize implementation or establish execution.
+On an issue, only the marker `<!-- vilya-handoff:v1 mode=dispatch -->` requests triage.
+The word `dispatch:` is for chat.
 
 After reconciliation, perform the next eligible authorized lifecycle action in this turn.
 Route missing plans or plan gaps to the separate Planner; consume sufficient settled plans without replanning.
@@ -183,6 +185,7 @@ priority:low`, then oldest first; exclude epics, blocked dependencies and unreso
 adds a candidate, never new authority or a priority override.
 Preserve phase, security, lab, financial, resource and merge gates and explicit holds.
 At a fork, record options and needs:decision on the issue, then register its parked answer obligation.
+Apply [Forks and Blocked](references/board-intake.md#forks-and-blocked) and [Record a ruling](references/board-intake.md#record-a-ruling).
 Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Codex desktop, no session identity source is verified, so a timed grant also ends when you cannot quote it from your own chat. Without a valid record or a current grant, each merge keeps its operator turn.
 
 Use [vl-start-feature](../vl-start-feature/SKILL.md)'s Codex path. Enqueue needs:plan

@@ -1,0 +1,1 @@
+Intake, labels, markers and board Status have one rule each. The label sync now makes `handoff:pending`. The board-intake contract has the fork and Blocked procedure, the removal of `needs:decision`, a Cursor pause procedure and a table of each `vilya-` marker. (#484)

@@ -66,6 +66,7 @@ Keep plan:ready as finished-plan meaning and preserve all readiness and decision
 1. Verify current repo, board, exact issue identity and OPEN state before mutations.
    Use the [fresh issue-state gate](../../vl-chip/SKILL.md#fresh-issue-state-gate--every-dispatch-path).
 2. Read the named issue or open needs:plan queue by priority, then oldest.
+   Skip an issue that has `needs:decision`. Take it again when the label is removed.
    Reuse sufficient existing plans. Do not create another planning pass without a gap.
 3. Read current issue/parent amendments, linked specs/ADRs and the owning slice.
 4. Write the kickoff and verification plan on the issue.
@@ -88,6 +89,7 @@ A handoff does not reset attempts. Real product-direction forks remain operator 
   that would make the kickoff wrong), and no ruling is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md): comment options + recommendation, label
   `needs:decision`, move Status to **Blocked**, keep `needs:plan`, do **not** set
   `plan:ready`. Then take the next queued issue.
+- **You record a ruling:** apply [Record a ruling](../../vl-orch-codex/references/board-intake.md#record-a-ruling).
 
 ## Epic decomposition: one filing seat
 

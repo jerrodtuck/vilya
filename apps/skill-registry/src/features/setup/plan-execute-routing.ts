@@ -7,6 +7,7 @@ export const AUTONOMY_LABELS = [
   "plan:ready",
   "needs:decision",
   "needs:operator",
+  "handoff:pending",
 ] as const;
 
 export const PLAN_EXECUTE_INTRO =

@@ -112,6 +112,7 @@ You're the implementer for issue `#<N>`, working **only** in this worktree.
 - At a real design fork: stop, comment 2–3 options with costs + your recommendation
   on the issue, and wait for the operator,
   or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md).
+- At a real design fork, also add `needs:decision` to the issue. Do not move Status; the orchestrator moves it, as [Forks and Blocked](../vl-orch-codex/references/board-intake.md#forks-and-blocked) says.
 - Apply the [worker rule of the operator question rules](../vl-handoff/references/operator-questions.md#worker-rule) to each worker question.
 - If the kickoff marks **Investigate-first / hard-stop**: investigate, post
   findings + options on the issue, **hard stop** — do not implement and do not

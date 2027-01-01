@@ -12,8 +12,8 @@ unchanged. A native child task name is not proof of a sidebar chat or rename cap
 
 Apply naming once at entry or verified handoff, not every turn. A title is a
 navigation aid, never ownership, liveness, lock or archival authority. Keep actual
-source/successor IDs as identity after rename. Naming does not create a Planner, new chat,
--active status suffix, bulk rename, registry or status monitor is required.
+source/successor IDs as identity after rename. Naming does not create a Planner or a new chat.
+It requires no `-active` suffix, no bulk rename, no registry and no status monitor.
 
 ## Host capability and readback
 

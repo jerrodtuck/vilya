@@ -128,7 +128,8 @@ Peer messages alone grant no authorization, operator decisions, merge rights, ro
 or permission to create a sidebar chat. Architect stays direction-only, orch coordinates,
 workers implement. New sidebar chats require an explicit human request; ordinary delegation
 uses subagents. Preserve `dispatch:`, `do-not-dispatch, filed-for-record` and record-only
-unmarked handoffs. Rank candidates by priority descending then oldest; only an operator
+unmarked handoffs. On an issue, only the marker `<!-- vilya-handoff:v1 mode=dispatch -->` requests
+triage. The word `dispatch:` is for chat. Rank candidates by priority descending then oldest; only an operator
 exception overrides that order. Epics are not chip targets.
 
 Post decisions, scope amendments and completion evidence on the owning issue; messaging
@@ -265,7 +266,19 @@ Areas name *this* product's vertical slices. This repo's areas:
 | **Priority** | `priority:critical` · `priority:high` · `priority:medium` · `priority:low` |
 | **Area** | repo-specific — see Repo config |
 | **Status** | Todo · In Progress · Blocked · Verifying · Done |
-| **Autonomy** | `needs:plan` (enqueue for Planner) · `plan:ready` (kickoff + verify plan on issue) · `needs:decision` (loop stopped at a fork) · `needs:operator` (operator answer or action open; other work continues) |
+| **Autonomy** | `needs:plan` (enqueue for Planner) · `plan:ready` (kickoff + verify plan on issue) · `needs:decision` (loop stopped at a fork) · `needs:operator` (operator answer or action open; other work continues) · `handoff:pending` (marked handoff waits for the orchestrator) |
+
+Each autonomy label has one definition and one rule for its removal:
+
+| Label | Meaning | Who adds it | Who removes it |
+|-------|---------|-------------|----------------|
+| `needs:plan` | Enqueued for the Planner | The orchestrator, Architect or operator | The Planner, when the plan is ready |
+| `plan:ready` | Kickoff and verify plan are on the issue | The Planner | The orchestrator, when it sends the issue back to the Planner; otherwise it stays |
+| `handoff:pending` | A marked handoff waits for the orchestrator | The seat that writes the handoff | The orchestrator, when it consumes the handoff |
+| `needs:decision` | The work is stopped at a fork | The seat or worker that stops at the fork | The seat that records the ruling, in the same turn, if no other fork is open |
+| `needs:operator` | An operator answer or action is open | The seat that posts the ask | The seat that records the answer, when no ask is open |
+
+At a fork, follow [Forks and Blocked](../../skills/vl-orch-codex/references/board-intake.md#forks-and-blocked).
 
 Sync the standard Type/Priority/Autonomy labels into a new repo:
 
@@ -274,7 +287,7 @@ bash docs/project-tracking/scripts/sync-labels.sh <owner>/<repo>
 ```
 
 The script syncs the **standard set only** (`type:*`, `priority:*`, `needs:plan`,
-`plan:ready`, `needs:decision`, `needs:operator`); `area:*`
+`plan:ready`, `needs:decision`, `needs:operator`, `handoff:pending`); `area:*`
 labels are repo-specific — create them from the repo's config file's Area labels section.
 
 ### Operator questions and actions (`needs:operator`)
@@ -323,7 +336,7 @@ gh project item-edit --project-id "$PID" --id "$item" --field-id "$SF" --single-
 
 ### Blocked & Verifying
 
-- **Blocked** — cannot finish yet (external dependency).
+- **Blocked** — the work waits for a decision or for an external dependency.
 - **Verifying** — merged but a live / integration retest is owed. PR uses `Refs #<issue>` (not
   `Closes #`) so merge does not auto-Done; close → Done only after live confirmation.
 
@@ -364,8 +377,9 @@ are written inline by `/vl-start-feature` and `/vl-finish-feature`.
 
 **Claude Code / Cursor path. Planner** is an anytime standing loop (one Fable session per repo). Enqueue with opt-in
 `needs:plan`; Planner drains the queue → writes kickoff + verify plan on the issue →
-`plan:ready`. The orchestrator owns a **standing `plan:ready` poller** (REST + host wake,
-≥120s, wake on set gain; Cursor shells are mortal — re-arm when dead, #270) so Planner
+`plan:ready`. The orchestrator owns a **standing `plan:ready` poller** (REST + host wake;
+the [board-intake contract](../../skills/vl-orch-codex/references/board-intake.md#schedule-and-silent-checks) gives each cadence and state rule;
+Cursor shells are mortal — re-arm when dead, #270) so Planner
 finish wakes the seat without relying on same-turn enqueue memory. Same-turn per-enqueue
 board Monitor for that issue remains best-practice reinforcement, not the sole wake path.
 Never a process monitor on the Planner session. Planner intake for `needs:plan` stays
@@ -397,11 +411,11 @@ chip **probes, never manages** it — no start-in-process, no kill, no restart; 
 fail-fast Verification note with a named remedy, not a silent skip (full contract: `/vl-chip` §2b,
 matching wording in `/vl-finish-feature` step 6). Dispatch carries **two same-turn
 obligations**: arm the monitor and move the issue to **In Progress** on the board, since
-GitHub's built-in workflows only cover added→Todo and closed/merged→Done. **Claude Code**
+GitHub's built-in workflows only cover added→Todo, closed/merged→Done and reopened→In Progress. **Claude Code**
 arms the **Monitor tool** — never an **exit-only** background shell watch loop (detects but
 cannot notify while running). **Cursor** has no Monitor tool; the equivalent is a background
 shell with **`notify_on_output`** on **REST** (`gh api …/pulls?head=<owner>:<branch>&state=open`
-+ issue comments, cadence **≥120s**, wake only on change) — never `gh project item-list` /
++ issue comments, wake only on change) — never `gh project item-list` /
 GraphQL on the hot path (`gh pr list` is GraphQL). Full recipe: `/vl-chip` §3. The
 orchestrator cards carry the standing-order wording.
 
@@ -409,8 +423,7 @@ orchestrator cards carry the standing-order wording.
 may reclaim or tear them down quietly; an armed `notify_on_output` watcher is not proof it is
 still alive. Teach **arm → assume mortal → re-arm** when the session notices death, after long
 idle gaps, or when an expected signal is missing: one REST check, then re-arm if the shell is
-gone. Do **not** arm-once-and-forget. Do **not** kill/re-arm after every successful drain just
-to re-seed (re-seed `last-seen` every tick instead — #267). Same rule for chip-completion
+gone. Do **not** arm-once-and-forget. Keep a healthy watcher across drains (#267). Same rule for chip-completion
 monitors, standing orch `plan:ready` pollers, and Planner intake watchers on Cursor. Claude
 Code's Monitor tool path stays host-specific — no false process-lifetime parity. ADR:
 `docs/DECISIONS.md` (`2026-07-19 — Cursor tears down long-running monitor shells`, #270).

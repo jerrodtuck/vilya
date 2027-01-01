@@ -1,7 +1,7 @@
 # Sync the standard label set into a repo — the set every board shares:
 # type:* (bug/feature/epic/task), priority:* (critical/high/medium/low), and the
 # autonomy set (needs:plan, plan:ready,
-# needs:decision, needs:operator).
+# needs:decision, needs:operator, handoff:pending).
 # Standard set ONLY — area:* labels are repo-specific by definition; create them
 # from the repo's config file (docs/project-tracking/GITHUB-PROJECTS.md,
 # "Area labels" section).
@@ -36,7 +36,8 @@ $labels = @(
     @{ Name = 'needs:plan';          Color = '1d76db'; Desc = 'Enqueue for Planner (kickoff + verify plan)' },
     @{ Name = 'plan:ready';          Color = '0e8a16'; Desc = 'Planner finished - kickoff + verify plan on issue' },
     @{ Name = 'needs:decision';      Color = 'd93f0b'; Desc = 'Loop stopped at a fork - operator decision needed' },
-    @{ Name = 'needs:operator';      Color = 'fbca04'; Desc = 'Operator answer or action open - other work continues' }
+    @{ Name = 'needs:operator';      Color = 'fbca04'; Desc = 'Operator answer or action open - other work continues' },
+    @{ Name = 'handoff:pending';     Color = 'd4c5f9'; Desc = 'Architect handoff waits for the orchestrator' }
 )
 
 foreach ($l in $labels) {
