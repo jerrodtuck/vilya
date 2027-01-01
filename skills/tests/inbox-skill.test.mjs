@@ -119,8 +119,10 @@ test('Q4: `all` repeats the one procedure (failure: the two forms give different
 });
 
 test('Q5: `all` reports an unread list and keeps the GraphQL limit (failure: a repository or the quota is lost)', () => {
-  has(allForm, ['one code search', '`incomplete_results` `true`', '`Not read: the repository list`',
-    'list of the current repository only', 'If `total_count` is more than the number of results', 'under `500`',
-    '`Not read: board Status (live checks)`', 'Give it in chat only']);
+  has(allForm, ['one GraphQL query over the repositories', 'object(expression: "HEAD:docs/project-tracking/GITHUB-PROJECTS.md")',
+    'isArchived: false', 'Read all pages', 'If the query fails, or a page is absent or partial', '`Not read: the repository list`',
+    'list of the current repository only', 'if the quota is under `500` before the query', 'Always add the current repository',
+    'Only if `isTruncated` is `true`', 'If the value is under `500`', '`Not read: board Status (live checks)`', 'Give it in chat only']);
+  assert.doesNotMatch(allForm, /search\/code/);
   has(section(body, 'Failed reads'), ['`Not read: the repository list`', '`Not read: <owner/repo>`']);
 });
