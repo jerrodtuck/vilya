@@ -159,6 +159,7 @@ VSA/boundary break — then it's a blocker *on those grounds*, not on Blazor sty
 
 In a repo that did **not** start as VSA and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing layered code is legacy, not a regression** — flag it 🟡 as a *migration candidate*
   ("this touched `Services/OrderService.cs`; when you next own this feature, pull it into an Orders

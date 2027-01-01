@@ -199,6 +199,7 @@ boundary — (then it's a blocker *on those grounds*, not on Django style):
 In a repo that did **not** start with the services/selectors split (fat views or `ModelViewSet`
 classes with inline logic, a grown `core/` god-app) and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing fat views are legacy, not a regression** — flag them 🟡 as *migration candidates*
   ("this touched the fat view in `orders/views.py`; when you next own this flow, pull the logic

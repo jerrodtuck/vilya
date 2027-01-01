@@ -198,6 +198,7 @@ and a **service phase** (a package other systems depend on). The blockers above 
 phase one's habits from poisoning phase two. In a repo that started as exploration and is being
 migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified code only**. Judge the diff, not the repo.
 - **Exploration-era code is legacy, not a regression** — flag it 🟡 as a *migration candidate*
   ("this touched `scripts/train_v2.py`; when you next own this, pull it into a `training` slice"),

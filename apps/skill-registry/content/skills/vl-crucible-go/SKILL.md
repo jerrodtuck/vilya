@@ -314,6 +314,7 @@ contract break, not for a preferred style:
 In a repo that did **not** start sliced (one large `main` package, or module-wide
 `handlers/` + `services/` + `models/`) and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing layer packages are legacy, not a regression** — flag them 🟡 as a *migration
   candidate* ("this touched `services/invoice.go`; when you next own this flow, move it into the

@@ -204,6 +204,7 @@ config/security or type boundary (then it's a blocker *on those grounds*, not on
 In a repo that did **not** start with domain packages (a flat `routers/` + `services/` + `crud/`
 layer-cake, or everything hanging off one `main.py`) and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing layer-cake code is legacy, not a regression** — flag it 🟡 as a *migration
   candidate* ("this touched `services/orders.py`; when you next own this, pull it into a

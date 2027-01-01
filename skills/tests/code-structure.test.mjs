@@ -23,6 +23,8 @@ test('each crucible links the shared rules and keeps no copy of the limits', () 
       'A `Crucible variant` row with text other than the variant name is a finding',
       'With the argument `audit`, run the audit mode']) assert.ok(item.includes(rule), slug + ': ' + rule);
     assert.doesNotMatch(text, /\b400\b|\b60\b|~\s?1k\b/, slug);
+    const brownfield = text.split('\n## Brownfield clause')[1].split('\n## ')[0];
+    assert.ok(brownfield.includes('apply to legacy code too, through their ratchet'), slug + ': brownfield');
   }
 });
 

@@ -183,6 +183,7 @@ server/client or data boundary (then it's a blocker *on those grounds*, not on R
 In a repo that did **not** start sliced (flat `components/`+`pages/`, or Pages Router being moved to
 App Router) and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing flat/legacy code is legacy, not a regression** — flag it 🟡 as a *migration
   candidate* ("this touched `components/OrderTable.tsx`; when you next own this, pull it into an

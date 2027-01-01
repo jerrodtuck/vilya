@@ -223,6 +223,7 @@ contract break, not for a preferred library:
 In a repo that did **not** start sliced (flat scripts, a growing `main.py`, or app-wide
 `services/` + `utils/`) and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing flat/legacy code is legacy, not a regression** — flag it 🟡 as a *migration
   candidate* ("this touched `utils/reports.py`; when you next own this flow, move it into the

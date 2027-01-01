@@ -16,6 +16,8 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 
 **Not ruled:** Row 3 of the ratchet table (a changed file that is shorter and still above the limit passes) is the Planner's reading, fork 1 of #481. The function limit for the markup of a React or Razor component is fork 2 of #481.
 
+**Blazor:** The file limit of Blazor changes from about 1000 lines to 400 (Architect correction, comment 8285636511).
+
 **Accepted cost:** The value 60 has no measurement. A large file can stay large for many PRs.
 
 **Evidence:** [#481](https://github.com/jerrodtuck/vilya/issues/481) (body, plan comment 8284872291, measurement comment 8285606357); base `a2b6b75206a271dfb5dedb6ebcd56c1113b7804e`. Not verified: no review has run on another repository, and the audit mode has not run.

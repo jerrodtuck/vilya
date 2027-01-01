@@ -3,6 +3,7 @@
 Each crucible applies these rules. The crucibles link this file and keep no copy of the numbers.
 
 These rules apply from 2027-01-01. Review a PR that was open before that date by the rule that it started with.
+The earlier crucible text is at commit `a2b6b75` of `jerrodtuck/vilya`.
 Run the audit on its repository after that PR.
 
 ## Vertical slices
@@ -35,23 +36,25 @@ Each limit applies to what a PR changes or adds. The ratchet below gives the res
 | File length | The lines of the file at the PR head, as `wc -l` gives them. Blank lines and comment lines count. |
 | Function length | The lines from the first line of the body to the last line of the body. The signature line and the closing line do not count. Blank lines and comment lines count. A Python docstring counts. |
 | Function | Each named function, method, closure and handler. A nested function counts in its parent and also alone. |
+| Notebook length | The source lines of the code cells. |
 | Changed | A file is changed if the PR diff has a line in it. A function is changed if the diff has a line in its body or signature. |
 
 A reviewer can count with no tool.
 
 ## What is not counted
 
-The limits apply to code files. Prose, such as a Markdown document or a skill file, is not code.
+The limits apply to code files: programs, scripts, queries, notebooks and `.razor` files.
+Prose, such as a Markdown document or a skill file, is not code. Stylesheets, HTML templates and configuration files are not code.
 For all stacks, these files are not counted: test files, generated files, lock files and files that hold only data.
 A generated file says that it is generated, or a tool wrote it.
 
 | Crucible | Test files | Generated | Only data |
 | --- | --- | --- | --- |
 | go | `*_test.go` | a file with the `// Code generated ... DO NOT EDIT.` line | tables of literals with no logic, `testdata/`, embedded assets |
-| python, ml | `test_*.py`, `*_test.py`, `tests/` | generated clients and protocol stubs | fixtures, constant tables, output cells of notebooks |
-| django | as python | migrations that `makemigrations` wrote and nobody changed | fixtures |
+| python, ml | `test_*.py`, `*_test.py`, `conftest.py`, `tests/` | generated clients and protocol stubs | fixtures, constant tables, output cells of notebooks |
+| django | as python, and `tests.py` | migrations that `makemigrations` wrote and nobody changed | fixtures |
 | fastapi | as python | generated clients; Alembic migrations that a tool wrote and nobody changed | fixtures |
-| nextjs | `*.test.ts(x)`, `*.spec.ts(x)`, `__tests__/` | generated API clients and type files, the build output | text and prompt tables, route maps, JSON |
+| nextjs | `*.test.*`, `*.spec.*`, `__tests__/`, `tests/` | generated API clients and type files, the build output | text and prompt tables, route maps, JSON |
 | blazor | test projects | `*.g.cs`, `*.designer.cs`, EF migrations that a tool wrote and nobody changed, the scaffolded model snapshot | `.resx`, seed tables, `.sql` files that are data |
 
 Apply these rules also:
@@ -72,11 +75,13 @@ The function limit for the returned markup of a component is not ruled: fork 2 o
 | The file or function at the PR base | At the PR head | Result |
 | --- | --- | --- |
 | Does not exist, or is at or under the limit | At or under the limit | Pass |
-| Does not exist, or is at or under the limit | Above the limit | Blocker |
+| Does not exist, or is at or under the limit | Above the limit | Blocker, unless the per-file exception is given and the reviewer accepts it |
+| Above the limit | At or under the limit | Pass |
 | Above the limit | Shorter than at the base, still above the limit | Pass. The review names it as remaining debt. |
 | Above the limit | The same length or longer | Blocker, unless the per-file exception is given and the reviewer accepts it |
 | Above the limit | Not changed by the PR | No finding |
 
+Compare a moved or renamed file or function with its old path.
 Code that the PR does not change is not a finding of that PR.
 
 ## No mechanical split
