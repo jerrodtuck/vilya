@@ -1,7 +1,7 @@
 // Feature slice: setup — paste → parse → regenerate GITHUB-PROJECTS.md (client leaf).
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   configChecklist,
   emptyConfig,
@@ -13,7 +13,7 @@ import {
   suggestionFor,
   usualFill,
 } from "./github-projects-defaults";
-import { CrucibleVariantWarning } from "./crucible-variant-warning";
+import { ChecklistRow } from "./checklist-row";
 import { generateSlim } from "./github-projects-generate";
 import { LocalFolderLines } from "./local-folder-lines";
 import { parseConfig } from "./github-projects-parse";
@@ -171,11 +171,6 @@ export function GithubProjectsTool({
     });
   };
 
-  const setOverride =
-    (key: string) => (e: ChangeEvent<HTMLInputElement>) => {
-      setOverrideValue(key, e.target.value);
-    };
-
   return (
     <div className="gptool">
       <p className="muted" style={{ lineHeight: 1.55, marginTop: 0 }}>
@@ -289,70 +284,16 @@ export function GithubProjectsTool({
         </span>
       </h3>
       <ul className="gpcheck">
-        {checklist.map((item) => {
-          const draft = overrides[item.key];
-          const suggestion = suggestionFor(item.key, merged);
-          const policyField = isPolicyField(item.key);
-          const showInput = policyField || item.status === "missing" || draft !== undefined;
-          const showStackPicks = item.key === "stack" && showInput;
-          const showSuggest =
-            showInput &&
-            suggestion !== "" &&
-            (draft ?? "") !== suggestion &&
-            item.status === "missing";
-
-          return (
-            <li key={item.key} className={item.status}>
-              <span className="gpmark">
-                {item.status === "kept" ? "✓" : "·"}
-              </span>
-              <span className="gplab">{item.label}</span>
-              <span className="gpval">
-                {showInput ? (
-                  <span className="gpedit">
-                    <input
-                      className="gpinline"
-                      value={draft ?? (policyField ? item.value : "")}
-                      onChange={setOverride(item.key)}
-                      placeholder={suggestion || "type value"}
-                      list={showStackPicks ? "gp-stack-presets" : undefined}
-                      aria-label={item.label}
-                      spellCheck={false}
-                    />
-                    {showStackPicks ? (
-                      <span className="gpsugs">
-                        {STACK_PRESETS.map((p) => (
-                          <button
-                            key={p.stack}
-                            type="button"
-                            className="gpsug"
-                            onClick={() => setOverrideValue("stack", p.stack)}
-                          >
-                            {p.stack}
-                          </button>
-                        ))}
-                      </span>
-                    ) : null}
-                    {showSuggest ? (
-                      <button
-                        type="button"
-                        className="gpsug"
-                        onClick={() => setOverrideValue(item.key, suggestion)}
-                      >
-                        use {suggestion.length > 42
-                          ? `${suggestion.slice(0, 40)}…`
-                          : suggestion}
-                      </button>
-                    ) : null}
-                  </span>
-                ) : (
-                  item.value
-                )}
-              </span>
-              <CrucibleVariantWarning field={item.key} value={draft ?? item.value} />
-            </li>
-          );
-        })}
+        {checklist.map((item) => (
+          <ChecklistRow
+            key={item.key}
+            item={item}
+            draft={overrides[item.key]}
+            suggestion={suggestionFor(item.key, merged)}
+            policyField={isPolicyField(item.key)}
+            onSet={(value) => setOverrideValue(item.key, value)}
+          />
+        ))}
       </ul>
       <datalist id="gp-stack-presets">
         {STACK_PRESETS.map((p) => (
