@@ -55,6 +55,8 @@ Link unchanged contracts and require access. Keep task-specific authority, stops
 acceptance self-contained. Remove empty introductions and recaps. Retain complete
 sentences, connecting words and articles. There is no document-length or bullet-count cap.
 
+Exception: a worker brief includes the contracts that `/vl-chip` names, because a link does not deliver a contract to a worker.
+
 ## Clarity defaults for other prose
 
 Other prose retains the earlier STE-inspired defaults. Give short, complete sentences,

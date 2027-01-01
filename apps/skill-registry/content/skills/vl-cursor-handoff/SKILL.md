@@ -132,9 +132,9 @@ You're the implementer for issue `#<N>`, working **only** in this worktree.
 
 ## 3. Gates → close
 
-1. Run the repo's `vl-crucible-<stack>` (from `GITHUB-PROJECTS.md`) on the branch;
-   apply top refactors; re-review until the signal reads **Ready**. This gate is
-   not optional.
+1. Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+   A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
+   This gate is not optional. The run in `/vl-finish-feature` step 5, after the rebase, is the required run.
 2. **Immediately before opening the PR**, re-read the owning issue for rulings or
    amendments posted after your dispatch, and fold them in (#313) — a chip's
    completion turn is unreachable by messaging; that re-read is the reliable

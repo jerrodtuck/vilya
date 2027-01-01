@@ -257,7 +257,7 @@ Include each item in the actual dispatch prompt, even with inherited history:
   ownership, constraints, verification and stop gates. Medium effort does not
   weaken checks; surface investigation/effort needs, return real forks to planning,
   and never silently increase effort. Token saving is a goal, not measured proof.
-- Available skill invocations (`$vl-crucible-<stack>`, `$vl-finish-feature`), or explicit
+- Available skill invocations (the crucible below, `$vl-finish-feature`), or explicit
   source-read/apply fallback. Verify checkout/branch/status before edits; preserve
   ignored/private files. Never implement in the main clone.
 - **Standing human messaging authorization in this worker entry:** copy the operator's
@@ -283,7 +283,10 @@ Include each item in the actual dispatch prompt, even with inherited history:
   workflow not verified, the exact blocker and remaining obligation. Keep acceptance pending.
   Separate Codex review is optional for a concrete unresolved risk, never a default replacement phase.
   A requested reviewer starts with behavior evidence and names each new test's distinct failure.
-- Mandatory stack crucible until Ready, then finish-feature. Immediately before PR,
+- Mandatory crucible, then finish-feature. Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+  A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
+  A run before `$vl-finish-feature` is the earlier run. The required run is in its step 5, after the rebase.
+  Immediately before PR,
   re-read owning issue **and parent** for amendments and incorporate them. Title
   `#<N> <outcome>`; routing keyword Closes/Refs from the verify plan. Read the created
   PR body back and assert the actual keyword; attach PR through `attach_artifact`.
@@ -412,9 +415,10 @@ history or repeatedly duplicate whole contracts and plans. Include:
   `live-only`) read off the issue's verify plan. **No test surface** (docs/config-only chip)? Say
   so, declare routing `tests-only`, and substitute a **doc verify gate** — links resolve, facts
   cross-checked against source.
-- **Crucible gate**: run the repo's `vl-crucible-<stack>` skill (looked up in `GITHUB-PROJECTS.md`,
-  e.g. `vl-crucible-blazor` / `vl-crucible-nextjs`) and remediate until the signal reads **Ready** —
-  **not optional**.
+- **Crucible gate**: Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+  A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
+  The chip's run before `/vl-finish-feature` is the earlier run. The required run is in
+  `/vl-finish-feature` step 5, after the rebase — **not optional**.
 - **Shared-host smoke** (only when the verify gate smokes a running app host): the chip follows the
   probe-never-manage contract in §2b — probe, don't start/kill/restart; a config need discovered
   mid-smoke is a fork on the issue, not a restart.
@@ -422,8 +426,8 @@ history or repeatedly duplicate whole contracts and plans. Include:
   one-off commands, `project=<repo-short>` + `chip=<branch>` labels on every item the chip
   creates, the project's shared dev image when it has one, no other chip's scripts or
   containers, and labelled cleanup at `/vl-finish-feature` §7a.
-- **Close-out**: **`/vl-finish-feature`** (not a hand-rolled PR) — after the crucible gate above reads
-  **Ready**, it opens the PR **titled `#<N> <name>`** with the merge-routing keyword
+- **Close-out**: **`/vl-finish-feature`** (not a hand-rolled PR) — after the required run of the
+  crucible gate gives `Ready`, it opens the PR **titled `#<N> <name>`** with the merge-routing keyword
   (`Closes #<N>` or `Refs #<N>`), plus the `changelog.d/` fragment + spec status. Finish-feature
   **reads the created PR body back** and asserts the keyword — fail loudly if absent; do not
   report success without that assert ([/vl-finish-feature](../vl-finish-feature/SKILL.md) §7).

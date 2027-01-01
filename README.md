@@ -54,8 +54,14 @@ See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live si
 - **Per-repo config is the only thing that varies** — each product you run the
   loop on gets its own `docs/project-tracking/GITHUB-PROJECTS.md` (board ids,
   shared-file rules).
-- **Python selection:** choose `vl-crucible-python` for general packages, CLI tools, automation and jobs; use the matching FastAPI, Django or ML variant for specialized projects. Select one variant per repo.
-- **Go selection:** choose `vl-crucible-go` for Go services, commands and libraries.
+- **Crucible variants:** select one variant per repo. The Repo config row **Crucible variant** names it.
+  - `vl-crucible-blazor`: .NET and Blazor projects.
+  - `vl-crucible-django`: Django projects.
+  - `vl-crucible-fastapi`: FastAPI projects.
+  - `vl-crucible-go`: Go services, commands and libraries.
+  - `vl-crucible-ml`: Python ML and data projects.
+  - `vl-crucible-nextjs`: Next.js, React and TypeScript projects.
+  - `vl-crucible-python`: general Python packages, CLI tools, automation and jobs.
 - **Code structure:** each crucible applies the [same rules](skills/vl-handoff/references/code-structure.md) for vertical slices and size limits. The Repo config row **Crucible variant** holds the variant name only.
 - **Unattended work:** in an orchestrator session, `/vl-grant` shows, gives and revokes a timed operator grant. Only the operator starts it. On Codex and Cursor it shows an example message and gives no grant.
 - **What waits for you:** `/vl-inbox` gives one read-only list of the decisions, merges, live checks, questions, actions and grants that wait for the operator in the repository.

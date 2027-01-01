@@ -27,8 +27,8 @@ Read and apply the full [accepted worker completion contract](../vl-orch-codex/r
 
 Use `$vl-finish-feature` or read/apply this source from the assigned absolute
 checkout. The ordered shared gates below still apply, including tests, fresh-base
-verification, mandatory stack crucible, fragment, routing and observed PR keyword.
-Invoke the configured crucible via `$vl-crucible-<stack>` when discovered, or read
+verification, mandatory crucible, fragment, routing and observed PR keyword.
+Invoke the skill of section 5 with its `$` form when discovered, or read
 and apply its full source; report findings/remediation and readiness, not an invocation
 claim. No worker dispatch, merge, default-branch push, or managed-tree cleanup.
 
@@ -107,14 +107,11 @@ feature branch.
 
 ## 5. Crucible review — run the skill
 
-**Do not skip.** Invoke the stack crucible skill and follow its output:
+**Do not skip.** Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+This run, after the rebase, is the required run. An earlier run is permitted and does not replace it.
 
-- .NET / Blazor → `/vl-crucible-blazor` (skill: `vl-crucible-blazor`)
-- Next.js → `/vl-crucible-nextjs` (skill: `vl-crucible-nextjs`)
-
-Apply 🔴 blockers and 🟠 should-fix remediations; re-test. Proceed to the PR only when
-merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediations in the PR
-**Verification** section.
+A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
+After a repair, test again. Mention crucible + remediations in the PR **Verification** section.
 
 ## 6. Open the PR
 
@@ -125,7 +122,7 @@ merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediati
   enforced later at [/vl-merge-pr](../vl-merge-pr/SKILL.md) — do not skip the re-read and hope a
   late message arrives.
 - **`Closes #` vs `Refs #` comes from the issue's declared merge routing** (verify plan from
-  `/vl-start-feature` step 5) — don't re-derive it here. No routing on the issue? Decide now, and
+  `/vl-start-feature` step 6) — don't re-derive it here. No routing on the issue? Decide now, and
   say in the PR that you did.
 - **Done-done** (`tests-only` / `local-smoke`): PR body includes `Closes #<issue>` — a
   `local-smoke` needs early worker evidence and any declared operator confirmation before merge.

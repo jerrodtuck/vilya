@@ -1,6 +1,6 @@
 ---
 name: vl-crucible-django
-description: Unusually strict, refactor-oriented code-quality review for Django / Python projects — vertical-slice (apps-as-slices) architecture per the HackSoft Django Styleguide, outcome-oriented SOLID, structural simplification, services/selectors and Django layer guidance. Use for PR review, "crucible", or when enforcing app-slice + services/selectors structure on a Django repo. Install one crucible variant per repo, matched to its stack (siblings: vl-crucible-nextjs, vl-crucible-blazor).
+description: Unusually strict, refactor-oriented code-quality review for Django / Python projects — vertical-slice (apps-as-slices) architecture per the HackSoft Django Styleguide, outcome-oriented SOLID, structural simplification, services/selectors and Django layer guidance. Use for PR review, "crucible", or when enforcing app-slice + services/selectors structure on a Django repo. Install one crucible variant per repo, matched to its stack.
 codex-support: "shared-compatible"
 codex-notes: "Unchanged django architecture, quality and remediation contract; read and apply directly."
 codex-invocation: "$vl-crucible-django"
@@ -28,16 +28,15 @@ Slash examples below name companion skills; in Codex use their $vl-* invocation
 or read/apply source. This does not activate another seat or expand authority.
 The shared procedure and quality bar below apply unchanged.
 
-Strict, **refactor-oriented** review of the current branch's changes. **Not a pass/fail gate** —
-every finding names a concrete refactor. Be **ambitious** about structure: hunt for code-judo moves
+Strict, **refactor-oriented** review of the current branch's changes. Every finding names a concrete
+refactor. Be **ambitious** about structure: hunt for code-judo moves
 that preserve behavior while making the implementation dramatically simpler.
 
 This is the **Django / Python instance** of the crucible method. Across all variants the
 **byte-identical core** is the core prompt and the severity/reporting contract. Four pieces are
 **stack-tuned**: the two stack sections — *VSA for Django* and *Django layer* — the examples in
 the SOLID and structural-non-negotiables rules, and the brownfield clause's examples (the rules
-are shared everywhere; the examples speak this stack's language). Siblings: `vl-crucible-blazor`,
-`vl-crucible-nextjs`, `vl-crucible-fastapi`, `vl-crucible-ml`. The dialect canon here is the **HackSoft
+are shared everywhere; the examples speak this stack's language). The dialect canon here is the **HackSoft
 Django Styleguide** (apps as slices; services/selectors as the business-logic layers).
 
 **Method lineage:** the crucible method is inspired by Cursor's "thermonuclear code review" prompt.
@@ -55,16 +54,19 @@ Django Styleguide** (apps as slices; services/selectors as the business-logic la
 
 ### How to report — severity, then the refactor
 
-Do not emit a verdict. Emit **findings**, each tagged by severity and each carrying a concrete fix:
+The crucible gives findings and one result. It does not give a score. The callers use the result as a gate.
+Emit **findings**, each tagged by severity and each carrying a concrete fix:
 
-- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break. Merge waits.
+- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break.
 - 🟠 **Should-fix** — a visible dramatic simplification was missed, or spaghetti / branching grew.
 - 🟡 **Consider** — UI-layer guidance, modularity, legibility. Non-blocking; author's call.
 
 Each finding carries: **where** (file:line) · **the smell** · **why it costs later** · **the
 refactor** (the code-judo move — ideally deleting a branch/helper/mode rather than relocating it).
 
-Close with a **merge-readiness signal** — `Ready` · `Ready after blockers` · `Needs rework` — and
+If the change has migrations, apply the [rules for each stack with a database](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database).
+
+Close with a **merge-readiness signal**: one result from the [result table](../vl-handoff/references/code-structure.md#results). Add
 the **top 1–3 refactors by leverage** (biggest complexity delete first). The deliverable is the
 *direction of the refactor*, not a stamp.
 
@@ -171,7 +173,8 @@ boundary — (then it's a blocker *on those grounds*, not on Django style):
   arguments and never touch `request` / transport. Model-level rules: prefer DB constraints when
   expressible; `clean` for simple non-relational checks, with `full_clean()` called in the service
   before save.
-- **Migrations discipline** — never edit an applied migration; add a new one. Data migrations stay
+- **Migrations discipline** — never edit an applied migration; add a new one. This is not guidance: the
+  [database rule](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database) makes it a 🔴. Data migrations stay
   separate from schema migrations. A squash or a backwards-incompatible migration deserves its own
   PR, not a ride-along.
 - **Signals as a last resort** — per the canon, signals are for connecting things that should *not*
@@ -281,7 +284,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 
 ## The bar (refactor lens, not a rubber stamp)
 
-Correct behavior is not enough. Withhold `Ready` while any of these stand:
+Correct behavior is not enough. These are examples of 🔴 and 🟠 findings. The [result table](../vl-handoff/references/code-structure.md#results) gives their effect:
 
 - a secret or server-only setting reachable from a template / client-bound context
 - a clear structural / VSA regression in new or modified code
