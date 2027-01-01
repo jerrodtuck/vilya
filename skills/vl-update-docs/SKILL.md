@@ -53,7 +53,7 @@ return to the current branch.
 | Small chore | Task issue | keep going |
 | Design decision | `docs/DECISIONS.md` — reference from issue | run [/vl-adr](../vl-adr/SKILL.md) — it captures + mirrors |
 | Non-trivial design | `docs/specs/` or `docs/design/` — link from issue | write the doc |
-| Current work finished | PR `Closes #<issue>` + `changelog.d/` fragment | merge → Done |
+| Current work finished | PR with the keyword that the merge routing gives ([/vl-finish-feature](../vl-finish-feature/SKILL.md)) + `changelog.d/` fragment | merge → Done, or Verifying for `live-only` |
 
 ## Creating an issue
 

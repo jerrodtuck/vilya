@@ -204,7 +204,7 @@ When choosing what to dispatch next, rank the **candidate set** by `priority:*`
 descending (`priority:critical` > `priority:high` > `priority:medium` >
 `priority:low`), then age (oldest first) — the same "highest priority, then
 oldest" order Planner uses to drain `needs:plan`
-([/vl-plan](../vl-plan/SKILL.md) § Standing loop). Do **not** chip a
+([Planning loop](../vl-plan/references/planner-contract.md#planning-loop)). Do **not** chip a
 lower-priority candidate while a higher-priority dispatchable one is waiting —
 unless the operator names the exception. Daytime may still chip without
 `plan:ready` when the issue is already clear (attended judgment); that issue
@@ -229,6 +229,7 @@ Board intake uses the exact dispatch/record-only comment markers and handoff:pen
 Legacy chat dispatch: requests retain ranked-triage meaning; board polling requires the machine-readable source marker.
 Unmarked and record-only sources never dispatch. Pending intake never bypasses plan, dependency or authority gates.
 When parking a fork, require the worker's options on the owning issue and needs:decision before returning.
+Apply [Forks and Blocked](../vl-orch-codex/references/board-intake.md#forks-and-blocked) and [Record a ruling](../vl-orch-codex/references/board-intake.md#record-a-ruling).
 Register that issue for answer, edit and label reconciliation. Keep the same question durable; do not repeat unchanged wakes.
 Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](../vl-orch-codex/references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Claude Code, read the session identity from `CLAUDE_CODE_SESSION_ID`. Without a valid record or a current grant, each merge keeps its operator turn.
 
@@ -253,7 +254,7 @@ Sonnet via `.claude/settings.local.json` (gitignored; worktrees inherit via
 In the same turn as every chip dispatch — no exceptions — do two things:
 
 1. Arm a **Monitor** — the Monitor tool, each stdout line streaming to the session as a live event; never an exit-only background shell watch loop — watching REST for the chip's PR (`gh api …/pulls?state=open`, then filter `.[] | select(.title | startswith("#<N> "))`; **not** `head=<owner>:<branch>` — the chip's `claude/*` branch carries no issue number, so `head=` never matches; not `gh pr list`) and the issue for new comments (`gh api …/issues/<N>/comments?since=<iso>`), at 120-second relevant active cadence using the shared durable revision/ACK contract, including edited comments and parked answers. Never re-announce a standing open PR or unchanged gate.
-2. Move the issue to **In Progress** on the project board (GitHub's built-in workflows only cover added→Todo and closed/merged→Done — the dispatch move is yours or it never happens; board edits follow GraphQL quota hygiene above).
+2. Move the issue to **In Progress** on the project board (GitHub's built-in workflows only cover added→Todo, closed/merged→Done and reopened→In Progress — the dispatch move is yours or it never happens; board edits follow GraphQL quota hygiene above).
 
 That monitor is the completion signal, and the chip's issue comment is what it picks
 up. `mcp__ccd_session_mgmt__send_message` always prompts the user for confirmation
@@ -328,7 +329,7 @@ Apply the [vl-chip preflight recipe](../vl-chip/SKILL.md#tested-preflight-recipe
 
 Before child creation, the kickoff must name exactly one filing seat: **arch** or
 **orch**, with the owning product board/repo and the exact resolved seat identity.
-The kickoff author records that choice; Codex orch planning ownership does not implicitly
+The kickoff author records that choice; the separate Planner's ownership of planning does not implicitly
 make it the filer. An unnamed seat, “arch/orch”, “either”, or dual ownership is a
 handoff defect: the kickoff author must rewrite it before anyone files children.
 The non-filing seat does not create a parallel set.

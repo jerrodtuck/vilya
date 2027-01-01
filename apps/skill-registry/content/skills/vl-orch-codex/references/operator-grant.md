@@ -167,7 +167,7 @@ operator.
    rule. It continues other work while it waits.
 5. **Each decision is recorded** on its owning issue with the options, the choice, the
    reason, who decided and a link to the grant issue. Then remove `needs:decision` if the
-   issue has it for this fork.
+   issue has it for this fork, as [Record a ruling](board-intake.md#record-a-ruling) says.
 6. **Correction is at the end.** The operator reads the report and corrects a decision
    then. Work that follows a corrected decision is done again.
 7. **The Architect checks the grant.** Before a ruling under a grant, the Architect reads the

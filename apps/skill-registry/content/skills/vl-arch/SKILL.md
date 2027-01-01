@@ -27,6 +27,7 @@ Publish settled direction and amendments on the owning OPEN issue with verified 
 Use the exact dispatch or record-only comment marker and `handoff:pending` label from that contract.
 Do not copy full architect prose between chats. Request ranked triage; preserve Planner and orchestrator ownership.
 Check the exact revision-bound substantive ACK before treating direction as consumed.
+When you record a ruling on an issue, apply [Record a ruling](../vl-orch-codex/references/board-intake.md#record-a-ruling).
 A missing host wake needs an issue link and the exact manual resumption obligation.
 
 ## Recognizable chat name
@@ -83,7 +84,8 @@ Use exposed app cross-chat messaging (currently `send_message_to_thread`), not a
 assumed Claude/Cursor API. Parent/worker collaboration tools are a different mechanism.
 Messages neither change seat ownership nor grant implementation, decision, merge or
 new-sidebar-chat authority. Persist decisions/amendments on the owning issue and
-verify substantive changes at the merge gate. `dispatch:` requests ranked triage;
+verify substantive changes at the merge gate. On an issue, only the marker `<!-- vilya-handoff:v1 mode=dispatch -->` requests triage.
+The word `dispatch:` is for chat.
 `do-not-dispatch, filed-for-record` and unmarked handoffs are record-only.
 
 > Companions: [/vl-history](../vl-history/SKILL.md) (what we tried),

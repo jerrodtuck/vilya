@@ -53,6 +53,6 @@ test('the label sync scripts make no retired label (failure: a new repository ge
   for (const script of ['docs/project-tracking/scripts/sync-labels.sh', 'docs/project-tracking/scripts/sync-labels.ps1']) {
     const text = read(script);
     assert.doesNotMatch(text, /night-shift:/, script);
-    for (const label of ['needs:plan', 'plan:ready', 'needs:decision', 'needs:operator']) assert.ok(text.includes(label), `${script} ${label}`);
+    for (const label of ['needs:plan', 'plan:ready', 'needs:decision', 'needs:operator', 'handoff:pending']) assert.ok(text.includes(label), `${script} ${label}`);
   }
 });

@@ -487,7 +487,9 @@ seem obvious. The options comment **is** the completion report for that stop (§
 orchestrator's REST monitor (§3) picks up that comment — do not invent a second channel.
 
 At every fork, post exact options, costs and recommendation on the owning issue before returning.
-Apply needs:decision and the existing Blocked-state procedure; do not leave the fork only in a Task return.
+Add `needs:decision` and do not move Status, as [Forks and Blocked](../vl-orch-codex/references/board-intake.md#forks-and-blocked) says.
+Do not leave the fork only in a Task return.
+A worker writes no marker that is not in the [marker table](../vl-orch-codex/references/board-intake.md#marker-table).
 The owning orch registers the parked issue under the shared board-intake contract.
 Preserve required rulings, existing repair limits and operator merge authority.
 
