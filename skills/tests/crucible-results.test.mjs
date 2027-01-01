@@ -42,11 +42,12 @@ test('each shared section is the same text in the seven crucibles', () => {
     const baseline = section(crucible(slug), '## Component baseline — review the repo policy');
     assert.ok(baseline.replace(/\s+/g, ' ').includes(blank), `${slug}: blank Component baseline`);
   }
-  // Go keeps a short Component baseline. The other six share the numbered rules.
-  const numbered = slug => section(crucible(slug), '## Component baseline — review the repo policy')
-    .split('\n1. Read ')[1];
+  // Go keeps a short Component baseline. The other six share the section, but for one Python phrase.
+  const shared = slug => section(crucible(slug), '## Component baseline — review the repo policy')
+    .replace(/For (backend-only or ML-only|library-only or CLI\/job-only)[^.]*\./s, '<scope>')
+    .replace(/\s+/g, ' ');
   const full = slugs.filter(s => s !== 'vl-crucible-go');
-  for (const slug of full) assert.equal(numbered(slug), numbered(full[0]), `${slug}: Component baseline`);
+  for (const slug of full) assert.equal(shared(slug), shared(full[0]), `${slug}: Component baseline`);
 });
 
 test('no crucible states a result rule of its own', () => {
@@ -69,7 +70,7 @@ test('the shared file gives the three results and the database rule', () => {
 });
 
 test('each caller states the one pass rule by its link and names no variant', () => {
-  for (const slug of ['vl-finish-feature', 'vl-start-feature', 'vl-chip', 'vl-merge-pr']) {
+  for (const slug of ['vl-finish-feature', 'vl-start-feature', 'vl-chip', 'vl-merge-pr', 'vl-cursor-handoff']) {
     const text = caller(slug);
     assert.ok(text.includes(PASS), `${slug}: pass rule`);
     assert.doesNotMatch(text, /vl-crucible-/, `${slug}: variant name`);
@@ -79,6 +80,27 @@ test('each caller states the one pass rule by its link and names no variant', ()
     if (slug !== 'vl-merge-pr') assert.ok(text.includes(VARIANT), `${slug}: Crucible variant row`);
   }
   assert.match(caller('vl-finish-feature'), /This run, after the rebase, is the required run\./);
+});
+
+// A new line about the result in a caller needs an entry here, so a second pass rule cannot arrive unseen.
+const resultLines = {
+  'vl-chip': ['crucible gate gives `Ready`, it opens'],
+  'vl-merge-pr': ['crucible signal `Ready`, small or mechanical diff',
+    'carries a crucible signal of `Ready`.', 'crucible Ready.'],
+};
+
+test('no caller has a second line about the result', () => {
+  for (const slug of ['vl-finish-feature', 'vl-start-feature', 'vl-chip', 'vl-merge-pr', 'vl-cursor-handoff']) {
+    for (const line of caller(slug).replaceAll(PASS, '').split('\n')) {
+      if (!/\bReady\b|Repair first|Needs rework|\u{1F534}|\u{1F7E0}/u.test(line)) continue;
+      assert.ok((resultLines[slug] ?? []).some(allowed => line.includes(allowed)), `${slug}: ${line}`);
+    }
+  }
+});
+
+test('no skill selects the crucible by the stack', () => {
+  const skills = fs.readdirSync(path.join(root, 'skills')).filter(s => s.startsWith('vl-'));
+  for (const slug of skills) assert.doesNotMatch(caller(slug), /vl-crucible-<stack>/, slug);
 });
 
 test('no crucible has a sibling list and README lists the seven variants', () => {

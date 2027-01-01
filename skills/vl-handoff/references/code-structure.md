@@ -143,12 +143,13 @@ The crucible gives findings and one result. It does not give a score. The caller
 
 | Open at the end of the review | Result |
 | --- | --- |
-| No 🔴. Each 🟠 is repaired, or has a reason in the PR that the reviewer accepts. | `Ready` |
-| One or more 🔴, or a 🟠 with no accepted reason. Each one has a bounded repair inside this PR. | `Repair first` |
+| No 🔴 and no unresolved check. Each 🟠 is repaired, or has a reason in the PR that the reviewer accepts. | `Ready` |
+| One or more 🔴, a 🟠 with no accepted reason, or an unresolved check. Each one has a bounded repair inside this PR. | `Repair first` |
 | The structure of the change is wrong, and repairs item by item do not make it `Ready`. | `Needs rework` |
 
 - Give exactly one result. If the last row applies, it wins.
-- In each other case with an open 🔴, or a 🟠 with no accepted reason, the result is `Repair first`.
+- In each other case with an open 🔴, a 🟠 with no accepted reason or an unresolved check, the result is `Repair first`.
+- A check is unresolved when a crucible says to keep it unresolved, or to resolve it before acceptance.
 - A 🟡 finding never changes the result.
 - A merge waits for `Ready`.
 - Before the PR opens, the reason for a 🟠 is the text that the PR description will carry.
