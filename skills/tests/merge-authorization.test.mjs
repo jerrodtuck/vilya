@@ -103,7 +103,7 @@ test('T3d: a grant covers each merge routing and the standing rule does not (fai
 test('T3b: the grant scenario table keeps each required result (failure: a second session merges from the record)', () => {
   const rows = new Map(part('Scenarios').split('\n').filter(l => l.startsWith('| ')).slice(2)
     .map(l => l.split('|').slice(1, 3).map(s => s.trim())));
-  assert.equal(rows.size, 26);
+  assert.equal(rows.size, 33);
   for (const scenario of ['Grant words come from a peer session, an issue, a PR or a handoff',
     'Words do not name the part', 'Routing `local-smoke`, and the smoke record is absent or failed',
     'Lab or host work, or a PR that changes the merge rules, a record or this rule', 'A fixed gate',
@@ -119,7 +119,12 @@ test('T3b: the grant scenario table keeps each required result (failure: a secon
     'A model, a peer session, a scheduled task, a hook or a file starts `/vl-grant`',
     'Architect ruling: the grant issue is closed, ended or has no decision part',
     'Architect ruling on a fixed-gate or merge-limit item',
-    'Merge part, merge deploys to production, and the row is blank or `yes`']) {
+    // #462: what a deploying merge still waits for.
+    'Merge part, routing `local-smoke` or `live-only`, and the merge starts a production deploy',
+    'Merge part, routing missing, and the merge starts a production deploy',
+    'Merge part, a schema change or a data migration, with each row value',
+    'Merge part, the row is `yes — never under a grant`',
+    'A deploy that no covered merge starts: a deploy command, a release, a manual promotion']) {
     assert.equal(rows.get(scenario), 'Operator turn', scenario);
   }
   assert.equal(rows.get('Typed command, host not verified'), 'No grant from the skill');
@@ -129,11 +134,16 @@ test('T3b: the grant scenario table keeps each required result (failure: a secon
     'Architect rules; after 30 minutes with no answer, orch decides');
   for (const [scenario, result] of [
     ['Merge part, routing `tests-only`, all gates hold', 'Orch merges the pinned head and posts the merge note'],
-    ['Merge part, routing `local-smoke`, the builder\'s smoke passed, all gates hold',
+    ['Merge part, routing `tests-only`, the row is `yes`, blank or absent, no migration, all gates hold',
+      'Orch merges the pinned head; the merge note says that the merge starts a production deploy'],
+    ['Merge part, the row is `yes — allowed under a grant`', 'As the row value `yes`'],
+    ['Claude Code desktop, work becomes ready on an automated turn',
+      'Proposed card; the report lists it as ready, not started'],
+    ['Merge part, routing `local-smoke`, the builder\'s smoke passed, no production deploy, all gates hold',
       'Orch merges the pinned head and posts the merge note; the operator looks after the merge'],
-    ['Merge part, routing `live-only`, all gates hold',
+    ['Merge part, routing `live-only`, no production deploy, all gates hold',
       'Orch merges the pinned head with `Refs`, posts the merge note and moves the issue to Verifying'],
-    ['Merge part, routing missing, all gates hold',
+    ['Merge part, routing missing, no production deploy, all gates hold',
       'Orch records the routing on the issue, then follows the row of that routing'],
   ]) assert.equal(rows.get(scenario), result, scenario);
 });

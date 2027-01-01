@@ -77,18 +77,58 @@ test('G5: a typed command has a measured form (failure: a copy of a command give
     'free-form message, "all", "everything" and "whatever you need" give no part']);
 });
 
-test('G6: a merge that deploys waits (failure: a merge deploys with no person present)', () => {
-  has(merge, ['**Merge deploys to production**', '| `no` |', '| `yes` | Each merge waits for the operator. |',
-    '| Blank or absent | Treated as `yes`. |', '`yes — allowed under a grant`',
-    'database schema or runs a data migration still waits', 'Only the operator sets the fourth value']);
-  assert.match(read('docs/project-tracking/GITHUB-PROJECTS.md'),
-    /^\| \*\*Merge deploys to production\*\* \| `yes` \|/m);
+const row = (value) => merge.split('\n').map(l => l.trim())
+  .find(l => l.startsWith(`| ${value} |`))?.split('|')[2].trim();
+
+test('G6: a tests-only merge goes ahead when it deploys (failure: the merge part does nothing with a blank row)', () => {
+  assert.equal(row('`no`'), 'The other limits of this section apply.');
+  assert.equal(row('`yes`, blank or absent'), 'Each merge is taken to start a production deploy. '
+    + 'A `tests-only` merge goes ahead, inside the other limits of this section. Each other merge waits for the operator.');
+  has(merge, ['The earlier value `yes — allowed under a grant` acts as `yes`. It needs no record in `docs/DECISIONS.md`',
+    'If item 6 says that the merge starts a production deploy, the note says so']);
+  for (const old of ['| `yes` | Each merge waits', 'Treated as `yes`', 'Only the operator sets the fourth value']) {
+    assert.ok(!flat(merge).includes(old), `old rule: ${old}`);
+  }
+  const docRow = read('docs/project-tracking/GITHUB-PROJECTS.md')
+    .match(/^\| \*\*Merge deploys to production\*\* \| `yes` \|.+$/m)?.[0];
+  assert.ok(docRow?.includes('`yes — never under a grant`, which only the operator sets'), docRow);
+});
+
+test('G10: only tests-only deploys (failure: a change with no live check reaches production with no person present)', () => {
+  has(merge, ['A `local-smoke` or `live-only` merge that starts a production deploy waits for the operator',
+    'So does a merge with a missing routing']);
+});
+
+test('G11: never and a migration wait (failure: a schema change or an excluded repository merges unattended)', () => {
+  assert.equal(row('`yes — never under a grant`'), 'Each merge waits for the operator.');
+  has(merge, ['With a value that is not in this list, each merge waits for the operator',
+    '**A migration always waits,** with each value: a PR that changes a database schema or runs a data migration',
+    'If you are in doubt, the PR is a migration', 'Only the operator sets `yes — never under a grant`',
+    'A seat never removes it']);
+});
+
+test('G12: one exception to the deploy gate and a separate report group (failure: another deploy is covered, or the operator cannot find the deploys)', () => {
+  has(rule, ['The one exception is the deploy that a covered `tests-only` merge starts',
+    'each other deploy stays behind this gate',
+    'List the merges that deployed to production first, in their own group',
+    'with the merges that deployed in their own group']);
+});
+
+test('G13: the desktop dispatch limit is in the rule (failure: work waits and the operator does not know why)', () => {
+  const dispatch = rule.split('\n## Dispatch\n')[1].split('\n## ')[0];
+  has(dispatch, ['The app refuses to start a session on a turn that an automated event started',
+    'start each chip that is ready and does not touch the same files as another',
+    'waits as a proposed card', '"ready, not started: the app needs an operator turn"',
+    'with any message in the orchestrator chat', 'A normal operator message does not end a timed grant',
+    'Do not start the work by another route, for example a worker subagent']);
+  has(body, ['ready chips start in this turn, later work waits as a proposed card']);
 });
 
 test('G9: the reply says what the merge part does here (failure: the operator learns from the first waiting PR)', () => {
   has(body, ['merge a PR of any merge routing, inside the merge limits',
     'a PR can merge before the operator looks at it or before its live check',
-    'stops each merge. Say that merges wait in this repository']);
+    'say that each merge waits in this repository',
+    'say that a covered merge starts a production deploy with no person present']);
 });
 
 test('G7: an Architect ruling checks the grant and opens nothing (failure: a ruling opens a gate)', () => {

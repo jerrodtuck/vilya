@@ -30,6 +30,7 @@ describe("Merge deploys to production row (#462)", () => {
   it.each([
     ["no"],
     ["yes"],
+    ["yes — never under a grant"],
     ["yes — allowed under a grant ([entry](docs/DECISIONS.md#2027-01-02--deploy))"],
   ])("keeps %s through two regenerates", (value) => {
     const output = regenerate(repoConfig(deployRow(value)));
@@ -47,6 +48,19 @@ describe("Merge deploys to production row (#462)", () => {
     expect(outputRow(output)).toContain("blank or no row is treated as `yes`");
     expect(parseConfig(output).mergeDeploysToProduction).toBe("");
     expect(regenerate(output)).toBe(output);
+  });
+
+  // Failure prevented: the page teaches the old limit, and the operator does not learn of the deploy.
+  it("names the operator-only value and says what blank permits", () => {
+    const row = outputRow(regenerate(repoConfig()));
+    expect(row).toContain("`yes — never under a grant`, which only the operator sets");
+    const text = renderToStaticMarkup(<GithubProjectsTool canonMarkdown={null} />)
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ");
+    expect(text).toContain("a grant can then merge a tests-only PR, which starts a production deploy");
+    expect(text).toContain("A schema change or data migration always waits");
+    expect(text).toContain("yes — never under a grant, which makes each merge wait");
+    expect(text).not.toContain("each merge then waits for the operator");
   });
 
   // Failure prevented: the operator cannot enter or clear the value in the page.

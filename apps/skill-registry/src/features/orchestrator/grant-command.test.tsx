@@ -45,6 +45,14 @@ describe("/orch timed operator grant panel (#465)", () => {
     expect(text).toContain("before you look at it or before its live check");
   });
 
+  // Failure prevented: the operator does not expect a deploy with no person present (#462).
+  it("says that a covered merge can deploy and names the value that stops it", () => {
+    const text = html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+    expect(text).toContain("a covered merge starts a production deploy with no person present");
+    expect(text).toContain("With yes — never under a grant, each merge waits for you");
+    expect(text).not.toContain("A merge waits for you where the row");
+  });
+
   // Failure prevented: a second copy of a limit list on the page.
   it("repeats no fixed-gate item and no merge class", () => {
     expect(fixedGateItems()).toHaveLength(5);
