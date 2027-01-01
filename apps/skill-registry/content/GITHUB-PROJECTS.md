@@ -336,13 +336,15 @@ gh project item-edit --project-id "$PID" --id "$item" --field-id "$SF" --single-
 - Live retest owed (`live-only`): `Refs #<issue>` → move to Verifying after merge
 - **Merge method: squash, always** — one issue = one commit on the default branch;
   `gh pr merge <n> --squash`. Remote branch removal is the repo's `delete_branch_on_merge`
-  setting; local branch + worktree cleanup is `/vl-prune`'s job, never merge-time. The
-  operator merges via `/vl-merge-pr`; agents never do.
+  setting; local branch + worktree cleanup is `/vl-prune`'s job, never merge-time. A merge
+  is the operator's turn, or the orchestrator's under a [standing merge authorization](../../skills/vl-merge-pr/SKILL.md#standing-merge-authorization)
+  or a [grant](../../skills/vl-orch-codex/references/operator-grant.md), as `/vl-merge-pr` says. A worker never merges.
 
 ## Process
 
-**Unattended work** has one way: a timed [operator grant](../../skills/vl-orch-codex/references/operator-grant.md)
-to the orchestrator.
+**Unattended work** has three ways, each to the orchestrator: a timed [operator grant](../../skills/vl-orch-codex/references/operator-grant.md),
+a [grant with no stated time](../../skills/vl-orch-codex/references/operator-grant.md#time-and-end) (merge only), and a
+[standing merge authorization](../../skills/vl-merge-pr/SKILL.md#standing-merge-authorization).
 
 ### Daytime chain (primary)
 

@@ -77,7 +77,7 @@ Keep plan:ready as finished-plan meaning and preserve all readiness and decision
 Plan gaps and exhausted repair attempts return through the orch to this Planner.
 Preserve the stable ledger, exact head/diff, worker/environment ownership and active pins.
 Revised repair allowance needs an explicit recorded decision within operator authority.
-A handoff does not reset attempts. Real product-direction forks remain operator decisions.
+A handoff does not reset attempts. Real product-direction forks remain operator decisions, unless a ruling is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md).
 
 ### Forks while planning
 
@@ -85,7 +85,7 @@ A handoff does not reset attempts. Real product-direction forks remain operator 
   stated, execute can wait on the operator later): still set `plan:ready`. That is a ready
   plan that includes consult notes.
 - **Plan cannot finish without an operator call** (scope/acceptance ambiguous, or a choice
-  that would make the kickoff wrong): comment options + recommendation, label
+  that would make the kickoff wrong), and no ruling is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md): comment options + recommendation, label
   `needs:decision`, move Status to **Blocked**, keep `needs:plan`, do **not** set
   `plan:ready`. Then take the next queued issue.
 
@@ -126,7 +126,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](../../vl-orch-codex/references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
@@ -143,7 +144,7 @@ Post on the issue (not a private note). Cover:
 - **Investigate-first / hard-stop** (when step 1 is an unknown — SDK surface, third-party
   behavior): a dedicated section stating the stop is **non-negotiable** — chip investigates,
   posts findings + options on the issue, **hard stops**, waits for the operator pick (issue
-  comment or attended relay), then implements. Do **not** soften the wording; do **not** tell
+  comment or attended relay), or a ruling that is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md), then implements. Do **not** soften the wording; do **not** tell
   the chip it may auto-pick. Mid-run forks still use `needs:decision` + Blocked
   ([/vl-chip](../../vl-chip/SKILL.md) §2a) — that label path is not a substitute for this kickoff
   section on daytime chips. This gate does **not** replace ordinary `plan:ready` planning.

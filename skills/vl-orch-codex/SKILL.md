@@ -132,7 +132,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
@@ -188,7 +189,7 @@ Use [vl-start-feature](../vl-start-feature/SKILL.md)'s Codex path. Enqueue needs
 for the separate [$vl-plan-codex](../vl-plan-codex/SKILL.md) Planner. Consume its settled kickoff and verification plan at plan:ready.
 Reuse sufficient existing plans without another planning pass. Do not silently fill
 plan gaps or take planning back. Return gaps and exhausted repairs to the Planner.
-Only the operator decides product-direction forks, unless a current grant with the decision part applies. The Planner never dispatches or implements.
+Only the operator decides product-direction forks, unless a current [grant](references/operator-grant.md#decisions) with the decision part applies. The Planner never dispatches or implements.
 Use its host entry and preserve its exact pin. A new sidebar chat requires explicit human request.
 
 Kickoff includes goal/acceptance, repo/default/base, owning slice and disjoint file
@@ -196,7 +197,8 @@ ownership, dependencies, tests, merge routing (`tests-only` / `local-smoke` / `l
 crucible, operator actions and stop conditions. Real forks require 2–3 options, costs
 and recommendation on the issue; stop dependent work until the operator decides.
 Investigate-first unknowns require a non-negotiable investigate → evidence/options →
-hard stop → operator pick gate. Direct measurement outranks priors; contradiction
+hard stop → operator pick gate.
+Exception: a current operator grant, as the [grant rule](references/operator-grant.md) says. Direct measurement outranks priors; contradiction
 stops the chip. Relayed constants stay approximate until confirmed; safe holds use
 comply-then-verify, destructive or risk-expanding relays use verify-before-comply.
 

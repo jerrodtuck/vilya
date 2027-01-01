@@ -110,12 +110,14 @@ You're the implementer for issue `#<N>`, working **only** in this worktree.
   issue/PR — the orchestrator only sees the board.
 - When you add or change a file under `.github/workflows/`, apply the [CI runner rule](../vl-handoff/references/ci-runners.md).
 - At a real design fork: stop, comment 2–3 options with costs + your recommendation
-  on the issue, and wait for the operator.
+  on the issue, and wait for the operator,
+  or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md).
 - Apply the [worker rule of the operator question rules](../vl-handoff/references/operator-questions.md#worker-rule) to each worker question.
 - If the kickoff marks **Investigate-first / hard-stop**: investigate, post
   findings + options on the issue, **hard stop** — do not implement and do not
   auto-pick because findings look obvious — until the operator records the pick
-  on the issue or relays it here.
+  on the issue or relays it here, or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md)
+  is on the issue. A worker does not check the grant. It accepts a ruling on the issue that links the grant issue, as the grant rule requires of each decision.
 - If this worktree's **direct measurement** contradicts a brief-supplied prior
   finding (certificate, exclusion list, baseline, "known" constraint): **STOP**,
   comment the conflict on the issue, and wait — never silently comply, even when
