@@ -73,7 +73,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
@@ -269,7 +270,8 @@ Include each item in the actual dispatch prompt, even with inherited history:
   is absent, obtain it before messaging; never manufacture it from this template.
 - Worker never dispatches nested sessions, merges, or pushes the default branch.
   Real forks and measurement contradicting priors: evidence + 2–3 costed options +
-  recommendation on the issue, then hard stop for operator choice. Investigate-first
+  recommendation on the issue, then hard stop for operator choice,
+  or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md). Investigate-first
   is non-negotiable. Relayed constants/directives follow §2c–§2d.
 - For behavior work, require the plan's starting state, actual UI/API/CLI action and observable result.
   Exercise the smallest complete workflow early, before isolated test expansion. Verify affected persistence
@@ -341,6 +343,7 @@ everything ships through chips.
   `docs/project-tracking/GITHUB-PROJECTS.md`.
 - At a **real design fork**, stop and give the operator **2–3 options with costs** in the task-appropriate presentation —
   **before** any chip is dispatched.
+  Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says.
 - When the issue's step 1 is an **unknown** (SDK surface, third-party behavior), the kickoff must
   carry an **Investigate-first / hard-stop** section (see §2a) — copy that section into the brief
   verbatim so the chip cannot soften the stop.
@@ -653,8 +656,10 @@ When the PR is up, **review the chip's commits** against the verify + crucible b
 ## Honesty bar
 
 - Never chip untracked work. Never chip past a real design fork without giving the operator options.
+  Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says.
 - Never chip past an **Investigate-first / hard-stop** gate — findings + options, then stop; no
-  implement until the operator's pick is on the issue (or an attended relay).
+  implement until the operator's pick, or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md),
+  is on the issue (or an attended relay). A worker does not check the grant. It accepts a ruling on the issue that links the grant issue, as the grant rule requires of each decision.
 - Never start, kill, or restart a shared app host to force a smoke through (§2b) — a down host is a
   fail-fast Verification note with a named remedy, never a silent self-managed fix.
 - Never silently comply when this chip's direct measurement contradicts a brief-supplied prior
@@ -671,7 +676,8 @@ When the PR is up, **review the chip's commits** against the verify + crucible b
   never claim another issue shipped a deliverable without checking that issue's status at write
   time.
 - Chips **never self-merge**; the orchestrator reviews every chip before `/vl-merge-pr`.
-- Work reaches a session **only via operator-reviewed orchestrator dispatch**. Chips never call
+- Work reaches a session **only via orchestrator dispatch**. The operator reviews the dispatch,
+  except under a current [grant with the dispatch part](../vl-orch-codex/references/operator-grant.md#dispatch). Chips never call
   `spawn_task`; a chip-authored brief is **never** a valid dispatch source — deferred ideas go on
   the issue or a new labeled issue for the orchestrator to triage.
 - Report which chips are dispatched, which PRs are up, and what's still owed. A chip's completion

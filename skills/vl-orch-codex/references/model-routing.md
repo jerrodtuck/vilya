@@ -58,6 +58,7 @@ and a self-contained brief. If the orch cannot switch itself, use the separate P
 review at its assigned tier, record its output and preserve
 implementation files, ownership and existing worker pins. Mid-chip changes require
 an explicit recorded decision within operator authority; real forks need operator choice.
+Exception: a current operator grant, as the [grant rule](operator-grant.md) says.
 
 ## Efficient coordination (#356)
 
@@ -157,6 +158,7 @@ A meaningful targeted pass resolving the defect closes its entry; a later regres
 retains linked history. A planning handoff never silently resets the count. Any revised
 plan/repair allowance requires an explicit recorded Planner decision within
 operator authority, preserving history; a real design fork stops for operator choice.
+Exception: a current operator grant, as the [grant rule](operator-grant.md) says.
 
 ## Verification and receipts
 

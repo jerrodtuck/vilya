@@ -289,7 +289,8 @@ scope ("this issue adds X"), never an existing artifact ("X exists" / "#N shippe
 when naming another issue's deliverable, state that issue's **actual current status,
 checked at write time**. At any real design fork, stop and give 2–3 options with costs and a stated
 recommendation (with its reasoning) in the task-appropriate presentation before any chip is
-dispatched — the operator still decides. When step 1 is an unknown, the
+dispatched — the operator still decides.
+Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says. When step 1 is an unknown, the
 kickoff/brief must carry Investigate-first / hard-stop (non-negotiable stop after
 findings + options; no auto-pick) — daytime waits on that section. Under a timed grant,
 the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks. Hold the crucible review bar and report progress honestly.
@@ -370,7 +371,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 

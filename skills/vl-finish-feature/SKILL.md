@@ -138,8 +138,8 @@ merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediati
 - **Verification names the smoke result when the verify plan smokes a shared app host**: probe,
   never manage (`/vl-chip` §2b) — "smoked against host @ `<commit>`" (flag if stale vs the default
   branch), or "smoke owed — host not up at `<port>`" with the remedy. Never a silent skip.
-- Do not merge from the task branch unless the operator asks — merging is the operator's move,
-  via [/vl-merge-pr](../vl-merge-pr/SKILL.md) (which hands worktree cleanup to [/vl-prune](../vl-prune/SKILL.md)).
+- Do not merge from the task branch. A worker never merges. For a merge, the operator types
+  `/vl-merge-pr` in the orchestrator session. [/vl-merge-pr](../vl-merge-pr/SKILL.md) hands worktree cleanup to [/vl-prune](../vl-prune/SKILL.md).
 
 ## 7. Read the PR body back — assert the keyword
 

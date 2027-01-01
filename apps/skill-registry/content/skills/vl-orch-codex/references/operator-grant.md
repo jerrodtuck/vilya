@@ -160,7 +160,7 @@ operator.
    the owning issue, with the options, their costs and your recommendation. Link this file
    and the grant issue. The Architect rules during the grant and does not put the fork to
    the operator first. The Architect records the ruling on the owning issue. A plan gap
-   goes to the Planner. Where the host supports it, the orch also sends one message to the
+   is handled as the orchestrator's host rule says. A gap that is not routine goes to the Planner. Where the host supports it, the orch also sends one message to the
    resolved Architect session. The message is delivery only.
 4. **No answer in 30 minutes.** If the Architect does not answer within 30 minutes of the
    request on the owning issue, the orch decides. It records that the Architect did not
