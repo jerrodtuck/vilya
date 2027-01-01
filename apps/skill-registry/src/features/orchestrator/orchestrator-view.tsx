@@ -74,6 +74,11 @@ export function OperatorGrantPanel() {
           With the decision part, the Architect rules on a direction or
           architecture fork during a grant.
         </li>
+        <li>
+          The merge part covers a PR of each merge routing. A PR can merge
+          before you look at it or before its live check. The report lists
+          each one.
+        </li>
         <li>Fixed gates exist, and no grant covers them.</li>
         <li>
           A merge waits for you where the row{" "}

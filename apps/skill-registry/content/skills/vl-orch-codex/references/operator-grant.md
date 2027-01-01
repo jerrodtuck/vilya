@@ -19,7 +19,7 @@ Without a current grant, each merge and each fork has its operator turn.
    | --- | --- |
    | Dispatch | Start chips in the background for eligible issues. |
    | PR acceptance | Accept a chip's PR, or return it for repair, against the acceptance and verify plan of its issue. It does not merge. |
-   | Merge | Merge a PR inside the merge limits. |
+   | Merge | Merge a PR of any merge routing, inside the merge limits. |
    | Decisions | Decide a fork, as [Decisions](#decisions) says. |
 
 3. **No part gives another part.** Words about dispatch give no merge grant. Words about
@@ -186,7 +186,9 @@ give it in chat. Then close the grant issue. If no turn occurs at the end time, 
 the first turn after it. The report lists:
 
 - Each decision, with its issue and who decided.
-- Each merge, with its tested head.
+- Each merge, with its tested head and its merge routing.
+- Each merged PR that the operator must still look at, with the steps, and each issue in
+  Verifying with its live check.
 - The progress of each dispatched issue.
 - Each item that waits for the operator, and each fixed-gate item.
 - Each stop or failure.
@@ -214,7 +216,7 @@ runs finishes. Its PR waits for the operator.
 | Architect ruling: the grant issue is closed, ended or has no decision part | Operator turn |
 | Architect ruling on a fixed-gate or merge-limit item | Operator turn |
 | Merge part, merge deploys to production, and the row is blank or `yes` | Operator turn |
-| Routing `local-smoke`, `live-only` or missing | Operator turn |
+| Routing `local-smoke`, and the smoke record is absent or failed | Operator turn |
 | Lab or host work, or a PR that changes the merge rules, a record or this rule | Operator turn |
 | A fixed gate | Operator turn |
 | A gate fails or cannot be checked | Operator turn |
@@ -227,3 +229,6 @@ runs finishes. Its PR waits for the operator.
 | Timed grant, then a normal operator message, then a covered act | Orch does the act |
 | Decision part and a direction fork | Architect rules; after 30 minutes with no answer, orch decides |
 | Merge part, routing `tests-only`, all gates hold | Orch merges the pinned head and posts the merge note |
+| Merge part, routing `local-smoke`, the builder's smoke passed, all gates hold | Orch merges the pinned head and posts the merge note; the operator looks after the merge |
+| Merge part, routing `live-only`, all gates hold | Orch merges the pinned head with `Refs`, posts the merge note and moves the issue to Verifying |
+| Merge part, routing missing, all gates hold | Orch records the routing on the issue, then follows the row of that routing |

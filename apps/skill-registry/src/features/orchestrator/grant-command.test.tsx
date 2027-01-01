@@ -38,6 +38,13 @@ describe("/orch timed operator grant panel (#465)", () => {
     expect(html).toContain('href="/skills/vl-grant"');
   });
 
+  // Failure prevented: the operator gives the merge part and expects to look at each PR first (#475).
+  it("says that the merge part covers each merge routing", () => {
+    const text = html.replace(/\s+/g, " ");
+    expect(text).toContain("The merge part covers a PR of each merge routing");
+    expect(text).toContain("before you look at it or before its live check");
+  });
+
   // Failure prevented: a second copy of a limit list on the page.
   it("repeats no fixed-gate item and no merge class", () => {
     expect(fixedGateItems()).toHaveLength(5);

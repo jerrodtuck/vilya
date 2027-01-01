@@ -85,6 +85,12 @@ test('G6: a merge that deploys waits (failure: a merge deploys with no person pr
     /^\| \*\*Merge deploys to production\*\* \| `yes` \|/m);
 });
 
+test('G9: the reply says what the merge part does here (failure: the operator learns from the first waiting PR)', () => {
+  has(body, ['merge a PR of any merge routing, inside the merge limits',
+    'a PR can merge before the operator looks at it or before its live check',
+    'stops each merge. Say that merges wait in this repository']);
+});
+
 test('G7: an Architect ruling checks the grant and opens nothing (failure: a ruling opens a gate)', () => {
   has(rule, ['It must be open. Its end must be in the future. It must name the decision part',
     'the fork goes to the operator as normal', 'clears no fixed gate and no merge limit', '"ruled under grant"']);

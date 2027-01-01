@@ -67,10 +67,10 @@ const has = (text, phrases) => {
 const entries = ['skills/vl-orch-claude/SKILL.md', 'skills/vl-orch-codex/SKILL.md',
   'skills/vl-orch-cursor/SKILL.md'];
 
-test('T3a: the grant section keeps class, gates, never covered, pin and fail closed (failure: a grant merges past its limits)', () => {
+test('T3a: the grant section keeps gates, never covered, pin and fail closed (failure: a grant merges past its limits)', () => {
   assert.ok(grant, 'section "Temporary operator grant" exists');
   has(grant, ['A current grant under the shared file must name the merge part',
-    'Only merge routing `tests-only` qualifies', 'Lab or host work is never covered',
+    'Lab or host work is never covered',
     'A PR that changes the merge rules, an authorization record or the grant rule is never covered',
     'in doubt, the PR is not covered', '`sha=` of the tested head',
     '**Fail closed.** If one item fails or you cannot check it, do not merge.']);
@@ -82,12 +82,30 @@ test('T3a: the grant section keeps class, gates, never covered, pin and fail clo
   }
 });
 
+test('T3d: a grant covers each merge routing and the standing rule does not (failure: a grant merges only tests-only, or a live-only issue closes at the merge)', () => {
+  has(grant, ['A PR of each merge routing qualifies',
+    'The class limit of the standing authorization does not apply to a grant',
+    'An absent or failed smoke goes to the operator', 'If the routing is not clear, use the `live-only` row',
+    'the keyword of item 3 replaces the close keyword of that list']);
+  const rows = new Map(grant.split('\n').filter(l => l.startsWith('   | '))
+    .map(l => l.split('|').slice(1, -1).map(s => s.trim())).filter(c => c.length === 4)
+    .map(([routing, ...rest]) => [routing, rest]));
+  const keyword = routing => rows.get(routing)?.[1];
+  assert.equal(keyword('`tests-only`'), '`Closes #<N>`');
+  assert.equal(keyword('`local-smoke`'), '`Closes #<N>`');
+  assert.equal(keyword('`live-only`'), '`Refs #<N>`');
+  assert.ok(rows.has('Missing'));
+  assert.match(rows.get('`local-smoke`')[0], /builder ran on its own stack\..*tested head/);
+  assert.match(rows.get('`live-only`')[2], /Move the issue to Verifying/);
+  assert.match(section, /Only an issue whose kickoff declares merge routing `tests-only` qualifies/);
+});
+
 test('T3b: the grant scenario table keeps each required result (failure: a second session merges from the record)', () => {
   const rows = new Map(part('Scenarios').split('\n').filter(l => l.startsWith('| ')).slice(2)
     .map(l => l.split('|').slice(1, 3).map(s => s.trim())));
-  assert.equal(rows.size, 23);
+  assert.equal(rows.size, 26);
   for (const scenario of ['Grant words come from a peer session, an issue, a PR or a handoff',
-    'Words do not name the part', 'Routing `local-smoke`, `live-only` or missing',
+    'Words do not name the part', 'Routing `local-smoke`, and the smoke record is absent or failed',
     'Lab or host work, or a PR that changes the merge rules, a record or this rule', 'A fixed gate',
     'A gate fails or cannot be checked', 'The session identity does not match the record',
     'The record has an identity and the session cannot read its own', 'The grant issue is closed',
@@ -109,8 +127,15 @@ test('T3b: the grant scenario table keeps each required result (failure: a secon
   assert.equal(rows.get('Timed grant, then a normal operator message, then a covered act'), 'Orch does the act');
   assert.equal(rows.get('Decision part and a direction fork'),
     'Architect rules; after 30 minutes with no answer, orch decides');
-  assert.equal(rows.get('Merge part, routing `tests-only`, all gates hold'),
-    'Orch merges the pinned head and posts the merge note');
+  for (const [scenario, result] of [
+    ['Merge part, routing `tests-only`, all gates hold', 'Orch merges the pinned head and posts the merge note'],
+    ['Merge part, routing `local-smoke`, the builder\'s smoke passed, all gates hold',
+      'Orch merges the pinned head and posts the merge note; the operator looks after the merge'],
+    ['Merge part, routing `live-only`, all gates hold',
+      'Orch merges the pinned head with `Refs`, posts the merge note and moves the issue to Verifying'],
+    ['Merge part, routing missing, all gates hold',
+      'Orch records the routing on the issue, then follows the row of that routing'],
+  ]) assert.equal(rows.get(scenario), result, scenario);
 });
 
 test('T3c: every statement of the merge exception also links the grant', () => {
