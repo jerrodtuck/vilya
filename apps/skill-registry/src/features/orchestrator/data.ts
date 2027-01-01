@@ -54,9 +54,9 @@ export const NODES: Record<string, FlowNode> = {
     title: "Refactor-oriented review",
     c: "--review",
     bodyHtml: `
-    <p>Not a pass/fail gate. It returns <b>findings + the fix</b>, each tagged by severity:</p>
+    <p>It returns <b>findings + the fix</b> and one result. The callers use the result as a gate. Each finding is tagged by severity:</p>
     <ul><li>🔴 Blocker · 🟠 Should-fix · 🟡 Consider (stack guidance).</li>
-    <li>Closes with a <b>merge-readiness signal</b> — Ready / Ready after blockers / Needs rework — and the <b>top 1–3 refactors by leverage</b>.</li></ul>
+    <li>Closes with a <b>merge-readiness signal</b> — Ready / Repair first / Needs rework — and the <b>top 1–3 refactors by leverage</b>.</li></ul>
     <p>Can fan out into four lenses at once: <b>VSA · SOLID · stack · Simplify</b>.</p>`,
   },
   REFACTOR: {

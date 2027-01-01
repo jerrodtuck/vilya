@@ -51,7 +51,8 @@ words to meet a limit. If a sentence is too long, divide it into more sentences.
 
 Include only what the next bounded unit needs. State each fact or requirement once
 where needed. Repeat terms or conditions when correct execution requires them.
-Link unchanged contracts and require access. Keep task-specific authority, stops and
+Link unchanged contracts and require access.
+Exception: a worker brief includes the contracts that `/vl-chip` names, because a link does not deliver a contract to a worker. Keep task-specific authority, stops and
 acceptance self-contained. Remove empty introductions and recaps. Retain complete
 sentences, connecting words and articles. There is no document-length or bullet-count cap.
 

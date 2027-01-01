@@ -28,16 +28,15 @@ Slash examples below name companion skills; in Codex use their $vl-* invocation
 or read/apply source. This does not activate another seat or expand authority.
 The shared procedure and quality bar below apply unchanged.
 
-Strict, **refactor-oriented** review of the current branch's changes. **Not a pass/fail gate** —
-every finding names a concrete refactor. Be **ambitious** about structure: hunt for code-judo moves
+Strict, **refactor-oriented** review of the current branch's changes. Every finding names a concrete
+refactor. Be **ambitious** about structure: hunt for code-judo moves
 that preserve behavior while making the implementation dramatically simpler.
 
 This is the **general Python instance** of the crucible method. Across all variants the
 **byte-identical core** is the core prompt and the severity/reporting contract. Four pieces are
 **stack-tuned**: the two stack sections — *VSA for general Python* and *Python execution and IO* — the examples
 in the SOLID and structural-non-negotiables rules, and the brownfield clause's examples (the rules
-are shared everywhere; the examples speak this stack's language). Siblings: `vl-crucible-blazor`,
-`vl-crucible-nextjs`, `vl-crucible-fastapi`, `vl-crucible-django`, `vl-crucible-ml`.
+are shared everywhere; the examples speak this stack's language).
 
 **Method lineage:** the crucible method is inspired by Cursor's "thermonuclear code review" prompt.
 
@@ -54,16 +53,19 @@ are shared everywhere; the examples speak this stack's language). Siblings: `vl-
 
 ### How to report — severity, then the refactor
 
-Do not emit a verdict. Emit **findings**, each tagged by severity and each carrying a concrete fix:
+The crucible gives findings and one result. It does not give a score. The callers use the result as a gate.
+Emit **findings**, each tagged by severity and each carrying a concrete fix:
 
-- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break. Merge waits.
+- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break.
 - 🟠 **Should-fix** — a visible dramatic simplification was missed, or spaghetti / branching grew.
 - 🟡 **Consider** — UI-layer guidance, modularity, legibility. Non-blocking; author's call.
 
 Each finding carries: **where** (file:line) · **the smell** · **why it costs later** · **the
 refactor** (the code-judo move — ideally deleting a branch/helper/mode rather than relocating it).
 
-Close with a **merge-readiness signal** — `Ready` · `Ready after blockers` · `Needs rework` — and
+If the change has migrations, apply the [rules for each stack with a database](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database).
+
+Close with a **merge-readiness signal**: one result from the [result table](../vl-handoff/references/code-structure.md#results). Add
 the **top 1–3 refactors by leverage** (biggest complexity delete first). The deliverable is the
 *direction of the refactor*, not a stamp.
 
@@ -121,8 +123,8 @@ Use the repo's mypy/pyright and Ruff configuration to report explicit/unsafe Any
 
 ## Selection and proportionality
 
-Use this variant for general packages, CLI tools, automation and jobs. Use
-`vl-crucible-fastapi`, `vl-crucible-django` or `vl-crucible-ml` for those specialized projects.
+Use this variant for general packages, CLI tools, automation and jobs. Use the
+specialized variant for a FastAPI, Django or ML project.
 Select **one variant per repo**; do not stack reviews or inherit another variant's scaffolding.
 
 Prefer `src/<package>/` for packaged applications. [PyPA's layout discussion](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)
@@ -213,8 +215,8 @@ contract break, not for a preferred library:
   `Any`, casts and ignores that conceal unclear contracts; do not add abstractions to satisfy style.
 - **Tests** — feature-owned behavior tests may be colocated or mirrored under `tests/<feature>/`.
   Cover affected boundary validation, IO failures and CLI/job outcomes; avoid testing private internals.
-- **Generated artifacts** — verify generator/source provenance and reproducibility where affected;
-  avoid editing generated output to conceal a broken generator.
+- **Generated artifacts** — verify generator/source provenance and reproducibility where affected.
+  A hand edit is not a question here: it is blocker 6.
 
 ---
 
@@ -305,7 +307,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 
 ## The bar (refactor lens, not a rubber stamp)
 
-Correct behavior is not enough. Withhold `Ready` while any of these stand:
+Correct behavior is not enough. These are examples of 🔴 and 🟠 findings. The [result table](../vl-handoff/references/code-structure.md#results) gives their effect:
 
 - an actual security, data/resource or type-contract break
 - a clear structural / VSA regression in new or modified features

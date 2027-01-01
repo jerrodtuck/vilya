@@ -28,17 +28,15 @@ Slash examples below name companion skills; in Codex use their $vl-* invocation
 or read/apply source. This does not activate another seat or expand authority.
 The shared procedure and quality bar below apply unchanged.
 
-Strict, **refactor-oriented** review of the current branch's changes. **Not a pass/fail gate** —
-every finding names a concrete refactor. Be **ambitious** about structure: hunt for code-judo moves
+Strict, **refactor-oriented** review of the current branch's changes. Every finding names a concrete
+refactor. Be **ambitious** about structure: hunt for code-judo moves
 that preserve behavior while making the implementation dramatically simpler.
 
 This is the **Go instance** of the crucible method. Across all variants the
 **byte-identical core** is the core prompt and the severity/reporting contract. Four pieces are
 **stack-tuned**: the two stack sections — *VSA for Go* and *Go execution and IO* — the examples
 in the SOLID and structural-non-negotiables rules, and the brownfield clause's examples (the rules
-are shared everywhere; the examples speak this stack's language). Siblings: `vl-crucible-blazor`,
-`vl-crucible-nextjs`, `vl-crucible-fastapi`, `vl-crucible-django`, `vl-crucible-python`,
-`vl-crucible-ml`.
+are shared everywhere; the examples speak this stack's language).
 
 **Method lineage:** the crucible method is inspired by Cursor's "thermonuclear code review" prompt.
 
@@ -55,16 +53,19 @@ are shared everywhere; the examples speak this stack's language). Siblings: `vl-
 
 ### How to report — severity, then the refactor
 
-Do not emit a verdict. Emit **findings**, each tagged by severity and each carrying a concrete fix:
+The crucible gives findings and one result. It does not give a score. The callers use the result as a gate.
+Emit **findings**, each tagged by severity and each carrying a concrete fix:
 
-- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break. Merge waits.
+- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break.
 - 🟠 **Should-fix** — a visible dramatic simplification was missed, or spaghetti / branching grew.
 - 🟡 **Consider** — UI-layer guidance, modularity, legibility. Non-blocking; author's call.
 
 Each finding carries: **where** (file:line) · **the smell** · **why it costs later** · **the
 refactor** (the code-judo move — ideally deleting a branch/helper/mode rather than relocating it).
 
-Close with a **merge-readiness signal** — `Ready` · `Ready after blockers` · `Needs rework` — and
+If the change has migrations, apply the [rules for each stack with a database](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database).
+
+Close with a **merge-readiness signal**: one result from the [result table](../vl-handoff/references/code-structure.md#results). Add
 the **top 1–3 refactors by leverage** (biggest complexity delete first). The deliverable is the
 *direction of the refactor*, not a stamp.
 
@@ -315,13 +316,14 @@ In a repo that did **not** start sliced (one large `main` package, or module-wid
 `handlers/` + `services/` + `models/`) and is being migrated incrementally:
 
 - The size limits of the code structure rules apply to legacy code too, through their ratchet.
-- The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
+  [The ratchet](../vl-handoff/references/code-structure.md#the-ratchet) gives the result for a change to existing code.
+- Judge the diff, not the repo.
 - **Pre-existing layer packages are legacy, not a regression** — flag them 🟡 as a *migration
   candidate* ("this touched `services/invoice.go`; when you next own this flow, move it into the
   `billing` package"), never 🔴 merely for their existing structure.
 - The one hard rule that still bites: growing a legacy layer package or a large `main` package
   for a **new** feature is 🔴 — new feature work belongs in its slice even while the old core is
-  layered. A change to an existing legacy feature in its present place is 🟡, not 🔴.
+  layered.
 - Move old code one slice at a time. Do not demand a full rewrite, and do not make one in a
   feature PR.
 - Actual security, data/resource and type-contract breaks are **never** downgraded, brownfield or not.
@@ -336,6 +338,7 @@ For a Go change with no UI, report **not applicable — no UI changed**. For a c
 **Component baseline** and **Custom component policy** in the repo's
 `docs/project-tracking/GITHUB-PROJECTS.md`, compare each new custom primitive with the configured
 library, and treat a missing required approval as a blocker for that primitive.
+Blank/missing means **unknown**, not `none` or `n/a`: report the missing config and resolve it before accepting affected custom primitives.
 
 ---
 
@@ -366,7 +369,7 @@ library, and treat a missing required approval as a blocker for that primitive.
 
 ## The bar (refactor lens, not a rubber stamp)
 
-Correct behavior is not enough. Withhold `Ready` while any of these stand:
+Correct behavior is not enough. These are examples of 🔴 and 🟠 findings. The [result table](../vl-handoff/references/code-structure.md#results) gives their effect:
 
 - an actual security, data/resource or type-contract break
 - a clear structural / VSA regression in new or modified features

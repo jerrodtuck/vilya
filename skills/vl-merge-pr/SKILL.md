@@ -146,7 +146,7 @@ Then pick the depth:
   a PR touching anything beyond its slice, or the diff smells.
 - **Manual test owed** — the issue's verify plan declared `local-smoke`, or a UI/behavioral
   change has thin automated coverage. The routing was decided at kickoff (`/vl-start-feature`
-  step 5) — read it off the issue; re-derive only if it's missing, and say so. Where it runs:
+  step 6) — read it off the issue; re-derive only if it's missing, and say so. Where it runs:
   - Runnable **locally from the branch** (launch the app, click the affected flow) → do it
     **pre-merge** (step 2); the PR keeps `Closes #` and merges done-done.
   - Only against the **live / deployed system** (hardware, brokers, a real CygNet, production
@@ -337,7 +337,7 @@ cannot check it, do not merge.
 5. **Minimum gates.** All of these must hold:
    1. The PR body carries `Closes #<N>` for the owning issue.
    2. Run the repo Test command on the PR head. It must pass. Keep the counts for the merge note.
-   3. A PR that changes code carries a crucible signal of `Ready` with no blockers.
+   3. A PR that changes code carries a crucible signal of `Ready`. A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
    4. The owning issue has no `needs:decision` label. Each ruling posted after dispatch is
       in the PR (§1, post-dispatch corrections).
    5. GitHub reports the PR mergeable, and no check is red. A check that has not finished

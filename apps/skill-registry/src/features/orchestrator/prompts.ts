@@ -288,7 +288,7 @@ Before any brief, board mutation, checkout creation (including managed create_wo
       },
       {
         label: "Just the gate",
-        text: "Is this Ready to merge, Ready after blockers, or Needs rework? Give me only the blockers first.",
+        text: "Is this Ready, Repair first, or Needs rework? Give me only the blockers first.",
       },
     ],
   },
