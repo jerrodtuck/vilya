@@ -16,6 +16,7 @@ codex-prerequisites: "Cursor host and its documented Task/worktree/monitor capab
 # Orchestrator — Cursor (any stack)
 
 Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+Apply the shared [operator question rules](../vl-handoff/references/operator-questions.md) to each question for the operator.
 
 Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
 

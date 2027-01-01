@@ -18,6 +18,7 @@ exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownersh
 before canonical naming; titles grant no ownership or archival authority.
 
 Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+Apply the shared [operator question rules](../vl-handoff/references/operator-questions.md) to each question for the operator.
 
 Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
 

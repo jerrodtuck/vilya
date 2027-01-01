@@ -72,3 +72,55 @@ test('W8: the catalog has vl-inbox', () => {
   assert.ok(read('docs/design/codex-skill-coverage.md').includes('| [vl-inbox](../../skills/vl-inbox/SKILL.md) |'));
   assert.ok(read('README.md').includes('`/vl-inbox`'));
 });
+
+// #476, second change: the operator question rules and `/vl-inbox all`.
+const RULES = 'skills/vl-handoff/references/operator-questions.md';
+const ASK_ENTRIES = ['skills/vl-arch/SKILL.md', 'skills/vl-orch-claude/SKILL.md', 'skills/vl-orch-codex/SKILL.md',
+  'skills/vl-orch-cursor/SKILL.md', 'skills/vl-handoff/SKILL.md', 'skills/vl-plan/references/planner-contract.md'];
+const WORKER_ENTRIES = ['skills/vl-chip/SKILL.md', 'skills/vl-cursor-handoff/SKILL.md'];
+
+test('Q1: each seat entry links the question rules (failure: a seat asks in chat only)', () => {
+  const links = (entry, anchor) => [...read(entry).matchAll(/\]\(([^)#]*operator-questions\.md)(#[^)]*)?\)/g)]
+    .some(([, target, hash = '']) => hash === anchor && path.resolve(root, path.dirname(entry), target) === path.resolve(root, RULES));
+  for (const entry of ASK_ENTRIES) assert.ok(links(entry, ''), entry);
+  for (const entry of WORKER_ENTRIES) assert.ok(links(entry, '#worker-rule'), entry);
+  assert.ok(links('docs/project-tracking/GITHUB-PROJECTS.md', ''), 'canon');
+});
+
+test('Q2: the file has the five rules, the exception and the owner table (failure: one question has two places)', () => {
+  const rules = read(RULES);
+  has(section(rules, 'Rule 1: record before the question'), ['Post the ask on the owning issue', 'Then, ask in chat with the link',
+    'only if all three conditions are true', 'The operator typed a command in this turn',
+    'The seat cannot complete that command without the answer', 'The seat uses the answer in the same turn',
+    'a question that a host dialog shows']);
+  has(section(rules, 'Rule 2: check before the question'), ['post no second ask', 'one answer settles the two',
+    'Ask the operator if it is the same question', 'Post no second ask before that answer']);
+  has(section(rules, 'Rule 3: read again before a repeat'), ['read the issue again', 'use it and do not ask again',
+    '"You answered this on <date>: <answer>"']);
+  has(section(rules, 'Rule 4: record the answer in the same turn'), ['before you do other work', "Quote the operator's words",
+    'Name the chat as the evidence channel', 'Remove `needs:operator` when no ask on the issue is open']);
+  const owner = section(rules, 'Rule 5: one owner for each question');
+  has(owner, ['| Product direction, architecture, a ruling | Architect |', '| A merge, a dispatch, a live check, a grant | Orchestrator |',
+    '| A fork in a plan | Planner |', '| A question of a worker |', 'Do not ask the operator a second time']);
+  has(section(rules, 'Worker rule'), ['A worker posts no ask and adds no `needs:operator` label']);
+});
+
+test('Q3: only the canon has the marker text (failure: two copies that drift)', () => {
+  for (const file of [RULES, ...ASK_ENTRIES, ...WORKER_ENTRIES]) assert.doesNotMatch(read(file), /vilya-operator-/, file);
+});
+
+const allForm = section(body, 'All repositories (`/vl-inbox all`)');
+
+test('Q4: `all` repeats the one procedure (failure: the two forms give different items)', () => {
+  has(allForm, ['`all` repeats the one procedure of [Reads](#reads)', 'There is no second read procedure']);
+  assert.doesNotMatch(allForm, /needs:decision|needs:operator|\/pulls|item-list/);
+  assert.equal(body.split('gh project item-list').length, 2);
+  assert.match(frontmatter, /\/vl-inbox all /);
+});
+
+test('Q5: `all` reports an unread list and keeps the GraphQL limit (failure: a repository or the quota is lost)', () => {
+  has(allForm, ['one code search', '`incomplete_results` `true`', '`Not read: the repository list`',
+    'list of the current repository only', 'If `total_count` is more than the number of results', 'under `500`',
+    '`Not read: board Status (live checks)`', 'Give it in chat only']);
+  has(section(body, 'Failed reads'), ['`Not read: the repository list`', '`Not read: <owner/repo>`']);
+});

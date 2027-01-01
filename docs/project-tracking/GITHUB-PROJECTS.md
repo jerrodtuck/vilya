@@ -299,6 +299,9 @@ comment; it then needs no `needs:operator`.
 `<!-- vilya-operator-answer:v1 ask=ID -->`, where `ID` is the comment ID of the ask. It
 removes `needs:operator` when each ask on the issue has an answer comment.
 
+Each seat applies the [operator question rules](../../skills/vl-handoff/references/operator-questions.md)
+before and after a question to the operator.
+
 ### Creating an issue (two commands)
 
 ```bash
