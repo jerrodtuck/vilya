@@ -46,7 +46,9 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 
 **Accepted cost:** No scheduled job starts work. The operator must give a grant in an orchestrator chat. A product repository that copied the two templates keeps its copies until its own board removes them.
 
-**Open:** `vl-update` does not remove the installed link of a retired skill. The Architect has not ruled. The operator decides the labels, the runner and the secret.
+**Ruled 2026-12-31:** `vl-update` removes the dead link of a retired skill after the pull (#452 comment 8274385987). Rejected: a manual step on each machine, and no change.
+
+**Open:** The operator decides the labels, the runner and the secret.
 
 ## 2026-12-28 — A timed operator grant covers dispatch, PR acceptance, merge and decisions (#451)
 
