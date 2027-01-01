@@ -12,7 +12,7 @@ import { PlanExecuteSection } from "./plan-execute-section";
 import { PlatformToggle } from "./platform-toggle";
 import { Steps, type SetupStep } from "./setup-steps";
 
-const [needsPlan, planReady, needsDecision] = AUTONOMY_LABELS;
+const [needsPlan, planReady, needsDecision, needsOperator] = AUTONOMY_LABELS;
 
 const STEPS: SetupStep[] = [
   {
@@ -74,8 +74,9 @@ const STEPS: SetupStep[] = [
       <>
         Add the autonomy labels: <code>{needsPlan}</code> (enqueue for the host Planner; Codex uses $vl-plan-codex),{" "}
         <code>{planReady}</code> (kickoff + verify plan on the issue),{" "}
+        <code>{needsDecision}</code> (the loop sets this at a fork),{" "}
         and{" "}
-        <code>{needsDecision}</code> (the loop sets this at a fork).
+        <code>{needsOperator}</code> (an operator answer or action is open; other work continues).
       </>
     ),
   },

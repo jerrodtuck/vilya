@@ -1,6 +1,6 @@
 # Codex skill coverage
 
-**Created: 2026-10-03** · **Last updated: 2026-12-29**
+**Created: 2026-10-03** · **Last updated: 2027-01-01**
 Owning issue: [#330](https://github.com/jerrodtuck/vilya/issues/330).
 Parent: [#329](https://github.com/jerrodtuck/vilya/issues/329).
 
@@ -74,6 +74,7 @@ Source tests and registry gate results are recorded in the owning PR/issue.
 | [vl-start-feature](../../skills/vl-start-feature/SKILL.md) | codex-adapted | $vl-start-feature | Repo config, issue and plan, git/GitHub access and managed-worktree tools. | Separate Codex Planner owns kickoff; managed setup precedes implementation. | Reviewed; runtime pending |
 | [vl-update](../../skills/vl-update/SKILL.md) | shared-compatible | $vl-update | Git, Node.js 18+, GitHub read access and a linked Vilya master checkout. | Runs against the linked Vilya checkout from any working directory. | Reviewed; runtime pending; shared contract references |
 | [vl-update-docs](../../skills/vl-update-docs/SKILL.md) | shared-compatible | $vl-update-docs | Repo config and authorization for requested issue or document writes. | Shared issue-versus-document routing; preserve file ownership. | Reviewed; runtime pending; shared contract references |
+| [vl-wdunfm](../../skills/vl-wdunfm/SKILL.md) | shared-compatible | $vl-wdunfm | Repo config of the current repository and authenticated GitHub read access with gh. | Read-only list from GitHub records; a Codex run is not verified. | Reviewed; runtime pending |
 | [vl-workflow-health](../../skills/vl-workflow-health/SKILL.md) | shared-compatible | $vl-workflow-health | Verified repo/board, bounded evidence access and readable shared audit, planning and handoff contracts. | Host-neutral bounded read-only audit; recommendations grant no repair or lifecycle authority. | Reviewed; runtime pending |
 
 ## #380 current-phase boundary

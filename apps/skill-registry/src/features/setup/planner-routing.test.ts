@@ -18,6 +18,7 @@ describe("setup Planner model routing (#209)", () => {
       "needs:plan",
       "plan:ready",
       "needs:decision",
+      "needs:operator",
     ]);
     expect(corpus()).not.toContain("auto:ready");
     expect(corpus()).toContain("plan:ready");

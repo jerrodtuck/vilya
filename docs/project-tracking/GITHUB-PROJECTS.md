@@ -265,7 +265,7 @@ Areas name *this* product's vertical slices. This repo's areas:
 | **Priority** | `priority:critical` · `priority:high` · `priority:medium` · `priority:low` |
 | **Area** | repo-specific — see Repo config |
 | **Status** | Todo · In Progress · Blocked · Verifying · Done |
-| **Autonomy** | `needs:plan` (enqueue for Planner) · `plan:ready` (kickoff + verify plan on issue) · `needs:decision` (loop stopped at a fork) |
+| **Autonomy** | `needs:plan` (enqueue for Planner) · `plan:ready` (kickoff + verify plan on issue) · `needs:decision` (loop stopped at a fork) · `needs:operator` (operator answer or action open; other work continues) |
 
 Sync the standard Type/Priority/Autonomy labels into a new repo:
 
@@ -274,8 +274,30 @@ bash docs/project-tracking/scripts/sync-labels.sh <owner>/<repo>
 ```
 
 The script syncs the **standard set only** (`type:*`, `priority:*`, `needs:plan`,
-`plan:ready`, `needs:decision`); `area:*`
+`plan:ready`, `needs:decision`, `needs:operator`); `area:*`
 labels are repo-specific — create them from the repo's config file's Area labels section.
+
+### Operator questions and actions (`needs:operator`)
+
+`needs:operator` means: an answer or an action of the operator is open on this issue, and
+other work does not stop for it. `needs:decision` keeps its meaning: the work on the issue is
+stopped at a fork. [`/vl-wdunfm`](../../skills/vl-wdunfm/SKILL.md) lists both.
+
+**A seat that puts a question or an action to the operator on an issue** posts one comment for
+each item and adds `needs:operator` in the same turn. The comment starts with:
+
+```text
+<!-- vilya-operator-ask:v1 -->
+**For the operator:** <one line: the exact question or action>
+**Recommended:** <one line, or "none">
+```
+
+More text can follow these three lines. An issue with `needs:decision` can use the same
+comment; it then needs no `needs:operator`.
+
+**The seat that records the operator's answer** posts one comment that starts with
+`<!-- vilya-operator-answer:v1 ask=ID -->`, where `ID` is the comment ID of the ask. It
+removes `needs:operator` when each ask on the issue has an answer comment.
 
 ### Creating an issue (two commands)
 
