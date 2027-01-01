@@ -13,6 +13,7 @@ import {
   suggestionFor,
   usualFill,
 } from "./github-projects-defaults";
+import { CrucibleVariantWarning } from "./crucible-variant-warning";
 import { generateSlim } from "./github-projects-generate";
 import { LocalFolderLines } from "./local-folder-lines";
 import { parseConfig } from "./github-projects-parse";
@@ -348,6 +349,7 @@ export function GithubProjectsTool({
                   item.value
                 )}
               </span>
+              <CrucibleVariantWarning field={item.key} value={draft ?? item.value} />
             </li>
           );
         })}

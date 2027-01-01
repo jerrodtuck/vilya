@@ -86,7 +86,10 @@ isolates what varies; fake SOLID just adds indirection.
 ### Structural non-negotiables (shared rules, stack-tuned examples)
 
 0. Prefer the solution that makes the code feel inevitable — delete whole branches/helpers/modes.
-1. Don't push a file from under ~1k to over ~1k lines without a strong reason — decompose first.
+1. Apply the [code structure rules](../vl-handoff/references/code-structure.md): vertical slices and size limits, from 2027-01-01.
+   One feature in one package or folder is a correct slice, so a small project needs no added layers.
+   A `Crucible variant` row with text other than the variant name is a finding for the orchestrator of that repository.
+   With the argument `audit`, run the audit mode of those rules and change nothing.
 2. No random spaghetti growth — special cases earn their own abstraction.
 3. Bias toward cleaning the design, not accepting "it works."
 4. Prefer direct, boring code over magic.
@@ -99,9 +102,9 @@ isolates what varies; fake SOLID just adds indirection.
 
 Use three groups within the existing review method:
 
-1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
-2. **Advisory signals:** file growth, broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep approximate size guidance and justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
-3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. Keep the existing severity and concrete-refactor contract.
+1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Also enforce the file length and function length limits of the [code structure rules](../vl-handoff/references/code-structure.md); a reviewer can count them with no tool. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
+2. **Advisory signals:** broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
+3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. This is about all judgment other than the two size limits. Keep the existing severity and concrete-refactor contract.
 
 Run tools before broad cleanup. Baseline legacy debt by exact site/rule or source/target/reason; retain enforcement for new violations. Keep tests as source-scoped consumers, and forbid production imports of tests. Exclude generated output without hiding handwritten adapters or production graph paths. Treat generation parity, migration history and affected workflow evidence as separate gates.
 
@@ -216,7 +219,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 - Does this belong in an existing slice, or does it genuinely need a new one?
 - Did the shared kernel grow feature logic?
 - Did a cross-cutting concern (egress / IO / messaging) tangle into core logic?
-- Did a file cross ~1k lines without decomposition?
+- Does a changed file or function break a size limit of the [code structure rules](../vl-handoff/references/code-structure.md)?
 - Do repeated conditionals signal a missing model / policy?
 - Is any "SOLID" here actually just indirection around a single implementation?
 - Is logic sitting in `.razor` markup that belongs in a handler the component calls?
@@ -227,7 +230,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 2. 🟠 Missed dramatic simplification
 3. 🟠 Spaghetti / branching growth
 4. 🔴/🟠 Boundary / type-contract problems
-5. 🟠 File-size / decomposition
+5. 🔴/🟠 File-size / decomposition
 6. 🟡 Blazor UI-layer guidance
 7. 🟡 Legacy migration candidates (brownfield repos)
 8. **Merge-readiness signal + top refactors by leverage**
@@ -238,7 +241,7 @@ Correct behavior is not enough. Withhold `Ready` while any of these stand:
 
 - a clear structural / VSA regression in new or modified code
 - an obvious missed simplification on a visible path
-- an unjustified file-size explosion
+- a size blocker from the [code structure rules](../vl-handoff/references/code-structure.md)
 - project-coupling into a sibling product
 - feature logic in the shared kernel
 - a cross-cutting concern tangled into core logic with no clean boundary
@@ -250,7 +253,7 @@ Good phrases:
 - `the shared kernel should stay contracts/ports — move this into the slice`
 - `no ProjectReference to <sibling product> — copy the pattern or extract a shared package later`
 - `egress should consume the bus/port, not sit inside the handler`
-- `this pushes the file past ~1k lines — decompose first`
+- `this breaks a size limit — split it by use case`
 - `code-judo: can these branches collapse behind one policy/port?`
 - `this interface has one impl and no seam of change — call the concrete type inside the slice`
 - `move this logic out of the .razor markup into a handler the component calls`

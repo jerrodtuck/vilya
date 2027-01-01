@@ -2,6 +2,24 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-01 — Each repository uses vertical slices, and size limits are blockers (#481)
+
+**Decision:** Each repository uses vertical slices from the first commit. The exemptions for a small command and for a single-purpose script are removed. A file above 400 lines and a function above 60 lines are blockers for what a PR changes or adds. The operator decided this on 2027-01-01 (operator-direct, recorded in the body of #481): "there is really no reason all of our code cannot follow vsa and good code structure." The text is in one shared file, `skills/vl-handoff/references/code-structure.md`, and each crucible links it.
+
+**Replaces:** the exemption part of the entry of 2026-12-27 (#443): option 4 and the bullet "Exemptions". A generated package stays exempt. A Go library whose package layout is its public import path stays exempt, and the reviewer confirms this at each review. The other parts of that entry stay.
+
+**Options considered:**
+1. **Blockers for what a PR changes or adds, with a ratchet for old files** ← chosen.
+2. One large rewrite for each repository — cost: each open branch conflicts, and a review of that size finds little.
+3. A blocker on all existing code from the first day — cost: all work stops in each repository that does not conform.
+4. A tracked list of known violations that can only get shorter — cost: one more file in each repository. The audit list on the restructure issue does the same work.
+
+**Not ruled:** Row 3 of the ratchet table (a changed file that is shorter and still above the limit passes) is the Planner's reading, fork 1 of #481. The function limit for the markup of a React or Razor component is fork 2 of #481.
+
+**Accepted cost:** The value 60 has no measurement. A large file can stay large for many PRs.
+
+**Evidence:** [#481](https://github.com/jerrodtuck/vilya/issues/481) (body, plan comment 8284872291, measurement comment 8285606357); base `a2b6b75206a271dfb5dedb6ebcd56c1113b7804e`. Not verified: no review has run on another repository, and the audit mode has not run.
+
 ## 2027-01-01 — A `tests-only` merge under a grant goes ahead when it deploys; a migration still waits (#462)
 
 **Decision:** Under a grant with the merge part, a `tests-only` merge goes ahead also when it starts a production deploy. The row **Merge deploys to production** that is `yes`, blank or absent permits it. The new value `yes — never under a grant` makes each merge wait; only the operator sets it, and a seat never removes it. The earlier value `yes — allowed under a grant` acts as `yes`. A PR that changes a database schema or runs a data migration always waits. Each other production deploy stays a fixed gate. The merge note names the deploy, and the grant report lists these merges in their own group. Operator words: "Cover by default. Tests-only merges go ahead even if they deploy; migrations still wait" ([#462 comment 8274433895](https://github.com/jerrodtuck/vilya/issues/462#issuecomment-8274433895)). This entry has effect when the operator merges its PR.
@@ -88,6 +106,8 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 **Not verified:** No actual grant has run. The identity and transcript reads were measured in one Claude Code worker session, not after a summary. `vl-arch` step 5 still says that the operator decides real forks; this change does not edit it.
 
 ## 2026-12-27 — Go crucible: slice rules with a named source for each rule (#443)
+
+**Note, 2027-01-01 (#481):** The exemptions for a small command and for a protocol or single-purpose library no longer apply. See the entry of 2027-01-01 (#481).
 
 **Decision:** Add `vl-crucible-go` as the Go variant. Its slice rules are Vilya design intent. Each rule names its go.dev or golangci-lint source, or it is marked as a Vilya convention. The operator asked for the variant on 2026-12-27 (operator-direct, recorded in the body of #443). The Planner corrected the proposed rules in the plan on #443. The worker checked them against the sources on 2026-12-27.
 

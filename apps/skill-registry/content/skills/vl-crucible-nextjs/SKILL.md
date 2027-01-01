@@ -86,8 +86,10 @@ and isolates what varies; fake SOLID just adds indirection.
 ### Structural non-negotiables (shared rules, stack-tuned examples)
 
 0. Prefer the solution that makes the code feel inevitable — delete whole branches/helpers/modes.
-1. Don't push a file from under ~400 to over ~400 lines without a strong reason — decompose first.
-   (React files bloat faster; the line is lower than a C# file's ~1k.)
+1. Apply the [code structure rules](../vl-handoff/references/code-structure.md): vertical slices and size limits, from 2027-01-01.
+   One feature in one package or folder is a correct slice, so a small project needs no added layers.
+   A `Crucible variant` row with text other than the variant name is a finding for the orchestrator of that repository.
+   With the argument `audit`, run the audit mode of those rules and change nothing.
 2. No random spaghetti growth — special cases earn their own abstraction.
 3. Bias toward cleaning the design, not accepting "it works."
 4. Prefer direct, boring code over magic.
@@ -100,9 +102,9 @@ and isolates what varies; fake SOLID just adds indirection.
 
 Use three groups within the existing review method:
 
-1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
-2. **Advisory signals:** file growth, broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep approximate size guidance and justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
-3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. Keep the existing severity and concrete-refactor contract.
+1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Also enforce the file length and function length limits of the [code structure rules](../vl-handoff/references/code-structure.md); a reviewer can count them with no tool. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
+2. **Advisory signals:** broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
+3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. This is about all judgment other than the two size limits. Keep the existing severity and concrete-refactor contract.
 
 Run tools before broad cleanup. Baseline legacy debt by exact site/rule or source/target/reason; retain enforcement for new violations. Keep tests as source-scoped consumers, and forbid production imports of tests. Exclude generated output without hiding handwritten adapters or production graph paths. Treat generation parity, migration history and affected workflow evidence as separate gates.
 
@@ -290,7 +292,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 3. 🟠 Missed dramatic simplification
 4. 🟠 Spaghetti / branching growth
 5. 🔴/🟠 Type-contract problems (`as any`, unsafe casts)
-6. 🟠 File-size / decomposition
+6. 🔴/🟠 File-size / decomposition
 7. 🟡 React / RSC UI-layer guidance
 8. 🟡 Legacy migration candidates (brownfield repos)
 9. **Merge-readiness signal + top refactors by leverage**
@@ -303,7 +305,7 @@ Correct behavior is not enough. Withhold `Ready` while any of these stand:
 - a clear structural / VSA regression in new or modified code
 - a cross-feature internal import
 - an obvious missed simplification on a visible path
-- an unjustified file-size explosion
+- a size blocker from the [code structure rules](../vl-handoff/references/code-structure.md)
 - feature logic in the shared kernel
 - **new** feature logic added to the legacy flat core instead of a slice
 
