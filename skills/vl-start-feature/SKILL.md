@@ -274,9 +274,7 @@ in the single-session footnote, this skill writes it.
 - Starting state, actual UI/API/CLI action, and observable result for each behavior.
 - The smallest complete workflow to exercise early, before isolated test expansion.
   Verify affected persistence and integration boundaries. If the workflow fails, return to implementation.
-- Tests for distinct acceptance behavior or credible regressions/failures. Use the smallest sufficient set.
-  Avoid implementation-mirroring assertions, redundant permutations, arbitrary coverage targets and test-count goals.
-  Broader coverage requires a concrete failure or unresolved risk.
+- The tests, selected by the [test rule](../vl-handoff/references/test-rule.md).
 - Exact blocker and remaining obligation if runtime is unavailable: report workflow not verified.
   Green isolated tests cannot satisfy missing product evidence. Keep acceptance pending.
 - Which applicable test projects / suites.
