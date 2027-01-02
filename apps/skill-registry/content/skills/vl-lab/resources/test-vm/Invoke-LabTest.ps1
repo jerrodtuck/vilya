@@ -36,7 +36,7 @@ $script:LabEntryPath = $PSCommandPath
 $script:LabSlotsPath = Join-Path $PSScriptRoot 'lab-slots.json'
 # The guest shuts itself down about 60 minutes after boot (#424 comment 7902408180). A scenario must end well before that.
 $script:LabMaxScenarioSeconds = 3000
-$script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file. Read docs/lab/RUNBOOK.md, section "A stuck slot".'
+$script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file. Read https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md, section "A stuck slot".'
 
 . (Join-Path $PSScriptRoot 'LabTest.Cycle.ps1')
 
@@ -197,6 +197,16 @@ function Get-LabRunsRoot([string]$Folder) {
     [IO.Path]::GetFullPath((Join-Path (Join-Path $mainClone $name) 'lab'))
 }
 
+# The input refusals of Invoke-TestVmRun, made before Reserve: the engine makes them only after the guest starts,
+# and the slot then stays Reserved.
+function Assert-LabInputs([string]$ScenarioPath, [string]$PayloadPath, [string]$Artifacts) {
+    $scenario = Get-Item -LiteralPath $ScenarioPath -Force
+    if ($scenario.Extension -ne '.ps1') { throw 'Scenario must be a PowerShell script.' }
+    $items = @($scenario, (Get-Item -LiteralPath $PayloadPath -Force)) + @(Get-ChildItem -LiteralPath $PayloadPath -Recurse -Force)
+    if (@($items | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) { throw 'Reparse points are not accepted in scenario/payload.' }
+    if ($Artifacts.StartsWith($PayloadPath.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'The run folder must be outside the payload folder.' }
+}
+
 function Invoke-LabTest {
     param([string]$Slot, [string]$ScenarioPath, [string]$PayloadPath, [string]$OwnerRepo, [string]$Issue, [string]$ArtifactsRoot, [string]$BuildId,
         [int]$ScenarioTimeoutSeconds, [int]$ExpiresHours, [switch]$CheckOnly, [switch]$Elevated, [string]$RunStamp)
@@ -214,10 +224,12 @@ function Invoke-LabTest {
     $ScenarioPath = (Resolve-Path -LiteralPath $ScenarioPath).ProviderPath
     $PayloadPath = (Resolve-Path -LiteralPath $PayloadPath).ProviderPath.TrimEnd('\')
     if (-not $ArtifactsRoot) { $ArtifactsRoot = Get-LabRunsRoot (Get-Location).ProviderPath }
-    $ArtifactsRoot = [IO.Path]::GetFullPath($ArtifactsRoot).TrimEnd('\')
+    # A relative root is under the PowerShell location, which can differ from the process folder that .NET uses.
+    $ArtifactsRoot = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ArtifactsRoot)).TrimEnd('\')
     $runDir = Join-Path $ArtifactsRoot "$Slot-$RunStamp"
     # The engine's own limit, checked here: Invoke would refuse the path only after Reserve and leave the slot Reserved.
     Assert-TestVmArtifactsPath (Join-Path $runDir 'artifacts') Context
+    Assert-LabInputs $ScenarioPath $PayloadPath (Join-Path $runDir 'artifacts')
 
     # One UAC prompt: relaunch elevated, wait, print the outcome.
     if (-not (Test-LabAdmin)) {

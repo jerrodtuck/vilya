@@ -40,7 +40,7 @@ $installer = $installer[0]
 $type = Get-InstallerType $installer
 $defaults = @{ 'MSI' = '/qn'; 'Inno Setup' = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'; 'NSIS' = '/S'; 'Other EXE' = '/quiet' }
 $argsFile = Join-Path $PayloadPath 'args.txt'
-$extra = if (Test-Path -LiteralPath $argsFile) { (Get-Content -LiteralPath $argsFile -Raw).Trim() } else { '' }
+$extra = if (Test-Path -LiteralPath $argsFile) { "$(Get-Content -LiteralPath $argsFile -Raw)".Trim() } else { '' }
 $source = 'args.txt'
 if (-not $extra) { $extra = $defaults[$type]; $source = "default for $type" }
 $log = Join-Path $ResultsPath 'install.log'

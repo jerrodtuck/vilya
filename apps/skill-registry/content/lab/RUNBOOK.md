@@ -45,6 +45,16 @@ $lab = "$HOME\.claude\skills\vl-lab\resources\test-vm"
 $slot = "<slot number>"
 ```
 
+For a run, set also the repository and the issue that the lease records. Use `manual` when there is no issue.
+
+```powershell
+$repo = "<owner/repository>"
+```
+
+```powershell
+$issue = "<issue number>"
+```
+
 ```powershell
 Set-Location "<main clone of your repository>"
 ```
@@ -84,7 +94,7 @@ If it reports that it cannot read the VM or the lease, run the same command in a
 5. In a normal Windows PowerShell window (not elevated), run:
 
 ```powershell
-powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "local\lab\payload"
+powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "local\lab\payload" -OwnerRepo $repo -Issue $issue
 ```
 
 6. Approve the UAC prompt. A second window opens with elevation and does the run.
@@ -123,7 +133,7 @@ The script finds the main clone with git, from the folder that you run it in. Fr
 | --- | --- |
 | 0 | The scenario passed. The slot is back on its baseline and `Available`. |
 | 2 | The scenario failed. The slot is still back on its baseline and `Available`. |
-| 1 | The run stopped. Read `summary.json` and the lease state that the window printed. |
+| 1 | The run stopped, or the engine failed before the scenario gave an exit code. Read `summary.json` and the lease state that the window printed. |
 
 How the rollback works: after the export, the return restores the baseline checkpoint, starts the VM and runs the standard verifier. Then it deletes the run checkpoint and verifies again. Only then is the slot `Available`. The changes from the test, such as the installed program, are gone from the guest.
 
