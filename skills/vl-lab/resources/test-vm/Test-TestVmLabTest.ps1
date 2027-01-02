@@ -43,14 +43,14 @@ try {
             Calls = New-Object System.Collections.Generic.List[string]; Elevations = New-Object System.Collections.Generic.List[object]
             Admin = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
             Checkpoints = @([pscustomobject]@{ Name = 'example-parent'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
-            FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0; SameNameVms = 1; SameNameBaselines = 1
+            FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0; SameNameVms = 1; SameNameBaselines = 1; ConnectedAdapters = 0
         }
         $script:runs = Join-Path $root ('runs-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     }
     function Test-LabAdmin { $script:F.Admin }
     function Start-LabElevated([string[]]$ArgumentList) { $script:F.Elevations.Add($ArgumentList); $script:F.ElevatedCode }
     function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
-        [pscustomobject]@{ Name = [string]$slot01.vm_name; State = 'Running'; ParentId = $baselineId; BaselineName = [string]$slot01.baseline_checkpoint_name; ChainDescendsFromBaseline = $true; Checkpoints = @($script:F.Checkpoints); SameNameVms = $script:F.SameNameVms; SameNameBaselines = $script:F.SameNameBaselines }
+        [pscustomobject]@{ Name = [string]$slot01.vm_name; State = 'Running'; ParentId = $baselineId; BaselineName = [string]$slot01.baseline_checkpoint_name; ChainDescendsFromBaseline = $true; Checkpoints = @($script:F.Checkpoints); SameNameVms = $script:F.SameNameVms; SameNameBaselines = $script:F.SameNameBaselines; ConnectedAdapters = $script:F.ConnectedAdapters }
     }
     function Get-TestVmFreeSpace([guid]$VmId) { @([pscustomobject]@{ Volume = 'C:\'; FreeBytes = [long]$script:F.FreeBytes }) }
     function New-TestVmStandardBaselineVerifier([guid]$VmId) { [scriptblock]::Create("# '$(Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')' Slot='01'`r`n`$true") }
@@ -70,6 +70,7 @@ try {
             }
             'Invoke-TestVm' {
                 Assert ($Parameters.NamePrefix -ceq $slot01.vm_name -and $Parameters.GuestOnly -and $Parameters.ResetPolicy -eq 'Before') 'Invoke takes the name guard from the slot settings, with GuestOnly and ResetPolicy Before'
+                Assert (-not $Parameters.ContainsKey('NetworkRequest')) 'Invoke gets no network request'
                 Assert-TestVmNameAllowed $Parameters.VmName $Parameters.NamePrefix
                 Assert ($Parameters.Credential.UserName -ceq 'example-user') 'Invoke receives the credential of the slot settings user'
                 New-Item -ItemType Directory -Path (Join-Path $Parameters.ArtifactsPath 'results') -Force | Out-Null
@@ -152,6 +153,7 @@ try {
         @{ Name = 'lease not Available'; Setup = { $script:F.State = 'Blocked' }; Message = 'Lease is Blocked; it must be Available\.' },
         @{ Name = 'absent credential file'; Setup = { Remove-Item -LiteralPath $credentialPath }; Message = 'Stored guest credential is unavailable or mismatched\.' },
         @{ Name = 'unusable credential file'; Setup = { Set-Content -LiteralPath $credentialPath -Value 'stale' }; Message = 'Stored guest credential is unavailable or mismatched\.' },
+        @{ Name = 'connected adapter'; Setup = { $script:F.ConnectedAdapters = 1 }; Message = 'A network adapter of the VM or of the baseline checkpoint is connected' },
         @{ Name = 'second VM of that name'; Setup = { $script:F.SameNameVms = 2 }; Message = 'Another VM has the same name' },
         @{ Name = 'second checkpoint of the baseline name'; Setup = { $script:F.SameNameBaselines = 2 }; Message = 'Another checkpoint of the VM has the baseline name' }
     )
@@ -230,7 +232,7 @@ try {
     Reset-Fixture
     $refused = $null
     try { $null = Invoke-Lab @{ ScenarioTimeoutSeconds = 3001 } } catch { $refused = $_.Exception.Message }
-    Assert ($refused -match 'ScenarioTimeoutSeconds must be from 60 to 3000\. The guest shuts down about 60 minutes after boot\.') "L11 refusal message (got '$refused')"
+    Assert ($refused -match 'ScenarioTimeoutSeconds must be from 60 to 3000\. A guest with an evaluation image shuts down about 60 minutes after boot\.') "L11 refusal message (got '$refused')"
     Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L11 nothing runs'
     Write-Host 'PASS L11 a scenario time limit above 3000 seconds is refused'
 

@@ -11,6 +11,7 @@
    standard verifier, read-back. The checked return removes this run's checkpoint (#424).
    The lab values (host, VM, baseline, guest user) come from the lab settings file of this computer (README,
    "Settings of your lab"). New work stops before the UAC prompt unless the file passed the read-only slot check.
+   The run asks for no network (#436); there is no network option.
    No retry, no force, no Reconcile and no Resume. A failed step stops the run and leaves the lease as the engine left it.
    The reservation token goes to no output and no evidence file.
    Exit codes: 0 passed, 2 returned with a failed scenario, 1 stopped. #>
@@ -24,7 +25,7 @@ param(
     [string]$ArtifactsRoot,
     [ValidatePattern('^[A-Za-z0-9_.-]{1,64}$')][string]$BuildId = 'lab-test',
     [int]$ScenarioTimeoutSeconds = 1800,
-    [ValidateRange(1, 24)][int]$ExpiresHours = 2,
+    [ValidateRange(2, 24)][int]$ExpiresHours = 2,
     [switch]$CheckOnly,
     [switch]$Elevated,
     [ValidatePattern('^\d{8}T\d{6}Z$')][string]$RunStamp
@@ -34,7 +35,8 @@ Set-StrictMode -Version Latest
 
 $script:LabEngineRoot = $PSScriptRoot
 $script:LabEntryPath = $PSCommandPath
-# The guest shuts itself down about 60 minutes after boot (#424 comment 7902408180). A scenario must end well before that.
+# A guest with a Windows evaluation image shuts itself down about 60 minutes after boot (#424 comment 7902408180).
+# A scenario must end well before that.
 $script:LabMaxScenarioSeconds = 3000
 $script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file. Read https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md, section "A stuck slot".'
 
@@ -67,6 +69,8 @@ function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
         Name = [string]$vm.Name; State = [string]$vm.State; ParentId = [string]$vm.ParentSnapshotId
         BaselineName = $(if ($base.Count -eq 1) { [string]$base[0].Name } else { $null }); ChainDescendsFromBaseline = $chain
         # Invoke selects the VM and the baseline by name and needs one of each.
+        # Adapters with a switch, on the VM and on the baseline checkpoint (#436).
+        ConnectedAdapters = @(@(Get-VMNetworkAdapter -VM $vm -ErrorAction Stop) + @(if ($base.Count -eq 1) { Get-VMNetworkAdapter -VMSnapshot $base[0] -ErrorAction Stop }) | Where-Object { $_.SwitchName }).Count
         SameNameVms = @(Get-VM -ErrorAction Stop | Where-Object { $_.Name -ceq $vm.Name }).Count
         SameNameBaselines = $(if ($base.Count -eq 1) { @($all | Where-Object { $_.Name -ceq $base[0].Name }).Count } else { 0 })
         Checkpoints = @($all | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; Id = [string]$_.Id } })
@@ -117,6 +121,8 @@ function Test-LabStartState($SlotInfo, [string]$Run) {
     if ($facts) {
         if ($facts.Name -cne $SlotInfo.VmName) { $problems.Add('VM name differs from the lab settings.') }
         if ($facts.BaselineName -cne $SlotInfo.BaselineName) { $problems.Add('Baseline checkpoint ID or name differs from the lab settings.') }
+        # This run asks for no network, and the standard verifier refuses a connected adapter only after the run.
+        if ($facts.ConnectedAdapters) { $problems.Add('A network adapter of the VM or of the baseline checkpoint is connected to a switch.') }
         if ($facts.SameNameVms -ne 1) { $problems.Add('Another VM has the same name; the VM name must be unique.') }
         if ($facts.SameNameBaselines -gt 1) { $problems.Add('Another checkpoint of the VM has the baseline name; that name must be unique.') }
         if ($facts.ParentId -ne [string]$SlotInfo.BaselineId) { $problems.Add('The current checkpoint is not the baseline.') }
@@ -229,9 +235,10 @@ function Invoke-LabTest {
     if (-not $ScenarioPath -or -not (Test-Path -LiteralPath $ScenarioPath -PathType Leaf)) { throw 'ScenarioPath must name an existing scenario file.' }
     if (-not $PayloadPath -or -not (Test-Path -LiteralPath $PayloadPath -PathType Container)) { throw 'PayloadPath must name an existing folder.' }
     if ($ScenarioTimeoutSeconds -lt 60 -or $ScenarioTimeoutSeconds -gt $script:LabMaxScenarioSeconds) {
-        throw "ScenarioTimeoutSeconds must be from 60 to $($script:LabMaxScenarioSeconds). The guest shuts down about 60 minutes after boot."
+        throw "ScenarioTimeoutSeconds must be from 60 to $($script:LabMaxScenarioSeconds). A guest with an evaluation image shuts down about 60 minutes after boot."
     }
-    if ($ExpiresHours * 3600 -lt $ScenarioTimeoutSeconds + 2400) { throw 'ExpiresHours is too short for ScenarioTimeoutSeconds plus about 40 minutes of start and return time.' }
+    # The engine refuses each return step after expiry. The return has two network disconnects of up to 600 s each (#436).
+    if ($ExpiresHours * 3600 -lt $ScenarioTimeoutSeconds + 3600) { throw 'ExpiresHours is too short for ScenarioTimeoutSeconds plus about 60 minutes of start and return time.' }
     $ScenarioPath = (Resolve-Path -LiteralPath $ScenarioPath).ProviderPath
     $PayloadPath = (Resolve-Path -LiteralPath $PayloadPath).ProviderPath.TrimEnd('\')
     if (-not $ArtifactsRoot) { $ArtifactsRoot = Get-LabRunsRoot (Get-Location).ProviderPath }

@@ -117,6 +117,7 @@ A slot has no network by default. A networked run reaches the lab hosts that the
 | `Invoke-TestVm.ps1` | `-NetworkRequest <link to the operator ask>` |
 | `Invoke-TestVmSession.ps1` | The optional plan block `"network": { "request": "<link to the operator ask>" }` |
 
+`Invoke-LabTest.ps1` has no request option: its run has no network.
 Without a request, the engine does not connect the adapter, also on a slot with the key. The engine records the link in the evidence and does not read it.
 A request on a slot without the key, or with settings that did not pass the slot check, is refused. The refusal changes no VM and no lease.
 

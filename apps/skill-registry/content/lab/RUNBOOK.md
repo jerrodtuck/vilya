@@ -71,7 +71,7 @@ The lab values are in one file on the lab computer, not in the repository:
 
 The engine README, section [Settings of your lab](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#settings-of-your-lab), says how to make the file. Only the operator changes it, or a lab session in a turn where the operator is present and named the change.
 
-The slot check must pass before a run. It changes no VM and no lease. Run it after each change of the file, in a window that can read Hyper-V (an elevated window always can):
+The slot check must pass before a run. It changes no VM and no lease. Run it after each change of the file, and one time after an engine update that changes the check, in a window that can read Hyper-V (an elevated window always can):
 
 ```powershell
 powershell -NoProfile -File "$lab\Test-TestVmLabSlots.ps1"
@@ -89,7 +89,7 @@ Run the check:
 powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -CheckOnly
 ```
 
-It prints the VM name, the lease state and generation, the VM state, the name of the baseline checkpoint, whether the current checkpoint is the baseline, the checkpoint list, and the free space with its minimum. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
+It prints the VM name, the lease state and generation, the VM state, the name of the baseline checkpoint, whether the current checkpoint is the baseline, the checkpoint list, and the free space with its minimum. It also fails for a network adapter that is connected to a switch. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
 
 If it reports that it cannot read the VM or the lease, run the same command in an elevated window. It still changes nothing.
 
@@ -152,6 +152,8 @@ The script finds the main clone with git, from the folder that you run it in. Fr
 | 0 | The scenario passed. The slot is back on its baseline and `Available`. |
 | 2 | The scenario failed. The slot is still back on its baseline and `Available`. |
 | 1 | The run stopped, or the engine failed before the scenario gave an exit code. Read `summary.json` and the lease state that the window printed. |
+
+The one-command run uses no network and has no network option. The return disconnects each network adapter, and the standard verifier checks that none is connected (`NetworkDisconnected`). For a networked run, see [Networked run](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#networked-run) in the engine README.
 
 How the rollback works: after the export, the return restores the baseline checkpoint, starts the VM and runs the standard verifier. Then it deletes the run checkpoint and verifies again. Only then is the slot `Available`. The changes from the test, such as the installed program, are gone from the guest.
 
