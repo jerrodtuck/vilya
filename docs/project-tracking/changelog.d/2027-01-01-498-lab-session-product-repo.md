@@ -1,0 +1,3 @@
+- **The lab session rule also works in a product repository (#498):**
+  - The paste text names the rule through the installed `vl-lab` skill.
+  - After a run for an open PR, the untracked worktree folder in the end status is not a difference.

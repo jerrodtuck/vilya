@@ -35,8 +35,9 @@ describe("Live checks are chips; a lab run is not (#245, #494)", () => {
       "A separate session in the main clone, which the operator opens, starts the run. The orchestrator does not start it.",
     );
     expect(LIVE_CHECKS_DOCTRINE).toContain(
-      "The ask carries the paste text of the lab session rule (skills/vl-lab/references/lab-session.md), filled in.",
+      "The ask carries the paste text of the lab session rule (references/lab-session.md of the vl-lab skill), filled in.",
     );
+    expect(LIVE_CHECKS_DOCTRINE).not.toContain("skills/vl-lab/references/lab-session.md");
     expect(LIVE_CHECKS_DOCTRINE).not.toMatch(/lab rollout steps|Lab runs are chips/i);
   });
 
