@@ -71,7 +71,7 @@ The lab values are in one file on the lab computer, not in the repository:
 
 The engine README, section [Settings of your lab](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#settings-of-your-lab), says how to make the file. Only the operator changes it, or a lab session in a turn where the operator is present and named the change.
 
-The slot check must pass before a run. It changes no VM and no lease. Run it after each change of the file, and one time after an engine update that changes the check, in a window that can read Hyper-V (an elevated window always can):
+The slot check must pass before a run. It changes no VM and no lease. Run it after each change of the file, and one time after an engine update that changes the check, as a member of Hyper-V Administrators, or in an elevated window:
 
 ```powershell
 powershell -NoProfile -File "$lab\Test-TestVmLabSlots.ps1"
@@ -91,7 +91,7 @@ powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -CheckOnly
 
 It prints the VM name, the lease state and generation, the VM state, the name of the baseline checkpoint, whether the current checkpoint is the baseline, the checkpoint list, and the free space with its minimum. It also fails for a network adapter that is connected to a switch, on the VM or in the baseline checkpoint. For the VM, the operator sets the adapter to `Not connected` in the VM settings in Hyper-V Manager. A baseline checkpoint with a connected adapter needs a new baseline, which only the operator provisions; a reset does not repair it, because it restores that baseline. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
 
-If it reports that it cannot read the VM or the lease, run the same command in an elevated window. It still changes nothing.
+If it reports that it cannot read the VM or the lease, run the same command as a member of Hyper-V Administrators or in an elevated window. It still changes nothing.
 
 ## Test an installer and roll back
 
@@ -109,17 +109,17 @@ If it reports that it cannot read the VM or the lease, run the same command in a
 
    Without `args.txt`, the scenario uses `/qn` for an `.msi` file. For an `.exe` file it looks for an Inno Setup or NSIS marker in the file and uses that type's switches. For any other `.exe` file it uses `/quiet`. `result.json` records the type it found and the switches it used.
 4. Run the check in the section above. Continue only if it passes.
-5. In a normal Windows PowerShell window (not elevated), run:
+5. In a Windows PowerShell window (elevation is not necessary), run:
 
 ```powershell
 powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "local\lab\payload" -OwnerRepo $repo -Issue $issue
 ```
 
-6. Approve the UAC prompt. A second window opens with elevation and does the run.
-7. Do not click inside the elevated window. A click can pause the run.
-8. When that window shows `Press Enter to close this window`, press Enter.
+6. If your account is in Hyper-V Administrators, the run stays in this window and there is no UAC prompt. An Administrator who is not in that group gets a UAC prompt: approve it, and a second window opens with elevation and does the run. The script refuses each other account.
+7. Do not click inside the window that does the run. A click can pause it.
+8. When an elevated window shows `Press Enter to close this window`, press Enter.
 
-The first window then prints the outcome, the exit code and the evidence folder.
+The window that you started then shows the outcome, the exit code and the evidence folder.
 
 The example scenario is `examples\installer\scenario.ps1` in the engine folder. It runs the installer silently, writes its results and exits with the installer's exit code. To test something else, write a scenario with the same three parameters: `-PayloadPath`, `-ResultsPath` and `-SecretsPath`.
 
@@ -141,7 +141,7 @@ The script finds the main clone with git, from the folder that you run it in. Fr
 | --- | --- |
 | `summary.json` | The outcome, the stage where a run stopped, the scenario exit code and the final lease state |
 | `stages.jsonl` | One line for each stage of the run |
-| `transcript.txt` | The text of the elevated window |
+| `transcript.txt` | The text of the window that did the run |
 | `artifacts\results\result.json` | The installer name, the installer type, the switches used and where they came from, and the exit code |
 | `artifacts\results\installed-programs.json` | The programs installed in the guest after the installer ran |
 | `artifacts\results\install.log` | The installer log, for an `.msi` file only |
@@ -166,7 +166,7 @@ A worker and the orchestrator start no lab run. A worker prepares the change and
 Rules for each agent:
 
 - An agent never uses the quick manual test.
-- A lab session runs a cycle only through an authorized elevated host route. Without that route, it stops before the reservation.
+- A lab session runs a cycle only through an authorized host route: a member of Hyper-V Administrators, or an elevated session. Without that route, it stops before the reservation.
 - An agent does not add a privileged service and does not change UAC policy.
 - An agent never edits or releases a lease file by hand.
 - An agent never prints, pastes or logs the reservation token. Status and board output do not show it.
@@ -210,7 +210,7 @@ The reset writes its log to `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC time>`.
 ## Known limits
 
 - **Guest shutdown on an evaluation image.** A guest with a Windows evaluation image shuts itself down about 60 minutes after it boots. Keep a scenario and its return under about 55 minutes after the last boot.
-- **Do not click inside the elevated window.** A click can pause the window output, and with it the run. The script tries to turn off QuickEdit for that window.
+- **Do not click inside the window that does the run.** A click can pause the window output, and with it the run. The script tries to turn off QuickEdit for that window. The window stays so until you close it.
 - **Path length.** The engine refuses an artifacts path of more than 148 characters. With the default folder, the main clone path can have 108 characters. The script checks this before the reservation.
 - **Free space.** Reserve and each return refuse when the VM volume has less free space than their minimum in the slot settings.
 - **One user at a time.** A manual test does not reserve the slot. Tell the orchestrator before and after it.

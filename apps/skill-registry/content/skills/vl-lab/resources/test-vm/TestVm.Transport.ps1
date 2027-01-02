@@ -27,6 +27,9 @@ function Invoke-TestVmOperationLocked {
     # The removal job runs the same reviewed function that the tests exercise (TestVm.RunCheckpoint.ps1).
     $removalSource=if($Action -eq 'RemoveRunCheckpoint'){'function Invoke-TestVmRunCheckpointRemovalCore {'+${function:Invoke-TestVmRunCheckpointRemovalCore}.ToString()+'}'}else{''}
     $networkSource=if($Action -like '*Network'){@('Invoke-TestVmNetworkCore','Get-TestVmNetworkProbe'|ForEach-Object {"function $_ {"+(Get-Command $_ -CommandType Function).ScriptBlock.ToString()+'}'}) -join "`n"}else{''}
+    # Inspect is the read-only start of a cycle. The check is before the job: the job has the same token, and its
+    # failures reach the caller as a code only, which would hide the group name (#414).
+    if($Action -eq 'Inspect'){Assert-TestVmHostRight}
     $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds,$removalSource,$networkSource -ScriptBlock {
         param($action, $c, $timeoutSeconds, $removalSource, $networkSource)
         $ErrorActionPreference = 'Stop'
@@ -35,8 +38,6 @@ function Invoke-TestVmOperationLocked {
         try {
             Import-Module Hyper-V -ErrorAction Stop
             if ($action -eq 'Inspect') {
-                $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-                if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Elevation required.' }
                 foreach ($command in @('Get-VM','Get-VMSnapshot','Stop-VM','Start-VM','Restore-VMSnapshot','New-PSSession','Copy-Item')) { Get-Command $command -ErrorAction Stop | Out-Null }
                 $vm = @(Get-VM | Where-Object { $_.Name -ceq $c.VmName })
                 if ($vm.Count -ne 1) { throw 'Exact VM not found.' }

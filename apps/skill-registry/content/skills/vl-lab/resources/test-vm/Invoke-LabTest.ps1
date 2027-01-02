@@ -1,6 +1,8 @@
-<# One attended test run on a Vilya lab slot, with one UAC prompt (#430). The lab runbook is docs/lab/RUNBOOK.md.
+<# One attended test run on a Vilya lab slot (#430). The lab runbook is docs/lab/RUNBOOK.md.
+   A member of Hyper-V Administrators runs it with no UAC prompt (#414). An Administrator who is not elevated and is
+   not in that group gets one UAC prompt. Each other caller is refused.
 
-   Usage, from a normal Windows PowerShell 5.1 window (the script asks for UAC itself):
+   Usage, from a normal Windows PowerShell 5.1 window:
      powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot <slot> -ScenarioPath <scenario.ps1> -PayloadPath <payload folder>
    Read-only check, no UAC, no change:
      powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot <slot> -CheckOnly
@@ -10,7 +12,7 @@
    own checkpoint), guarded Ready, Invoke-TestVm, Complete-TestVmReservation with the slot's
    standard verifier, read-back. The checked return removes this run's checkpoint (#424).
    The lab values (host, VM, baseline, guest user) come from the lab settings file of this computer (README,
-   "Settings of your lab"). New work stops before the UAC prompt unless the file passed the read-only slot check.
+   "Settings of your lab"). New work stops before any UAC prompt unless the file passed the read-only slot check.
    The run asks for no network (#436); there is no network option.
    No retry, no force, no Reconcile and no Resume. A failed step stops the run and leaves the lease as the engine left it.
    The reservation token goes to no output and no evidence file.
@@ -44,9 +46,6 @@ $script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file.
 . (Join-Path $PSScriptRoot 'LabTest.Cycle.ps1')
 
 # ---------- Seams: each one is the only place that touches the host, Hyper-V or an engine entry. Tests replace them. ----------
-function Test-LabAdmin {
-    ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-}
 function Start-LabElevated([string[]]$ArgumentList) {
     $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
     (Start-Process -FilePath $psExe -Verb RunAs -Wait -PassThru -ArgumentList $ArgumentList).ExitCode
@@ -117,7 +116,7 @@ function Test-LabStartState($SlotInfo, [string]$Run) {
     try { $null = Assert-TestVmLabSettingsChecked } catch { $problems.Add($_.Exception.Message) }
     $facts = $null
     try { $facts = Get-LabVmFacts $SlotInfo.VmId $SlotInfo.BaselineId }
-    catch { $problems.Add("The VM could not be read ($($_.Exception.Message)). Run the check in an elevated window; it still changes nothing.") }
+    catch { $problems.Add("The VM could not be read ($($_.Exception.Message)). Run the check as a member of the Hyper-V Administrators group or in an elevated window; it still changes nothing.") }
     if ($facts) {
         if ($facts.Name -cne $SlotInfo.VmName) { $problems.Add('VM name differs from the lab settings.') }
         if ($facts.BaselineName -cne $SlotInfo.BaselineName) { $problems.Add('Baseline checkpoint ID or name differs from the lab settings.') }
@@ -131,7 +130,7 @@ function Test-LabStartState($SlotInfo, [string]$Run) {
     }
     $lease = $null
     try { $lease = Get-LabLease $SlotInfo.VmId; if ($lease.State -ne 'Available') { $problems.Add("Lease is $($lease.State); it must be Available.") } }
-    catch { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check in an elevated window; it still changes nothing. A slot that was never reserved has no lease file: the operator runs the operator reset on it one time first.") }
+    catch { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check as a member of the Hyper-V Administrators group or in an elevated window; it still changes nothing. A slot that was never reserved has no lease file: the operator runs the operator reset on it one time first.") }
     # The engine reads the credential only after Reserve, so the same read is made here. It changes nothing.
     try { $null = Get-TestVmCredentialFile (Get-LabCredentialPath $SlotInfo.VmId) $SlotInfo.GuestUser $SlotInfo.VmId } catch { $problems.Add($_.Exception.Message) }
     # The engine's own gate: the same measurement and the same minimum as Reserve (the lab settings, #424).
@@ -225,7 +224,7 @@ function Invoke-LabTest {
     param([string]$Slot, [string]$ScenarioPath, [string]$PayloadPath, [string]$OwnerRepo, [string]$Issue, [string]$ArtifactsRoot, [string]$BuildId,
         [int]$ScenarioTimeoutSeconds, [int]$ExpiresHours, [switch]$CheckOnly, [switch]$Elevated, [string]$RunStamp)
     if (-not $Slot) { throw 'Give -Slot with the number of the slot. The lab settings give the numbers.' }
-    # New work stops here, before Reserve and before the UAC prompt. -CheckOnly reads on and reports it as a problem.
+    # New work stops here, before Reserve and before any UAC prompt. -CheckOnly reads on and reports it as a problem.
     $settings = if ($CheckOnly) { Read-TestVmLabSettings } else { Assert-TestVmLabSettingsChecked }
     $slotInfo = Get-LabSlot $settings $Slot
     if (-not $RunStamp) { $RunStamp = [datetime]::UtcNow.ToString('yyyyMMddTHHmmssZ') }
@@ -249,9 +248,11 @@ function Invoke-LabTest {
     Assert-TestVmArtifactsPath (Join-Path $runDir 'artifacts') Context
     Assert-LabInputs $ScenarioPath $PayloadPath (Join-Path $runDir 'artifacts')
 
-    # One UAC prompt: relaunch elevated, wait, print the outcome.
-    if (-not (Test-LabAdmin)) {
+    # A caller with the host right runs here, with no UAC prompt (#414). An Administrator who can elevate gets one
+    # prompt: relaunch elevated, wait, print the outcome. Each other caller is refused.
+    if (-not (Test-TestVmHostRight)) {
         if ($Elevated) { throw 'The elevated relaunch is not elevated. Stop.' }
+        if (-not (Get-TestVmHostToken).DenyOnlyAdministrator) { Assert-TestVmHostRight }
         $q = { param([string]$v) '"' + $v + '"' }
         $argList = @('-NoProfile', '-File', (& $q $script:LabEntryPath), '-Slot', $Slot, '-ScenarioPath', (& $q $ScenarioPath), '-PayloadPath', (& $q $PayloadPath),
             '-OwnerRepo', $OwnerRepo, '-Issue', $Issue, '-ArtifactsRoot', (& $q $ArtifactsRoot), '-BuildId', $BuildId,
@@ -287,7 +288,9 @@ if ($MyInvocation.InvocationName -eq '.') { return }
 . "$PSScriptRoot\TestVm.Common.ps1"; . "$PSScriptRoot\TestVm.Transport.ps1"; . "$PSScriptRoot\TestVm.Runner.ps1"; . "$PSScriptRoot\TestVm.BaselineVerifier.ps1"
 $code = 1
 try {
-    if ($Elevated) { Disable-LabQuickEdit; $Host.UI.RawUI.WindowTitle = "Invoke-LabTest slot $Slot (do not click inside; it waits for Enter at the end)" }
+    # A click must not pause the window that does the run.
+    if (-not $CheckOnly -and (Test-TestVmHostRight)) { Disable-LabQuickEdit }
+    if ($Elevated) { $Host.UI.RawUI.WindowTitle = "Invoke-LabTest slot $Slot (do not click inside; it waits for Enter at the end)" }
     $code = Invoke-LabTest -Slot $Slot -ScenarioPath $ScenarioPath -PayloadPath $PayloadPath -OwnerRepo $OwnerRepo -Issue $Issue -ArtifactsRoot $ArtifactsRoot -BuildId $BuildId `
         -ScenarioTimeoutSeconds $ScenarioTimeoutSeconds -ExpiresHours $ExpiresHours -CheckOnly:$CheckOnly -Elevated:$Elevated -RunStamp $RunStamp
 } catch {

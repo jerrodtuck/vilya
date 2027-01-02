@@ -1,4 +1,4 @@
-<# Optional elevated Windows PowerShell runner. See README.md for the scenario contract and safety limits. #>
+<# Optional Windows PowerShell runner. See README.md for the scenario contract and safety limits. #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)][string]$ScenarioPath,

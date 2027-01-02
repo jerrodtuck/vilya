@@ -1,4 +1,4 @@
-<# The elevated run of Invoke-LabTest.ps1 (#430): each stage from Entry to ReadBack, then the evidence.
+<# The run of Invoke-LabTest.ps1 (#430): each stage from Entry to ReadBack, then the evidence.
    Only that entry loads this file. The functions share one cycle table, $Cycle. A stage throws to stop the run. #>
 
 function New-LabCycle($SlotInfo, [string]$Run, [string]$RunDir, $Options) {
@@ -131,7 +131,7 @@ function Write-LabCycleEnd($Cycle) {
     Write-Host "Evidence: $($Cycle.RunDir)"
 }
 
-# The elevated run. Returns the exit code.
+# The run. Returns the exit code.
 function Invoke-LabCycle($SlotInfo, [string]$Run, [string]$RunDir, $Options) {
     $cycle = New-LabCycle $SlotInfo $Run $RunDir $Options
     try { Start-Transcript -LiteralPath $cycle.TranscriptPath | Out-Null; $cycle.Transcript = $true } catch { Write-Host 'No transcript for this run.' }

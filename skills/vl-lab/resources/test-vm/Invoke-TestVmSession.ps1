@@ -11,7 +11,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\TestVm.SessionContinuation.ps1"
 . "$PSScriptRoot\TestVm.SessionSupervisor.ps1"
 if($SessionWorker){
- Assert-TestVmAdministrator
+ Assert-TestVmHostRight
  $clock=[Diagnostics.Stopwatch]::StartNew()
  while(-not(Test-Path -LiteralPath $ControlPath)){if($clock.Elapsed.TotalSeconds -ge 30){throw 'Private assignment gate absent; no reservation attempted.'};Start-Sleep -Milliseconds 50}
  $null=Assert-TestVmSessionPrivatePath $ControlPath

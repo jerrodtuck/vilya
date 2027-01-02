@@ -1,9 +1,16 @@
 # Canonical Windows lab engine
 
 Resolve this directory from the complete installed vl-lab folder, not from the product checkout.
-Run entries from an elevated Windows PowerShell 5.1 session. Supply exact allocated VM and approved checkpoint GUIDs.
+Run entries from a Windows PowerShell 5.1 session of a member of Hyper-V Administrators; elevation is not necessary (see Host right). Supply exact allocated VM and approved checkpoint GUIDs.
 No slot is allocated by installation. A slot stays Blocked until the provisioning owner grants the finite run.
 The values of your lab are not in this folder. See [Settings of your lab](#settings-of-your-lab).
+
+## Host right
+
+Each cycle entry accepts a caller whose token has the group Hyper-V Administrators enabled, or an elevated Administrator.
+A deny-only group entry does not pass. The engine refuses each other caller, with a message that names the group.
+An Administrator who is not elevated and is not in the group gets one elevated child, and thus one UAC prompt, from `Invoke-TestVmSession.ps1` and `Invoke-LabTest.ps1`.
+The operator reset is different: it needs an elevated console (see Operator reset).
 
 ## Settings of your lab
 
@@ -65,7 +72,7 @@ A check that fails writes no record and keeps the earlier record. The file is ch
 | Entry | Compares the file with the record |
 | --- | --- |
 | `Reserve-TestVm.ps1`, `Invoke-TestVm.ps1`, `Checkpoint-TestVm.ps1`, `Reset-LabSlot.ps1` | Yes, before a lease write and a VM action |
-| `Invoke-LabTest.ps1` | Yes, before the UAC prompt and before the reservation. `-CheckOnly` reports it as a problem. |
+| `Invoke-LabTest.ps1` | Yes, before any UAC prompt and before the reservation. `-CheckOnly` reports it as a problem. |
 | `Invoke-TestVmSession.ps1` | Yes, one time, before the reservation. `-PreflightOnly` and the session's own return do not compare. |
 | `Complete-TestVmReservation.ps1`, `Resume-TestVmReturn.ps1` | No. The VM and the baseline are those that the lease recorded at `Reserve`, and a different pair is refused. |
 | `Get-TestVmReservation.ps1`, `Reconcile-TestVmReservation.ps1`, the slot check | No. They only read the lease and the host. |
@@ -93,13 +100,13 @@ The default VM name and name prefix of the run entry, `narya-test-windows11` and
 
 ### Which entry to use
 
-There is one engine, two documented cycle entries and one operator-only reset entry. Each cycle needs one elevated Windows PowerShell 5.1 session for the complete cycle.
+There is one engine, two documented cycle entries and one operator-only reset entry. Each cycle needs one Windows PowerShell 5.1 session with the host right for the complete cycle.
 Each cycle entry has a maximum artifacts path length: 138 characters for a session plan and 148 for the canonical entries. See Artifacts path limit.
 
 | Cycle | Entry | Verifier |
 | --- | --- | --- |
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
-| Attended baseline or maintenance cycle | The canonical entries below, in one elevated session. Its one-command form is `Invoke-LabTest.ps1` (see the lab runbook `docs/lab/RUNBOOK.md`) | Standard baseline verifier for each slot of the lab settings |
+| Attended baseline or maintenance cycle | The canonical entries below, in one session. Its one-command form is `Invoke-LabTest.ps1` (see the lab runbook `docs/lab/RUNBOOK.md`) | Standard baseline verifier for each slot of the lab settings |
 | Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot <slot>` (see Operator reset) | Standard baseline verifier for each slot of the lab settings |
 
 ### Networked run
@@ -150,7 +157,7 @@ The refusal comes before a lock, a lease write and a VM action. The lease keeps 
 
 - The engine measures the full path without a last backslash. The message gives the measured length and the limit. It does not give the path.
 - A path with the `\\?\` or `\\.\` prefix is refused.
-- `Invoke-LabTest.ps1` checks the 148 limit before its UAC prompt and before Reserve.
+- `Invoke-LabTest.ps1` checks the 148 limit before any UAC prompt and before Reserve.
 - The limits are fixed. They do not change when the `LongPathsEnabled` host setting is 1. Thus plain tools can open the evidence on each host.
 - Reason: Windows accepts a plain file path of 259 characters. The host-evidence export of a return adds 111 characters below the context path. A session adds `\preflight` (10 characters) for that return.
 - `Reserve-TestVm.ps1` has no artifacts path. After a refused direct entry, the lease is unchanged. Call the entry again with a shorter path. A refused Resume does not consume its recovery record.
@@ -283,7 +290,7 @@ No password belongs in chat. Enrollment does not grant authority or test authent
 Generic source migrated deliberately from Anor PR838 remote ea2f59e8144611cc4cd75c66771f530d5e436e70 and local 2ead4ef9691befac7d21f35d8348a44f197ff124.
 Invoke/Runner/Transport retain bounded jobs, progress, export-first evidence and guest child isolation.
 Credential retains DPAPI and private ACL persistence. Guest retains generic process observation, not product log markers, services or environment policy.
-Common retains literal-name/admin guards. New/Remove and direct Reset fail closed; run checkpoint creation cannot replace a baseline.
+Common retains literal-name and host right guards. New/Remove and direct Reset fail closed; run checkpoint creation cannot replace a baseline.
 Product scenarios and product diagnostics remain in Anor. Its existing commands remain available independently and have not been adopted or modified here.
 Product owners must replace generic legacy entries with thin forwarders resolving this complete installed revision and passing grants unchanged.
 Forwarders must stop if the canonical folder or capability is missing. They must not preserve a direct legacy mutation fallback.
@@ -292,6 +299,7 @@ Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-Tes
 Test-TestVmRunCheckpoint.ps1 checks the run checkpoint record, the removal at the checked return (order, checks, wait, retained and absent checkpoints, recovery) and the free-space gate with fake Hyper-V commands. It uses no VM. Each suite that reserves or returns replaces `Get-TestVmFreeSpace` with an ample fake value.
 Test-TestVmLabTest.ps1 checks `Invoke-LabTest.ps1` with `LabTest.Cycle.ps1` (the one-command attended cycle and its run folder) with fake engine entries. It uses no VM and no elevation.
 Test-TestVmInstallerExample.ps1 checks the installer example `examples/installer/scenario.ps1` with fake installers. It uses no VM.
+Test-TestVmHostRight.ps1 checks which caller each host check accepts, with a replaced token function and fake Hyper-V commands. It uses no VM and no elevation.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
 Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of the lab settings. Test-TestVmLabSettings.ps1 checks the settings messages, the compare, the record output and the return with fake Hyper-V commands and a temporary folder.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
@@ -309,7 +317,7 @@ All migrated files were inspected at local source 2ead4ef9691befac7d21f35d8348a4
 - TestVm.Progress.ps1: preserve sanitized error codes and phase/deadline evidence.
 - TestVm.Guest.ps1: preserve isolated scenario child and process observation; remove product markers, services and environment policy.
 - TestVm.Credential.ps1: preserve CurrentUser DPAPI/private ACLs; add exact per-VM binding and explicit pair setup; normal reads never enroll.
-- TestVm.Common.ps1: retain literal-name/admin guards; exclude provisioning defaults and product recipes.
+- TestVm.Common.ps1: retain literal-name and host right guards; exclude provisioning defaults and product recipes.
 - Test-TestVmRunner.ps1: retain 27 generic lifecycle/timeout/export regressions; exclude product scenario/diagnostic checks; supply explicit test grants.
 - Checkpoint-TestVm.ps1: replace baseline-replacement behavior with grant-bound new run checkpoint only.
 - Reset/New/Remove-TestVm.ps1: keep recognizable legacy names but refuse bypass/provisioning/deletion.
@@ -578,17 +586,17 @@ Original Job receipts describe the stopped prior operation, not the new enclosin
 ## One finite host session
 
 Use `Invoke-TestVmSession.ps1 -PlanPath <private-version1-plan> -ApprovedPlanHash <independently-approved-SHA256>` from Windows PowerShell 5.1.
-Use `-PreflightOnly` first. It parses native syntax/role ABI and validates frozen pins, payload membership, custody, identities and timing without loading credentials, reserving or elevating.
-If current host rights permit, it reads current VM/baseline and availability. Otherwise admission explicitly reports RequiresAuthorizedHostEntry; actual inventory must pass in the one authorized elevated entry before reservation.
+Use `-PreflightOnly` first. It parses native syntax/role ABI and validates frozen pins, payload membership, custody, identities and timing without loading credentials, reserving or elevating. A caller with no host right and no Administrators group is refused here.
+If current host rights permit, it reads current VM/baseline and availability. Otherwise admission explicitly reports RequiresAuthorizedHostEntry; actual inventory must pass in the one authorized elevated entry before reservation. That report comes only to an Administrator who is not elevated and is not in Hyper-V Administrators.
 An approved hash is supplied through the independently trusted caller; hashing arbitrary input does not authorize it.
-The finite supervisor requests RunAs at most once if needed. It creates one private kill-on-close Job and assigns the fixed canonical worker before opening its grant/secret gate.
+The finite supervisor requests no elevation for a caller with the host right, and RunAs at most once for the Administrator case above. It creates one private kill-on-close Job and assigns the fixed canonical worker before opening its grant/secret gate.
 Owned child operations inherit that session. No service, scheduled task, cached elevation, UAC policy change or unattended guest consent is created.
 The generic Native.cs Job mechanism derives from reviewed source SHA 2DFE0B33C5292E9E6155FCA10C5E59793E5D0EFFAD341A5BC8F1CE6356653DC6.
 That API has no suspended-create support. The fixed worker instead waits on exact private assignment/PID/controller evidence before any credential read or reserve.
 
 Version1 plan fields:
 - HostId, VmId, VmName, BaselineCheckpointId, BaselineCheckpointName, OwnerRepo, Issue, SessionId, RunId.
-- NamePrefix is required. It is the literal approved VM name prefix, the name prefix of your lab VMs. Admission applies the runner name guard to VmName and NamePrefix before any elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
+- NamePrefix is required. It is the literal approved VM name prefix, the name prefix of your lab VMs. Admission applies the runner name guard to VmName and NamePrefix before any inventory or elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
 - AuthorityRef, ReturnAuthorityRef and GuestConsentAuthorityRef identify separately approved finite actions; host elevation grants no guest approval.
 - ArtifactsPath is a new private per-run directory outside PayloadPath. It can have 138 characters at most; admission refuses a longer path before the reservation (see Artifacts path limit). DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
 - PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps. A return with a recorded run checkpoint adds one bounded removal step per checkpoint and a second verification, each up to one operation ceiling; admission does not check that sum, so set ReturnTimeoutSeconds above six operation ceilings for one checkpoint (#424).

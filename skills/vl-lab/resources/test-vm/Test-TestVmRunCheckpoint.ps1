@@ -72,7 +72,7 @@ function Remove-VMSnapshot{param($VMSnapshot,[switch]$Confirm)
  $script:hv.Snaps=@($script:hv.Snaps|Where-Object {$_.Id -ne $VMSnapshot.Id})
  foreach($disk in @($VMSnapshot.HardDrives)){Remove-Item -LiteralPath $disk.Path -Force}
 }
-function Assert-TestVmAdministrator {}
+function Assert-TestVmHostRight {}
 function Reset-Hv([guid]$Baseline){$script:hv=@{Snaps=@(New-FakeSnapshot $Baseline 'baseline');Parent=$Baseline;Removed=@();Stuck=$false;MergePolls=0;ListLag=0;Pending=@()}}
 function Invoke-Core([guid]$Baseline,[guid]$Target,[string]$Name,[int]$Wait=5,[string[]]$Disks=@()){Invoke-TestVmRunCheckpointRemovalCore -VmId ([guid]::NewGuid()) -VmName 'narya-test-fixture' -BaselineCheckpointId $Baseline -RunCheckpointId $Target -RunCheckpointName $Name -WaitSeconds $Wait -PollMilliseconds 50 -RecordedDisks $Disks}
 
