@@ -58,6 +58,8 @@ function Get-TestVmSessionPredicates($Plan,$Grant) {
  }catch{$values+=[pscustomobject]@{Field='CurrentState.Read';Expected='Successful';Actual='Unavailable';ObservedUtc=$observed;Pass=$false}}
  $values
 }
+# vilya-size-exception: one ordered session lifecycle with one terminal record. #436 added the network
+# request check and the request parameter, which belong at these two points of the order.
 function Invoke-TestVmSessionLifecycle($State) {
  $plan=$State.Plan;$grant=$null;$context=$null;$run=$null;$returnAttempted=$false;$returned=$false;$scenarioStarted=$false;$eligibility=$null
  $terminal=[ordered]@{ControllerId=$State.ControllerId;VmId=$plan.VmId;SessionId=$plan.SessionId;RunId=$plan.RunId;Pid=$PID;CanonicalOutcome='NotStarted';CanonicalReturnSucceeded=$false;GrantGeneration=$null;OriginalError=$null;VerificationDisposition='NotObserved';Predicates=@();FirstFailures=@();ContinuationCount=0;GuestPromptCount='ProductOwned';HostPromptCount=$State.HostPromptCount}
@@ -67,6 +69,8 @@ function Invoke-TestVmSessionLifecycle($State) {
   $credentialPath=if($plan.PSObject.Properties['CredentialPath']){$plan.CredentialPath}else{Join-Path $env:LOCALAPPDATA "Vilya\Lab\credentials\$env:COMPUTERNAME-$($plan.VmId).bin"}
   $credential=Get-TestVmCredentialFile $credentialPath lab-admin ([guid]$plan.VmId)
   Assert-TestVmSessionSupervision $State
+  # A network request that the slot cannot serve stops here, before the reservation (#436).
+  if($plan.PSObject.Properties['Network']){$null=Get-TestVmRunNetwork ([guid]$plan.VmId)}
   Set-TestVmSessionPhase $State Reserve $plan.OperationTimeoutSeconds
   $grant=New-TestVmReservation ([guid]$plan.VmId) ([guid]$plan.BaselineCheckpointId) $plan.OwnerRepo $plan.Issue $plan.SessionId $plan.RunId ([datetime]::Parse($plan.ExpiresUtc))
   $terminal.GrantGeneration=$grant.Generation
@@ -88,11 +92,12 @@ function Invoke-TestVmSessionLifecycle($State) {
    Set-TestVmSessionPhase $State Scenario $plan.ScenarioPhaseTimeoutSeconds;$scenarioStarted=$true
    $parameters=@{ScenarioPath=$plan.ScenarioPath;PayloadPath=$plan.PayloadPath;CheckpointName=$plan.BaselineCheckpointName;VmName=$plan.VmName;NamePrefix=$plan.NamePrefix;VmId=[guid]$plan.VmId;ResetPolicy='Never';KeepOnFailure=$true;Credential=$credential;ArtifactsPath=$scenarioPath;BuildId=$plan.BuildId;BootTimeoutSeconds=$plan.BootTimeoutSeconds;ScenarioTimeoutSeconds=$plan.ScenarioTimeoutSeconds;OperationTimeoutSeconds=$plan.OperationTimeoutSeconds;GuestOnly=$true;ReservationPath=$grant.ReservationPath;Token=$grant.Token;Generation=$grant.Generation;VerifyBaseline=(Invoke-TestVmSessionVerifier $plan)}
    if($plan.PSObject.Properties['ContinuationScenarioPath']){$parameters.ContinuationScenarioPath=$plan.ContinuationScenarioPath}
+   if($plan.PSObject.Properties['Network']){$parameters.NetworkRequest=$plan.Network.request}
    Assert-TestVmSessionScript $plan.ScenarioPath $plan.ScenarioHash Scenario
    $run=Invoke-TestVmRun @parameters
    $terminal.FirstScenarioExitCode=$run.TestExitCode
    $context.GuestRoot=$run.GuestRoot;$context.TestExitCode=$run.TestExitCode;$context.ReservationPath=$grant.ReservationPath;$context.Token=$grant.Token;$context.Generation=$grant.Generation
-   if($run.Export -eq 'Succeeded' -and $run.Diagnostics -eq 'Succeeded' -and $plan.PSObject.Properties['ContinuationProbePath']){$terminal.ContinuationCount=Invoke-TestVmSessionContinuation $State $grant $context}
+   if($run.Export -eq 'Succeeded' -and $run.Diagnostics -eq 'Succeeded' -and $plan.PSObject.Properties['ContinuationProbePath'] -and $run.FailureStage -ne 'Network'){$terminal.ContinuationCount=Invoke-TestVmSessionContinuation $State $grant $context}
    Assert-TestVmSessionSupervision $State
    Set-TestVmSessionPhase $State Return $plan.ReturnTimeoutSeconds;$returnAttempted=$true
    Invoke-TestVmSessionOwnedReturn $State $grant $context;$returned=$true

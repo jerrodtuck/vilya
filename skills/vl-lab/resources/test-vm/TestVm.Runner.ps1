@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.FreeSpace.ps1"
 . "$PSScriptRoot\TestVm.LabSettings.ps1"
 . "$PSScriptRoot\TestVm.RunCheckpoint.ps1"
+. "$PSScriptRoot\TestVm.Network.ps1"
 . "$PSScriptRoot\TestVm.Recovery.ps1"
 . "$PSScriptRoot\TestVm.PreStaging.ps1"
 . "$PSScriptRoot\TestVm.OffRecovery.ps1"
@@ -32,6 +33,8 @@ function Write-TestVmJournal($Path, $Value) {
     Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
+# vilya-size-exception: one ordered try/finally that holds the VM mutex, the evidence and the lease result.
+# A split is a restructure of the run lifecycle and not part of a feature change; #436 moved its network stage out.
 function Invoke-TestVmRun {
     [CmdletBinding(SupportsShouldProcess)]
     param(
@@ -56,7 +59,9 @@ function Invoke-TestVmRun {
         [Parameter(Mandatory)][string]$Token,
         [Parameter(Mandatory)][long]$Generation,
         [Parameter(Mandatory)][scriptblock]$VerifyBaseline,
-        [Parameter(Mandatory)][switch]$GuestOnly
+        [Parameter(Mandatory)][switch]$GuestOnly,
+        # The link of the operator ask. Only a run with a request uses the network (#436).
+        [string]$NetworkRequest
     )
     if (-not $GuestOnly) { throw 'Only reviewed scenarios with no host/remote data mutations are allowed.' }
 
@@ -92,6 +97,9 @@ function Invoke-TestVmRun {
     if ($identity.Name -cne $VmName -or ($VmId -ne [guid]::Empty -and $identity.Id -ne $VmId)) { throw 'Exact VM identity mismatch.' }
     $context.VmId = [guid]$identity.Id
     $context.CheckpointId = [guid]$identity.CheckpointId
+    # A request that the slot cannot serve is refused here, before the lock and each change.
+    $network=$null
+    if($PSBoundParameters.ContainsKey('NetworkRequest')){Assert-TestVmNetworkRequest $NetworkRequest;$network=Get-TestVmRunNetwork $context.VmId}
     if (-not $PSCmdlet.ShouldProcess("$VmName/$($context.VmId)/$CheckpointName", "Run scenario; reset policy $ResetPolicy")) { return }
     $lock = Enter-TestVmLock $context.VmId
     $statePath = $null
@@ -101,6 +109,7 @@ function Invoke-TestVmRun {
         VmName=$VmName; VmId=$context.VmId; Checkpoint=$CheckpointName; CheckpointId=$context.CheckpointId
         BuildId=$BuildId; Files=@(); Scenario=$scenario.Name; GuestRoot=$context.GuestRoot; ResetPolicy=$ResetPolicy; KeepOnFailure=[bool]$KeepOnFailure
         TestExitCode=$null; ExitCode=1; Export='NotAttempted'; Cleanup='NotAttempted'; Clean=$false; FailureStage=$null; FailureCode=$null; FailureDetail=$null; Diagnostics='NotAttempted'; DiagnosticsDetail=$null; ExportFailureDetail=$null; ExportFailureCode=$null; CleanupFailureCode=$null; Phase='Preflight'; UpdatedUtc=$null; PhaseDeadlineUtc=$null; PhaseTimeoutSeconds=0; Timeouts=@{Boot=$BootTimeoutSeconds;Scenario=$ScenarioTimeoutSeconds;Operation=$OperationTimeoutSeconds}; StageHistory=@(); ProgressWriteFailed=$false; Events=@() }
+    if($network){$evidence.Network=[ordered]@{Request=$NetworkRequest;SwitchName=$network.SwitchName;Probe=@();DisconnectFailed=$false}}
     $phase = 'JournalAndPaths'
     try {
         $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
@@ -157,6 +166,11 @@ function Invoke-TestVmRun {
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
         Invoke-TestVmOperationLocked 'Stage' $context $OperationTimeoutSeconds | Out-Null
         $evidence.Events += 'Staged'
+        $held=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
+        if($network -or $held.PSObject.Properties['network_connected']) {
+            $phase = 'Network'
+            Invoke-TestVmRunNetworkStage $network $evidence $output $context $OperationTimeoutSeconds
+        }
         $phase = 'Scenario'
         Write-TestVmProgress $evidence $output $phase
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
@@ -195,6 +209,7 @@ function Invoke-TestVmRun {
             $null=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
                     Invoke-TestVmOperationLocked 'Restore' $context $OperationTimeoutSeconds | Out-Null
                     $evidence.Events += 'ResetAfter'
+                    if($network){Disconnect-TestVmNetwork $context $OperationTimeoutSeconds}
                     $evidence.Cleanup='Restored'
                     # A failed export remains dirty until an operator recovers/accepts the lost evidence.
                     if ($exported) {
@@ -212,7 +227,8 @@ function Invoke-TestVmRun {
             if ($evidence.Clean) { Write-TestVmJournal $statePath @{State='Clean'; RunId=$evidence.RunId; CheckpointId=[string]$context.CheckpointId; Artifacts=$output} }
         } finally {
             try {
-                if ($started -and ($evidence.Export -eq 'Failed' -or $evidence.Cleanup -eq 'Failed' -or $evidence.ProgressWriteFailed)) {
+                if ($started -and ($evidence.Export -eq 'Failed' -or $evidence.Cleanup -eq 'Failed' -or $evidence.ProgressWriteFailed -or ($network -and $evidence.Network.DisconnectFailed))) {
+                    if($network){Disconnect-TestVmBlockedRunNetwork $evidence.Network $context $OperationTimeoutSeconds}
                     $held=Read-TestVmLease $ReservationPath
                     if ($held.token -ceq $Token -and $held.generation -eq $Generation) {$held.state='Blocked';Write-TestVmLease $ReservationPath $held}
                 }

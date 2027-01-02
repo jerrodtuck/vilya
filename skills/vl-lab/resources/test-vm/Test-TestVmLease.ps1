@@ -21,14 +21,14 @@ try {
  Denied {& "$PSScriptRoot\Reset-TestVm.ps1"}
  $context=@{VmId=$id;CheckpointId=$baseline;ArtifactsPath=(Join-Path $root 'evidence')}
  Complete-TestVmReservation $id $baseline $path $grant.Token $grant.Generation $context {param($c) $true}
- Assert (($script:calls -join ',') -eq 'Export,Restore,Ready') 'Verified return order'
+ Assert (($script:calls -join ',') -eq 'DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready') 'Verified return order'
  Assert ((Get-TestVmReservation $id).state -eq 'Available') 'Verified release'
  $next=New-TestVmReservation $id $baseline fixture/repo 402 fixture next ([datetime]::UtcNow.AddHours(1))
  Assert ($next.Generation -gt $grant.Generation) 'Generation increments'
  Denied {Assert-TestVmGrant $id $path $grant.Token $grant.Generation $baseline}
  $script:calls=@();$script:fail='Export'
  Denied {Complete-TestVmReservation $id $baseline $path $next.Token $next.Generation $context {$true}}
- Assert (($script:calls -join ',') -eq 'Export') 'Failed export prevents restore'
+ Assert (($script:calls -join ',') -eq 'DisconnectNetwork,Export') 'Failed export prevents restore'
  Assert ((Get-TestVmReservation $id).state -eq 'Blocked') 'Failed return retains owner'
  Denied {New-TestVmReservation $id $baseline fixture/repo 402 fixture third ([datetime]::UtcNow.AddHours(1))}
  Assert ((Reconcile-TestVmReservation $id).state -eq 'Blocked') 'No automatic takeover'

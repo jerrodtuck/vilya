@@ -159,6 +159,14 @@ try {
   $parameters=@{VmId=$id;BaselineCheckpointId=$baseline;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run=$case;ReconciliationPath=$recordPath;ApprovedRecordHash=(Get-FileHash $recordPath).Hash;ApprovedAuthorityRef=$record.authority_ref;ExpiresUtc=[datetime]::UtcNow.AddMinutes(10);Context=$context;VerifyBaseline={param($c)$true};TimeoutSeconds=5}
   if($isUnstarted){$parameters.VerifyBaseline=$unstartedVerifier}
   $priorHash=(Get-FileHash $g.ReservationPath).Hash
+  if($case -eq 'OffSuccess'){
+   # #436: the return has seven bounded waits with its two disconnects. An outer bound of seven ceilings is refused.
+   $record.outer_timeout_seconds=35;$record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
+   $bad=$parameters.Clone();$bad.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+   DeniedFor {Resume-TestVmReturn @bad} 'cannot enclose evidence-only return'
+   $record.outer_timeout_seconds=60;$record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
+   $parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+  }
   if($case -eq 'UnstartedAtLimit'){
    # #427: this case returns with a context path of exactly the limit. One character more is refused before the lock.
    # The later return with the same record proves that the record is not consumed.
@@ -340,12 +348,12 @@ try {
    Denied {& "$PSScriptRoot\Checkpoint-TestVm.ps1" -VmId $id -BaselineCheckpointId $baseline -ReservationPath $g.ReservationPath -Token $g.Token -Generation $g.Generation -RunCheckpointName fixture}
    if($isOff){Assert (@($script:calls|Where-Object {$_ -eq 'Restore'}).Count -eq 0) 'Off boot/export failure cannot restore before genuine export'}
    if($case -eq 'RetainedVerifier'){
-    Assert (($script:calls -join ',') -eq 'Inspect,Restore,Ready') 'Retained return reaches the verifier only after Restore and Ready'
+    Assert (($script:calls -join ',') -eq 'Inspect,DisconnectNetwork,Restore,DisconnectNetwork,Ready') 'Retained return reaches the verifier only after Restore and Ready'
     Assert ((Get-Content $journal -Raw|ConvertFrom-Json).State -eq 'Dirty') 'Failed retained return verifier preserves Dirty journal'
     Assert ((Get-ExportInventory $exportRoot) -ceq $frozenInventory) 'Failed retained return leaves the frozen export unchanged'
    }
    if($case -in @('PreExportFail','PreReadbackFail')){Assert (@($script:calls|Where-Object {$_ -in @('Restore','Ready')}).Count -eq 0) 'Failed host export prevents guest return mutations'}
-   if($case -eq 'FailedExport'){Assert (($script:calls -join ',') -eq 'Inspect,Export') 'Failed export prevents restore'}
+   if($case -eq 'FailedExport'){Assert (($script:calls -join ',') -eq 'Inspect,DisconnectNetwork,Export') 'Failed export prevents restore'}
    if($isUnstarted){
     Assert ($held.recovery_record_hash -eq $parameters.ApprovedRecordHash) 'Failed unstarted return consumes its record'
     Assert ((Get-Content $journal -Raw|ConvertFrom-Json).State -eq 'Clean') 'Failed unstarted return leaves the Clean journal'
@@ -376,7 +384,7 @@ try {
    }
    Assert ((Get-TestVmReservation $id).state -eq 'Available') 'Checked recovery releases only after verifier'
    if($isRetained){
-    Assert (($script:calls -join ',') -eq 'Inspect,Restore,Ready') 'Retained verified export replaces Export; Restore and Ready repeat'
+    Assert (($script:calls -join ',') -eq 'Inspect,DisconnectNetwork,Restore,DisconnectNetwork,Ready') 'Retained verified export replaces Export; Restore and Ready repeat'
     Assert ((Get-ExportInventory $exportRoot) -ceq $frozenInventory) 'Retained return leaves the frozen export inventory and hashes unchanged'
    }
    if($case -eq 'Retained'){
@@ -395,9 +403,9 @@ try {
     Denied {Assert-TestVmGrant $id $next.ReservationPath $g.Token $next.Generation $baseline}
     Denied {Assert-TestVmGrant $id $next.ReservationPath $next.Token $oldGeneration $baseline}
    }
-   elseif($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Ready,Export,Restore,Ready') 'Off return boots only to export before restore'}
+   elseif($isOff){Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'DisconnectNetwork,Ready,Export,Restore,DisconnectNetwork,Ready') 'Off return boots only to export before restore'}
    elseif($isUnstarted){
-    Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Unstarted return uses host evidence in place of guest Export, then Restore and Ready'
+    Assert (((@($script:calls|Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'DisconnectNetwork,Restore,DisconnectNetwork,Ready') 'Unstarted return uses host evidence in place of guest Export, then Restore and Ready'
     $receipts=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File|ForEach-Object {Get-Content -LiteralPath $_.FullName -Raw|ConvertFrom-Json}|Where-Object {$_.vm_id -eq [string]$id})
     Assert ($receipts.Count -eq 1 -and $receipts[0].mode -ceq 'Unstarted' -and $receipts[0].stage -ceq 'BeforeGuestRoot' -and $receipts[0].scenario_ran -eq $false -and $receipts[0].marker_state -ceq 'NotCreatedByController' -and $receipts[0].disposition -ceq 'PolicyRefusal' -and $receipts[0].reason_code -ceq 'FixturePolicyRefusal' -and $receipts[0].reconciliation_hash -eq $parameters.ApprovedRecordHash) 'Unstarted receipt binds the mode, stage, disposition and record'
     Assert (@($receipts[0].sources).Count -eq 2 -and @($receipts[0].sources|Where-Object {$_.source_path -eq $productCopy}).Count -eq 1) 'Unstarted receipt preserves the observation and the added evidence'
@@ -412,10 +420,10 @@ try {
     }
    }
    elseif($isPre){
-    Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'Restore,Ready') 'Protected host export replaces only approved pre-staging export'
+    Assert (((@($script:calls | Where-Object {$_ -ne 'Inspect'})) -join ',') -eq 'DisconnectNetwork,Restore,DisconnectNetwork,Ready') 'Protected host export replaces only approved pre-staging export'
     $receipts=@(Get-ChildItem $root -Recurse -Filter 'prestage-return-*.json' -File)
     Assert ($receipts.Count -gt 0) 'Genuine pre-staging export receipt exists'
-   }else{Assert (($script:calls -join ',') -eq 'Inspect,Export,Restore,Ready') 'Public Context flag cannot bypass ordinary guest Export'}
+   }else{Assert (($script:calls -join ',') -eq 'Inspect,DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready') 'Public Context flag cannot bypass ordinary guest Export'}
   }
   if($case -eq 'PreReadbackFail'){Remove-Item Function:\Get-FileHash}
  }

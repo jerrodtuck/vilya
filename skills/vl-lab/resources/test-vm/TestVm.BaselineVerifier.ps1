@@ -38,6 +38,8 @@ function Get-TestVmGuestInventoryProbe {
  }
 }
 
+# vilya-size-exception: one ordered list of checks with one evidence record and one failure boundary.
+# #436 added one check to the list.
 function Test-TestVmStandardBaseline {
  param([Parameter(Mandatory)]$Context,[Parameter(Mandatory)][hashtable]$Expected,[int]$HeartbeatWaitSeconds=60)
  $checks=[Collections.Generic.List[object]]::new()
@@ -58,6 +60,11 @@ function Test-TestVmStandardBaseline {
   $stage='BaselineParent'
   $baseline=@(Get-VMSnapshot -VM $vm -ErrorAction Stop|Where-Object {[string]$_.Id -eq [string]$baselineId})
   Add-Check 'BaselineParent' ($baseline.Count -eq 1 -and $baseline[0].Name -ceq $Expected.BaselineCheckpointName -and [string]$vm.ParentSnapshotId -eq [string]$baselineId) @{ParentSnapshotId=[string]$vm.ParentSnapshotId;BaselineFound=$baseline.Count}
+  $stage='NetworkDisconnected'
+  # The baseline too: a restore can put its connection back, and a run with no request changes no adapter.
+  $adapters=@(Get-VMNetworkAdapter -VM $vm -ErrorAction Stop);$connected=@($adapters|Where-Object {$_.SwitchName}).Count
+  $saved=@(Get-VMNetworkAdapter -VMSnapshot $baseline[0] -ErrorAction Stop|Where-Object {$_.SwitchName}).Count
+  Add-Check 'NetworkDisconnected' ($connected -eq 0 -and $saved -eq 0) @{Adapters=$adapters.Count;Connected=$connected;BaselineConnected=$saved}
   # After a restore, each attached disk is a new child of the baseline checkpoint's disk at the same controller slot.
   $stage='DiskChain'
   $drives=@(Get-VMHardDiskDrive -VM $vm -ErrorAction Stop);$baseDrives=@(Get-VMHardDiskDrive -VMSnapshot $baseline[0] -ErrorAction Stop)

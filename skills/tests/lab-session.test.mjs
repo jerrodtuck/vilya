@@ -67,10 +67,20 @@ test('the paste text starts the skill and names the issue, the run, the evidence
     'Run: <the run that is necessary>',
     'Evidence: <the evidence to collect>',
     'PR: <PR number and full head SHA, or none>',
+    'Network: <the lab hosts that the run reaches and the data that it changes there, or none>',
     'Ask: <link to the operator ask comment>',
     'Read references/lab-session.md of the vl-lab skill first and follow it.',
   ]) assert.ok(lines.includes(line), line);
   holds('On Codex the first line is `$vl-lab`.');
+});
+
+// #436: the operator approves each networked run by starting the lab session.
+test('a run is networked only when the Network line of the ask is not none', () => {
+  holds(
+    'With a `Network:` line that is not `none`, the run is networked. The operator approved it by starting this session.',
+    'Pass the link of the ask as the network request',
+    'With `none`, or with no such line, do not ask the engine for a network.',
+  );
 });
 
 // #498: a product repository has the rule only in its installed vl-lab skill.

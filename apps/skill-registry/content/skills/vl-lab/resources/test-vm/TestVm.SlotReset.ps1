@@ -164,6 +164,8 @@ function Get-TestVmSlotResetAfter($Slot,[int]$TimeoutSeconds) {
 }
 
 # Step 4 of the plan, under the VM lock. Pass: Clean journal and Available lease with no token. Fail: Blocked lease with no token.
+# vilya-size-exception: one ordered operator reset whose step names and log are one contract. #436 added
+# its disconnect steps.
 function Invoke-TestVmSlotResetChange($Plan,[bool]$Abandoned,[string]$LogRoot,[pscredential]$Credential,[string]$CredentialPath,[int]$OperationTimeoutSeconds,[int]$BootTimeoutSeconds) {
  $s=$Plan.Slot;$started=[datetime]::UtcNow;$resetId="$($s.Slot)-"+$started.ToString('yyyyMMddTHHmmssfffZ')
  $logDir=Join-Path $LogRoot $resetId
@@ -193,8 +195,14 @@ function Invoke-TestVmSlotResetChange($Plan,[bool]$Abandoned,[string]$LogRoot,[p
   Write-TestVmLease $Plan.LeasePath $lease
   $v=Read-TestVmLease $Plan.LeasePath
   $step='Restore'
+  # Before the restore too: a restore that fails can leave the VM running. It does not stop the restore;
+  # the Disconnect step after the restore is the strict one.
+  try{Disconnect-TestVmNetwork $context $OperationTimeoutSeconds}catch{Write-TestVmSlotResetLine 'Step Restore: the disconnect before the restore failed.'}
   Invoke-TestVmOperationLocked Restore $context $OperationTimeoutSeconds|Out-Null
   & $pass 'the baseline is restored.'
+  $step='Disconnect'
+  Disconnect-TestVmNetwork $context $OperationTimeoutSeconds
+  & $pass 'no network adapter is connected.'
   $step='RemoveCheckpoints'
   $outcomes=@(Invoke-TestVmRunCheckpointRemovalLocked $v $s.VmId $s.BaselineCheckpointId $Plan.LeasePath $token $Plan.Generation $context $OperationTimeoutSeconds)
   $record.removal=@($outcomes)
