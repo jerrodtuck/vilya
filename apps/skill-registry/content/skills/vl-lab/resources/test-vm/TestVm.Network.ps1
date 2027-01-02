@@ -81,7 +81,7 @@ function Invoke-TestVmRunNetworkStage($Network,$Evidence,[string]$Output,[hashta
  } else { Disconnect-TestVmNetwork $Context $TimeoutSeconds }
 }
 
-# A run that leaves its lease Blocked does not leave the slot connected. A failure stays in the evidence.
+# A networked run that leaves its lease Blocked disconnects. A failure marks the returned evidence; run.json is already written.
 function Disconnect-TestVmBlockedRunNetwork($Record,[hashtable]$Context,[int]$TimeoutSeconds) {
  try{Disconnect-TestVmNetwork $Context $TimeoutSeconds}catch{$Record.DisconnectFailed=$true}
 }

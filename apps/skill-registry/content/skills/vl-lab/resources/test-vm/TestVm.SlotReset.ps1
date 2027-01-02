@@ -195,8 +195,9 @@ function Invoke-TestVmSlotResetChange($Plan,[bool]$Abandoned,[string]$LogRoot,[p
   Write-TestVmLease $Plan.LeasePath $lease
   $v=Read-TestVmLease $Plan.LeasePath
   $step='Restore'
-  # Before the restore too: a restore that fails can leave the VM running.
-  Disconnect-TestVmNetwork $context $OperationTimeoutSeconds
+  # Before the restore too: a restore that fails can leave the VM running. It does not stop the restore;
+  # the Disconnect step after the restore is the strict one.
+  try{Disconnect-TestVmNetwork $context $OperationTimeoutSeconds}catch{Write-TestVmSlotResetLine 'Step Restore: the disconnect before the restore failed.'}
   Invoke-TestVmOperationLocked Restore $context $OperationTimeoutSeconds|Out-Null
   & $pass 'the baseline is restored.'
   $step='Disconnect'

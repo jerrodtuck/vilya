@@ -40,7 +40,7 @@ function Get-VM {param($Id,$ErrorAction) if($F.VmMissing){throw 'Fixture VM abse
 function Get-VMSnapshot {param($VM,$ErrorAction) @($F.Snaps)}
 # #436: one adapter. $F.Switch is its connection.
 function Get-VMNetworkAdapter {param($VM,$VMSnapshot,$ErrorAction) [pscustomobject]@{SwitchName=$(if(-not $VMSnapshot){$F.Switch})}}
-function Disconnect-VMNetworkAdapter {param($VMNetworkAdapter) Write-HvLog 'Disconnect';$F.Switch=''}
+function Disconnect-VMNetworkAdapter {param($VMNetworkAdapter) if($F.Fail -eq 'DisconnectOnce'){$F.Fail='';throw 'Fixture disconnect failure'};Write-HvLog 'Disconnect';$F.Switch=''}
 function Stop-VM {param($VM,[switch]$TurnOff,[switch]$Force) Write-HvLog 'Stop';$F.State='Off'}
 function Restore-VMSnapshot {param($VMSnapshot,[switch]$Confirm) if($F.Fail -eq 'Restore'){throw 'Fixture restore failure'};Write-HvLog ('Restore:'+$VMSnapshot.Name);$F.Parent=$VMSnapshot.Id;$F.State='Off';if($F.SavedSwitch){$F.Switch=$F.SavedSwitch}}
 function Start-VM {param($VM) if($F.Fail -eq 'Start'){throw 'Fixture start failure'};Write-HvLog 'Start';$F.State='Running'}
@@ -132,6 +132,11 @@ function Start-LockHolder([guid]$VmId,[switch]$Abandon){
 }
 
 $cases=[ordered]@{
+ S1DisconnectFailsBeforeRestore={
+  New-Fixture;Set-FixtureLease Blocked;$F.Switch='fixture-isolated';$F.Fail='DisconnectOnce'
+  $r=Invoke-Reset
+  Assert (($F.Log -join ',') -match '^Restore:baseline-fixture,Disconnect,Start,Verify$' -and $r.Output -match 'the disconnect before the restore failed' -and $r.Output -match 'Result: lease Available') "The restore runs and the reset releases; observed '$($F.Log -join ',')'"
+ }
  S1BlockedChainOrder={
   New-Fixture -Below 'run-a','run-b' -Chain;Set-FixtureLease Blocked;$F.Switch='fixture-isolated';$F.SavedSwitch='fixture-isolated'
   $r=Invoke-Reset

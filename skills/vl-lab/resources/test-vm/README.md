@@ -504,8 +504,8 @@ A failed boot or Export retains Blocked ownership and performs no Restore. There
 A failed later return also retains Blocked. Only successful genuine export and checked baseline acceptance can publish Available.
 
 Budget all seven waits, identity Inspect, custody checks and real supervisor overhead inside the explicit outer bound and renewed lease/authority.
-Five 480-second ceilings already total 2,400 seconds; the earlier 2,100-second bound cannot cover this path.
-Five 600-second ceilings plus 300 seconds of overhead need 3,300 seconds, with separate authority/lease headroom under the one-hour maximum.
+The outer bound is under one hour, so a per-stage ceiling is at most 514 seconds, and less with real overhead.
+Seven 480-second ceilings total 3,360 seconds and leave at most 239 seconds for overhead, with separate authority/lease headroom.
 The source rejects an outer bound no greater than seven stage ceilings or a renewed expiry that cannot enclose the declared bound.
 An independently reviewed caller must actually enforce its complete supervisor deadline; this declaration is not a watchdog implementation.
 Adopt a new executing source pin serially. Never modify a live owner's pinned copy or issue a replacement reservation to evade recovery.
