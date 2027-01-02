@@ -1,14 +1,15 @@
 <# One attended test run on a Vilya lab slot, with one UAC prompt (#430). The lab runbook is docs/lab/RUNBOOK.md.
 
    Usage, from a normal Windows PowerShell 5.1 window (the script asks for UAC itself):
-     powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot 01 -ScenarioPath <scenario.ps1> -PayloadPath <payload folder>
+     powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot <slot> -ScenarioPath <scenario.ps1> -PayloadPath <payload folder>
    Read-only check, no UAC, no change:
-     powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot 01 -CheckOnly
+     powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot <slot> -CheckOnly
    Run files go in local\lab\<slot>-<UTC time> of the main clone of the repository that you are in.
 
    Sequence (README "Attended cycle with the canonical entries"): start check, Reserve, Checkpoint-TestVm (this run's
-   own checkpoint), guarded Ready, Invoke-TestVm -NamePrefix 'narya-lab-', Complete-TestVmReservation with the slot's
+   own checkpoint), guarded Ready, Invoke-TestVm, Complete-TestVmReservation with the slot's
    standard verifier, read-back. The checked return removes this run's checkpoint (#424).
+   The lab values (host, VM, baseline, guest user) come from lab-slots.json at run time.
    No retry, no force, no Reconcile and no Resume. A failed step stops the run and leaves the lease as the engine left it.
    The reservation token goes to no output and no evidence file.
    Exit codes: 0 passed, 2 returned with a failed scenario, 1 stopped. #>
@@ -74,7 +75,7 @@ function Get-LabSlot([string]$Slot) {
     $entry = @($doc.slots | Where-Object { $_.slot -eq $Slot })
     if ($entry.Count -ne 1) { throw "lab-slots.json has no single entry for slot $Slot." }
     [pscustomobject]@{
-        Slot = $Slot; HostId = [string]$doc.host_id; VmId = [guid]$entry[0].vm_id; VmName = [string]$entry[0].vm_name
+        Slot = $Slot; HostId = [string]$doc.host_id; GuestUser = [string]$doc.guest_user; VmId = [guid]$entry[0].vm_id; VmName = [string]$entry[0].vm_name
         BaselineId = [guid]$entry[0].baseline_checkpoint_id; BaselineName = [string]$entry[0].baseline_checkpoint_name
     }
 }
@@ -164,6 +165,7 @@ function Invoke-LabCheck($SlotInfo, [string]$Run) {
     $check = Test-LabStartState $SlotInfo $Run
     $d = $check.Detail
     if ($d.Lease) { Write-Host "Lease: $($d.Lease.State), generation $($d.Lease.Generation)." }
+    Write-Host "Baseline checkpoint that the slot settings name: $($SlotInfo.BaselineName)."
     if ($d.VmState) { Write-Host "VM: $($d.VmState). Current checkpoint is the baseline: $($d.ParentIsBaseline)." }
     foreach ($c in @($d.Checkpoints)) { Write-Host "  checkpoint: $($c.Name)" }
     if ($null -ne $d.FreeGB) { Write-Host "Free space: $($d.FreeGB) GB (minimum $($d.FreeMinimumGB) GB)." }

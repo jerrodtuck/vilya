@@ -1,4 +1,4 @@
-// Runbook facts against the engine (#430, tests R1-R3). The runbook is docs/lab/RUNBOOK.md.
+// Runbook facts against the engine (#430, tests R1-R3 and R9-R11). The runbook is docs/lab/RUNBOOK.md.
 // These are source checks. They do not prove a live run on a slot.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,29 +53,26 @@ test('R2 each parameter in the runbook commands is in the param block of the scr
   for (const flag of ['CheckOnly', 'ScenarioPath', 'PayloadPath', 'Slot', 'ScenarioTimeoutSeconds', 'Issue']) {
     assert.ok(paramNames('Invoke-LabTest.ps1').has(flag.toLowerCase()), `Invoke-LabTest.ps1 keeps -${flag}`);
   }
-  assert.match(runbook, /Reset-LabSlot\.ps1" -Slot 01/);
+  assert.match(runbook, /Reset-LabSlot\.ps1" -Slot \$slot/);
 });
 
-test('R3 each free-space number, slot name and baseline name in the runbook equals lab-slots.json', () => {
-  const minimums = Object.values(slots.free_space_minimum_gb).map(Number);
-  const numbers = [...runbook.matchAll(/(\d+(?:\.\d+)?)\s*GB\b/g)].map(m => Number(m[1]));
-  assert.ok(numbers.length >= 2, 'the runbook states the free-space minimums');
-  for (const n of numbers) assert.ok(minimums.includes(n), `${n} GB is a lab-slots.json minimum (${minimums})`);
-  assert.match(runbook, new RegExp(`less than ${slots.free_space_minimum_gb.reserve} GB free`));
-  assert.match(runbook, new RegExp(`less than ${slots.free_space_minimum_gb.return} GB free`));
+// The values that are facts of one lab. Public files name none of them (#430 comment 8297845732).
+const labValues = [slots.host_id, slots.guest_user, ...slots.slots.flatMap(s =>
+  [s.vm_id, s.vm_name, s.baseline_checkpoint_id, s.baseline_checkpoint_name, s.guest_computer_name])].filter(Boolean);
+const holds = text => labValues.filter(value => text.toLowerCase().includes(value.toLowerCase()));
 
-  const vmNames = slots.slots.map(s => s.vm_name);
-  const named = [...runbook.matchAll(/narya-lab-[A-Za-z0-9-]+/g)].map(m => m[0]);
-  for (const name of named) assert.ok(vmNames.includes(name), `${name} is a slot in lab-slots.json`);
-  for (const name of vmNames) assert.ok(named.includes(name), `the runbook names ${name}`);
-  for (const s of slots.slots) assert.match(runbook, new RegExp(`\\| ${s.slot} \\| \`${s.vm_name}\` \\| \`${s.baseline_checkpoint_name}\` \\|`), `slot ${s.slot} row matches`);
-  for (const [, number] of runbook.matchAll(/-Slot (\d+)/g)) assert.ok(slots.slots.some(s => s.slot === number), `slot ${number} is in lab-slots.json`);
+test('R3 the runbook holds no value of lab-slots.json', () => {
+  assert.ok(labValues.length >= 5, 'the settings give values to look for');
+  assert.deepEqual(holds(runbook), []);
+  assert.doesNotMatch(runbook, /\d\s*GB\b/, 'no free-space number of one host');
+  assert.doesNotMatch(runbook, /-Slot \d/, 'no slot number of one lab');
+  assert.match(runbook, /`lab-slots\.json`/);
+});
 
-  const baselines = new Set(slots.slots.map(s => s.baseline_checkpoint_name));
-  const baselineNames = [...runbook.matchAll(/clean-windows-lab-admin-\d+/g)].map(m => m[0]);
-  assert.ok(baselineNames.length >= 3, 'the runbook names the baseline checkpoint in the table and the manual rollback');
-  for (const name of baselineNames) assert.ok(baselines.has(name), `${name} is a recorded baseline in lab-slots.json`);
-  assert.match(runbook, new RegExp(`right-click the baseline checkpoint \`${[...baselines][0]}\``));
+test('R11 the lab example, scripts and test hold no value of lab-slots.json', () => {
+  for (const file of ['Invoke-LabTest.ps1', 'LabTest.Cycle.ps1', 'Test-TestVmLabTest.ps1', 'examples/installer/scenario.ps1']) {
+    assert.deepEqual(holds(readFileSync(join(engine, file), 'utf8')), [], file);
+  }
 });
 
 test('R9 the agent rules follow the lab session rule and link it instead of a copy', () => {

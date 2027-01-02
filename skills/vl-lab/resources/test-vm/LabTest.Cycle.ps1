@@ -60,7 +60,7 @@ function Start-LabCycleVm($Cycle) {
     $Cycle.Verifier = New-TestVmStandardBaselineVerifier -VmId $slot.VmId
     $verifierText = $Cycle.Verifier.ToString()
     if (-not $verifierText.Contains((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')) -or -not $verifierText.Contains("Slot='$($slot.Slot)'")) { throw 'The verifier does not name this engine and slot.' }
-    $Cycle.Credential = Get-TestVmCredentialFile (Get-LabCredentialPath $slot.VmId) 'lab-admin' $slot.VmId
+    $Cycle.Credential = Get-TestVmCredentialFile (Get-LabCredentialPath $slot.VmId) $slot.GuestUser $slot.VmId
     Write-LabStage $Cycle.State 'StartVm' 'start'
     $startContext = @{ VmId = $slot.VmId; VmName = $slot.VmName; CheckpointId = $slot.BaselineId; CheckpointName = $slot.BaselineName; Credential = $Cycle.Credential } + $Cycle.GrantParameters
     Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 | Out-Null
@@ -72,7 +72,7 @@ function Invoke-LabCycleScenario($Cycle) {
     $Cycle.Stage = 'Invoke'
     Write-LabStage $Cycle.State 'Invoke' 'start'
     $invoke = Invoke-LabEntry 'Invoke-TestVm' (@{ ScenarioPath = $options.ScenarioPath; PayloadPath = $options.PayloadPath; CheckpointName = $slot.BaselineName; VmName = $slot.VmName; VmId = $slot.VmId
-            NamePrefix = 'narya-lab-'; ResetPolicy = 'Before'; ArtifactsPath = $Cycle.Artifacts; BuildId = $options.BuildId; BootTimeoutSeconds = 600; ScenarioTimeoutSeconds = $options.ScenarioTimeoutSeconds
+            NamePrefix = $slot.VmName; ResetPolicy = 'Before'; ArtifactsPath = $Cycle.Artifacts; BuildId = $options.BuildId; BootTimeoutSeconds = 600; ScenarioTimeoutSeconds = $options.ScenarioTimeoutSeconds
             OperationTimeoutSeconds = 600; VerifyBaseline = $Cycle.Verifier; GuestOnly = $true } + $Cycle.GrantParameters)
     $result = @($invoke | Where-Object { $_ -and $_.PSObject.Properties['RunId'] }) | Select-Object -Last 1
     if (-not $result) { throw 'Invoke returned no result.' }
