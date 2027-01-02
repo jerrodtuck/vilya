@@ -39,6 +39,19 @@ test("the example file holds example values only", () => {
   }
 });
 
+// #436: the network of a slot is a setting of one lab, so the example holds example values only.
+test("the example file shows one slot with a network and one without", () => {
+  const data = JSON.parse(read(example));
+  assert.deepEqual(data.slots.map((slot) => slot.network?.switch_name), ["example-lab-switch", undefined]);
+  assert.deepEqual(data.internet_probe_targets, ["1.1.1.1:443", "8.8.8.8:443"]);
+});
+
+test("the skill says that a networked run writes outside the guest and needs an approval", () => {
+  const text = read(`${skill}/SKILL.md`).replace(/\s+/g, " ");
+  assert.ok(text.includes("The rollback does not undo those writes: the product cleans up."));
+  assert.ok(text.includes("Each networked run needs the operator's approval."));
+});
+
 test("each ID in the skill text and the example has the example form", () => {
   for (const file of [...prose(), join(root, example)]) {
     for (const id of readFileSync(file, "utf8").match(guid) ?? []) {

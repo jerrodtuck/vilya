@@ -195,6 +195,9 @@ function Invoke-TestVmSlotResetChange($Plan,[bool]$Abandoned,[string]$LogRoot,[p
   $step='Restore'
   Invoke-TestVmOperationLocked Restore $context $OperationTimeoutSeconds|Out-Null
   & $pass 'the baseline is restored.'
+  $step='Disconnect'
+  Disconnect-TestVmNetwork $context $OperationTimeoutSeconds
+  & $pass 'no network adapter is connected.'
   $step='RemoveCheckpoints'
   $outcomes=@(Invoke-TestVmRunCheckpointRemovalLocked $v $s.VmId $s.BaselineCheckpointId $Plan.LeasePath $token $Plan.Generation $context $OperationTimeoutSeconds)
   $record.removal=@($outcomes)

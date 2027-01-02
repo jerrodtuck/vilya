@@ -61,6 +61,14 @@ This section applies when the `PR:` line of the ask names a PR and its full head
 If the ask names no PR and the run needs code that is not on the default branch,
 stop and report on the owning issue. Do not get the code yourself.
 
+## A networked run
+
+The `Network:` line of the ask names the lab hosts that the run reaches and the data that it changes there.
+With a `Network:` line that is not `none`, the run is networked. The operator approved it by starting this session.
+Pass the link of the ask as the network request: `-NetworkRequest <link>` on the run entry, or the block `network` with `request` in the session plan.
+With `none`, or with no such line, do not ask the engine for a network.
+Reach no lab host and change no data that the line does not name.
+
 ## The run
 
 - Put the run files in `local/lab/<run>/` of the main clone, also for a run for an open PR.
@@ -95,6 +103,7 @@ Lab session for <owner/repo>, issue #<N>.
 Run: <the run that is necessary>
 Evidence: <the evidence to collect>
 PR: <PR number and full head SHA, or none>
+Network: <the lab hosts that the run reaches and the data that it changes there, or none>
 Ask: <link to the operator ask comment>
 Read references/lab-session.md of the vl-lab skill first and follow it.
 ```

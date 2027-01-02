@@ -5,7 +5,7 @@ function New-TestVmFailure([string]$Code) {
     return $exception
 }
 function Get-TestVmFailureCode($Exception) {
-    $allowed=@('OperationTimeout','JobFailed','RemotingFailed','GuestOperationFailed','JobCleanupFailed','GuestScenarioTimeout','MissingGuestExitCode')
+    $allowed=@('OperationTimeout','JobFailed','RemotingFailed','GuestOperationFailed','JobCleanupFailed','GuestScenarioTimeout','MissingGuestExitCode','NetworkSwitchAbsent','NetworkSwitchExternal','NetworkAdapterCount','NetworkInternetReachable','NetworkGuestNotReady','NetworkProbeInvalid')
     while ($Exception) {
         $code=[string]$Exception.Data['TestVmCode']
         if ($code -in $allowed) { return $code }
@@ -34,7 +34,7 @@ function Write-TestVmProgress($Evidence,[string]$Path,[string]$Phase) {
 function ConvertTo-TestVmSafeDetail($Value) {
     $detail=@{Substage='Other';ExceptionClass='Other';ErrorId='Other'}
     $allowed=@{
-        Substage=@('Connect','Scenario','Snapshot','CopyResults','ChildLaunch','ChildProtocol')
+        Substage=@('Connect','Scenario','Snapshot','CopyResults','ChildLaunch','ChildProtocol','Network')
         ExceptionClass=@('PSSecurityException','UnauthorizedAccessException','DirectoryNotFoundException','IOException','RuntimeException','ParameterBindingException','CommandNotFoundException','MethodInvocationException')
         ErrorId=@('UnauthorizedAccess','GetContentWriterDirectoryNotFoundError','CommandNotFoundException','ParameterBindingException','PathNotFound','PropertyNotFoundStrict','MethodNotFound','NamedParameterNotFound','ChildExitNonzero','InvalidJson')
     }

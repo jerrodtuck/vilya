@@ -15,7 +15,7 @@ $disk='C:\fixture\disks'
 
 # Fakes shadow the Hyper-V and remoting cmdlets. Each case changes one field of $script:fx.
 function Reset-Fixture {
- $script:fx=@{VmName='narya-lab-fixture';Parent=$baselineId;State='Running';Heartbeat='OkApplicationsUnknown';BrokenLink='';GetVmThrows=$false;LoginThrows=$false
+ $script:fx=@{VmName='narya-lab-fixture';Parent=$baselineId;State='Running';Heartbeat='OkApplicationsUnknown';BrokenLink='';GetVmThrows=$false;Switch='';LoginThrows=$false
   Guest=[pscustomobject]@{ComputerName='LAB-FIXTURE';UserName='lab-admin';IsAdministrator=$true;GuestRootPresent=$false}}
 }
 function Get-VM {[CmdletBinding()]param([guid]$Id)
@@ -23,6 +23,7 @@ function Get-VM {[CmdletBinding()]param([guid]$Id)
  [pscustomobject]@{Id=$Id;Name=$script:fx.VmName;State=$script:fx.State;ParentSnapshotId=$script:fx.Parent;Heartbeat=$script:fx.Heartbeat}}
 function Get-VMSnapshot {[CmdletBinding()]param($VM)
  @([pscustomobject]@{Id=$baselineId;Name='clean-fixture'},[pscustomobject]@{Id=[guid]::NewGuid();Name='402-02-run'})}
+function Get-VMNetworkAdapter {[CmdletBinding()]param($VM) [pscustomobject]@{SwitchName=$script:fx.Switch}}
 function Get-VMHardDiskDrive {[CmdletBinding()]param($VM,$VMSnapshot)
  $path=if($VMSnapshot){"$disk\baseline.avhdx"}else{"$disk\current.avhdx"}
  [pscustomobject]@{ControllerType='SCSI';ControllerNumber=0;ControllerLocation=0;Path=$path}}
@@ -55,7 +56,7 @@ try {
  $r=Invoke-Case 'pass' {}
  Assert ($r.Result -eq $true -and $r.Evidence.Passed -eq $true) 'All checks pass returns true'
  $names=@($r.Evidence.Checks|ForEach-Object {$_.Name})
- foreach($n in @('Context','VmIdentity','BaselineParent','DiskChain','Running','Heartbeat','GuestLogin','GuestInventory','GuestAdmin','GuestComputerName','GuestRootAbsent')){Assert ($names -contains $n) "Evidence records check $n"}
+ foreach($n in @('Context','VmIdentity','BaselineParent','NetworkDisconnected','DiskChain','Running','Heartbeat','GuestLogin','GuestInventory','GuestAdmin','GuestComputerName','GuestRootAbsent')){Assert ($names -contains $n) "Evidence records check $n"}
  Assert (@($r.Evidence.Checks|Where-Object {-not $_.Passed}).Count -eq 0) 'Passing evidence has no failed check'
  $chain=@($r.Evidence.Checks|Where-Object Name -eq 'DiskChain')[0].Observed.Disks[0].Links
  Assert ($chain.Count -eq 4 -and $chain[-1].VhdType -eq 'Dynamic') 'Evidence records the full disk chain'
@@ -84,6 +85,7 @@ try {
  }
 
  foreach($case in @(
+  @{Name='connected-adapter';Check='NetworkDisconnected';Change={$script:fx.Switch='fixture-isolated'}},
   @{Name='wrong-parent';Check='BaselineParent';Change={$script:fx.Parent=[guid]::NewGuid()}},
   @{Name='broken-chain';Check='DiskChain';Change={$script:fx.BrokenLink="$disk\child.vhdx"}},
   @{Name='login-failed';Check='GuestLogin';Change={$script:fx.LoginThrows=$true}},

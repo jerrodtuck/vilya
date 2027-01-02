@@ -38,6 +38,9 @@ function New-Snap([guid]$Id,[string]$Name,$Parent){[pscustomobject]@{Id=$Id;Name
 function Write-HvLog([string]$Line){$F.Log.Add($Line)|Out-Null}
 function Get-VM {param($Id,$ErrorAction) if($F.VmMissing){throw 'Fixture VM absent'};[pscustomobject]@{Id=$F.VmId;Name=$F.VmName;State=$F.State;ParentSnapshotId=$F.Parent;Status='Operating normally';OperationalStatus=@('Ok');HardDrives=@();Heartbeat='OkApplicationsHealthy'}}
 function Get-VMSnapshot {param($VM,$ErrorAction) @($F.Snaps)}
+# #436: one adapter. $F.Switch is its connection.
+function Get-VMNetworkAdapter {param($VM,$ErrorAction) [pscustomobject]@{SwitchName=$F.Switch}}
+function Disconnect-VMNetworkAdapter {param($VMNetworkAdapter) Write-HvLog 'Disconnect';$F.Switch=''}
 function Stop-VM {param($VM,[switch]$TurnOff,[switch]$Force) Write-HvLog 'Stop';$F.State='Off'}
 function Restore-VMSnapshot {param($VMSnapshot,[switch]$Confirm) if($F.Fail -eq 'Restore'){throw 'Fixture restore failure'};Write-HvLog ('Restore:'+$VMSnapshot.Name);$F.Parent=$VMSnapshot.Id;$F.State='Off'}
 function Start-VM {param($VM) if($F.Fail -eq 'Start'){throw 'Fixture start failure'};Write-HvLog 'Start';$F.State='Running'}
@@ -70,7 +73,7 @@ function New-Fixture([string[]]$Below=@(),[switch]$Chain,[string]$HostId=$env:CO
  $F.Snaps=@((New-Snap $F.CleanId 'clean-windows' $null),(New-Snap $F.BaselineId $F.BaselineName $F.CleanId))
  $parent=$F.BaselineId
  foreach($name in $Below){$id=[guid]::NewGuid();$F.Snaps=@($F.Snaps)+@(New-Snap $id $name $parent);if($Chain){$parent=$id}}
- $F.Parent=@($F.Snaps)[-1].Id;$F.State='Off';$F.Fail='';$F.VmMissing=$false
+ $F.Parent=@($F.Snaps)[-1].Id;$F.State='Off';$F.Fail='';$F.VmMissing=$false;$F.Switch=''
  $F.Log=[Collections.ArrayList]::new();$F.Transport=[Collections.ArrayList]::new();$F.VerifyQueue=[Collections.Queue]::new()
  $F.Facts=@{Elevated=$true;NonInteractive=@();CallerScripts=@()}
  $F.LogRoot=Join-Path $case 'resets';$F.SlotsPath=Join-Path $case 'lab-slots.json';$F.CredentialPath=Join-Path $case 'credentials\fixture.bin'
@@ -130,10 +133,10 @@ function Start-LockHolder([guid]$VmId,[switch]$Abandon){
 
 $cases=[ordered]@{
  S1BlockedChainOrder={
-  New-Fixture -Below 'run-a','run-b' -Chain;Set-FixtureLease Blocked
+  New-Fixture -Below 'run-a','run-b' -Chain;Set-FixtureLease Blocked;$F.Switch='fixture-isolated'
   $r=Invoke-Reset
   Assert-Released $r 8 'S1'
-  Assert ((@($F.Log) -join ',') -eq 'Restore:baseline-fixture,Remove:run-b,Remove:run-a,Start,Verify') "Order restore, child, parent, start, verify; observed '$(@($F.Log) -join ',')'"
+  Assert ((@($F.Log) -join ',') -eq 'Restore:baseline-fixture,Disconnect,Remove:run-b,Remove:run-a,Start,Verify') "Order restore, disconnect, child, parent, start, verify; observed '$(@($F.Log) -join ',')'"
   Assert ((Get-SnapNames) -eq 'clean-windows,baseline-fixture') "Only clean-windows and the baseline remain; observed '$(Get-SnapNames)'"
   Assert ($r.Output -match 'Keep: clean-windows \(an ancestor of the baseline\)' -and $r.Output -match 'Delete: run-a' -and $r.Output -match 'Delete: run-b') 'The output names each checkpoint kept and deleted'
   Assert ($r.Output -match 'Checkpoints now: clean-windows, baseline-fixture\.' -and $r.Output -match 'Result: lease Available, generation 8') 'The output prints the result'

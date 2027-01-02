@@ -30,6 +30,8 @@ The file is for one computer and one Windows identity. An update of the skills d
    | `host_id` | `$env:COMPUTERNAME` on the lab computer |
    | `guest_user` | The guest administrator account of your lab VMs. The run entries use `lab-admin`. |
    | `free_space_minimum_gb` | `reserve` and `return`, in GB. The lowest permitted values are 40 and 10. |
+   | `network.switch_name` | Optional, for each slot: the name of a switch that exists, from `Get-VMSwitch`. Without the key `network` the slot has no network. Delete the key of the example from a slot that has no network. |
+   | `internet_probe_targets` | Public addresses as `IPv4 address:port`. Necessary when a slot has the key `network`. See [Networked run](#networked-run). |
    | `slot` | Your two-digit number for the slot. Each number is in the file one time. |
    | `vm_id`, `vm_name` | `Get-VM \| Select-Object Id,Name` |
    | `baseline_checkpoint_id`, `baseline_checkpoint_name` | `Get-VMSnapshot -VMName <vm_name> \| Select-Object Id,Name` |
@@ -56,7 +58,7 @@ No second person reads the values before they are used. This rule replaces that 
 ### The slot check and its record
 
 The slot check confirms each VM, its name, its baseline checkpoint and the checkpoint name with Hyper-V.
-It does not confirm the guest user or the free-space minimums. The `-Record` output gives the minimums and says if the guest user is set.
+It does not confirm the guest user, the free-space minimums, the switch or the probe targets. The `-Record` output gives the minimums and says if the guest user is set.
 When each slot passes, it writes `lab-slots.checked.json` next to the settings file: the SHA-256 of the settings file, the computer name and the UTC time.
 A check that fails writes no record and keeps the earlier record. The file is checked as a whole: one wrong entry stops new work on each slot.
 
@@ -80,6 +82,7 @@ A return still reads the free-space minimum and, for the standard verifier, the 
 | A different `host_id` | Both computer names. The slot check skips with exit 0. |
 | The example values | `These are the example values` |
 | A free-space value below the lowest permitted value | The lowest permitted value |
+| A `network` key that is not an object with one text value `switch_name`, or a wrong or absent `internet_probe_targets` | The key, the slot and the path |
 | Not the file that passed the slot check | To run the slot check |
 
 ### Fixed names of the engine
@@ -97,6 +100,41 @@ Each cycle entry has a maximum artifacts path length: 138 characters for a sessi
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
 | Attended baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for each slot of the lab settings |
 | Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot <slot>` (see Operator reset) | Standard baseline verifier for each slot of the lab settings |
+
+### Networked run
+
+A slot has no network by default. A networked run reaches the lab hosts that the operator's switch permits, and has no path to the internet (#436).
+
+**What you need.** The operator makes the switch and its routes; the engine creates, changes and removes no switch. The slot has the key `network` with `switch_name`, the file has `internet_probe_targets`, and the VM has exactly one network adapter.
+
+**Approval.** Each networked run needs the operator's approval. The ask names the lab hosts that the run reaches and the data that it changes there. The operator approves it by starting the lab session ([lab session rule](../../references/lab-session.md)). A rollback does not undo writes outside the guest: the product cleans up.
+
+**Request.** A run is networked only when it asks:
+
+| Entry | Request |
+| --- | --- |
+| `Invoke-TestVm.ps1` | `-NetworkRequest <link to the operator ask>` |
+| `Invoke-TestVmSession.ps1` | The optional plan block `"network": { "request": "<link to the operator ask>" }` |
+
+Without a request, the engine does not connect the adapter, also on a slot with the key. The engine records the link in the evidence and does not read it.
+A request on a slot without the key, or with settings that did not pass the slot check, is refused. The refusal changes no VM and no lease.
+
+A networked session plan needs more time: `ScenarioPhaseTimeoutSeconds` is at least the scenario ceiling + 7 × operation + 2 × boot, and `ReturnTimeoutSeconds` is more than 6 × operation.
+
+**Order in the run.** After the guest is staged and before the scenario:
+
+1. The switch with that name must be exactly one, of type `Internal` or `Private`.
+2. The VM must have exactly one network adapter.
+3. The lease records `network_connected` with the switch name. Then the engine connects the adapter.
+4. The no-internet probe runs in the guest. It waits up to 30 seconds for an adapter that is `Up` with an IPv4 address that is not link-local. Then it tries a TCP connection to each probe target, for 3 seconds at most. Each attempt must fail.
+
+A failure stops the run before the scenario, and the engine disconnects the adapter. The failure code in `run.json` is `NetworkSwitchAbsent`, `NetworkSwitchExternal`, `NetworkAdapterCount`, `NetworkGuestNotReady`, `NetworkInternetReachable` or `NetworkProbeInvalid`. The `Network` field of `run.json` holds the request, the switch name and the result of each target. The checked return then returns the slot.
+
+**Limit of the probe.** It tests the named IPv4 targets at one moment. It is not a proof for each address, and it does not test IPv6. The routes are the operator's. The probe does not test that a lab host is reachable: the scenario of the product shows that.
+
+**Disconnect.** After a successful probe the adapter stays connected until the return. Each return disconnects each adapter of the VM: `Complete`, `Resume`, both session returns and the operator reset, with or without a record of a connection. A return disconnects before the guest export and again after `Restore`. A `BeforeAndAfter` run disconnects after its own restore. A later run of the same lease without a request disconnects before its scenario.
+A run that ends `Blocked` keeps the adapter connected until a recovery return or the operator reset.
+The standard verifier then checks `NetworkDisconnected`: a slot with a connected adapter does not become `Available`. A product's own verifier does not need this check, because the disconnect step itself fails when an adapter stays connected.
 
 ### Artifacts path limit
 
@@ -160,7 +198,7 @@ Each run checkpoint takes about 17–22 GB. Before #424 the return kept every ru
 **Record.** `Checkpoint-TestVm.ps1` creates the checkpoint, reads it back (with a fresh VM object until Hyper-V lists it, at most 30 s) and adds its ID, name and disk paths to the lease field `run_checkpoints`, in creation order. A failed record write is a failed checkpoint step; its error names the checkpoint ID.
 The session path uses the same entry, so a session run checkpoint is recorded too. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
 
-**Return order.** Export, Restore, Ready, Verify, then the removal, then Verify again, then the Clean journal and the Available lease.
+**Return order.** Disconnect, Export, Restore, Disconnect, Ready, Verify, then the removal, then Verify again, then the Clean journal and the Available lease.
 The removal runs only after the first verification passes. It takes the recorded checkpoints newest first. A lease with no record (for example, a lease written before #424) has no removal, and its return is unchanged.
 
 **Checks.** The removal runs inside the bounded Hyper-V job. It removes a recorded checkpoint only when all of these are true:
@@ -210,6 +248,7 @@ The verifier returns `$true` only when all of these checks pass, in this order:
 | Context | Host name, and Context VmId, VmName, CheckpointId and CheckpointName match the slot entry. |
 | VmIdentity | `Get-VM -Id` returns the expected VM ID and name. |
 | BaselineParent | The approved baseline checkpoint exists with its name, and it is the VM's current parent checkpoint. |
+| NetworkDisconnected | No network adapter of the VM has a switch. It applies to each slot, also to a slot without the key `network`. |
 | DiskChain | Each attached disk is a child of the baseline checkpoint's disk at the same controller slot. `Get-VHD` walks each chain to a non-differencing root, and `Test-VHD` passes for every link. |
 | Running, Heartbeat | The VM is Running. Its heartbeat becomes `OkApplicationsHealthy` or `OkApplicationsUnknown` within 60 seconds. |
 | GuestLogin | PowerShell Direct login as `lab-admin` with the protected per-VM DPAPI binding. It uses `Context.CredentialPath` if set, else the default binding path. It does not use a caller credential. |
@@ -304,7 +343,7 @@ Before any read of the lease or the VM, the command refuses in each of these cas
 1. It writes the lease as its own return-only grant (`Returning`, `grant_scope` `ReturnOnly`) with the old generation plus 1 and a new token. This ends each older grant. The lease records the checkpoints below the baseline in `run_checkpoints`, so the existing removal action accepts them.
 2. `Restore` restores the recorded baseline. It turns the VM off first.
 3. The existing removal (see Run checkpoints) deletes each checkpoint below the baseline, a child before its parent, with all its checks. The baseline and its ancestors, such as `clean-windows`, stay. A checkpoint that is not below the baseline (a side branch) also stays. A checkpoint that a removal check retains is printed with its reason, and the reset continues.
-4. `Ready` starts the VM.
+4. Each network adapter is disconnected (see Networked run). Then `Ready` starts the VM.
 5. The standard baseline verifier runs once, with an engine-made placeholder GuestRoot. Its evidence goes into the log folder.
 6. Pass: the Clean journal, then the `Available` lease with an empty token. Exit code 0.
 

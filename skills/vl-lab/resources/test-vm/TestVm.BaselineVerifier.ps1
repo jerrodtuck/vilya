@@ -58,6 +58,9 @@ function Test-TestVmStandardBaseline {
   $stage='BaselineParent'
   $baseline=@(Get-VMSnapshot -VM $vm -ErrorAction Stop|Where-Object {[string]$_.Id -eq [string]$baselineId})
   Add-Check 'BaselineParent' ($baseline.Count -eq 1 -and $baseline[0].Name -ceq $Expected.BaselineCheckpointName -and [string]$vm.ParentSnapshotId -eq [string]$baselineId) @{ParentSnapshotId=[string]$vm.ParentSnapshotId;BaselineFound=$baseline.Count}
+  $stage='NetworkDisconnected'
+  $adapters=@(Get-VMNetworkAdapter -VM $vm -ErrorAction Stop);$connected=@($adapters|Where-Object {$_.SwitchName}).Count
+  Add-Check 'NetworkDisconnected' ($connected -eq 0) @{Adapters=$adapters.Count;Connected=$connected}
   # After a restore, each attached disk is a new child of the baseline checkpoint's disk at the same controller slot.
   $stage='DiskChain'
   $drives=@(Get-VMHardDiskDrive -VM $vm -ErrorAction Stop);$baseDrives=@(Get-VMHardDiskDrive -VMSnapshot $baseline[0] -ErrorAction Stop)

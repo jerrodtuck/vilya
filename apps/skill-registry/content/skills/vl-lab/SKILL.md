@@ -95,6 +95,15 @@ Each return refuses below the configured free-space minimum before it writes Ret
 Only after all checks pass mark Available and relinquish the grant. Failed export, failed restore, failed removal, interruption or uncertain verification retains Blocked/unavailable ownership; no automatic force or retry.
 Guest rollback does not undo external CygNet/database/service writes. Product owners retain their cleanup obligations. Preserve the protected source and other slot.
 
+## Networked run
+
+A slot has no network by default. A slot can have the optional key `network` in the lab settings.
+A run is networked only when it asks for the network. The engine then connects the adapter under the reservation and disconnects it at the checked return.
+The switch and its routes belong to the operator. The engine creates no switch.
+A networked run can write to hosts outside the guest. The rollback does not undo those writes: the product cleans up.
+Each networked run needs the operator's approval. The request of the run names the hosts and the data that it changes.
+Read the execution contract section "Networked run".
+
 ## Operator reset
 
 `Reset-LabSlot.ps1 -Slot <slot>` is the operator's reset path for a lab slot on this host ([#429](https://github.com/jerrodtuck/vilya/issues/429)). Read the execution contract section "Operator reset".

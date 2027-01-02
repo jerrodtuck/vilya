@@ -11,7 +11,11 @@ function Invoke-TestVmOperationLocked {
     param([string]$Action, [hashtable]$Context, [int]$TimeoutSeconds)
     # Inspect and ListCheckpoints only read; they need no grant.
     if ($Action -notin @('Inspect','ListCheckpoints')) {
-        $grant=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId -ReturnOperation:($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly -and $Action -in @('Export','Restore','Ready','RemoveRunCheckpoint'))
+        $grant=Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId -ReturnOperation:($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly -and $Action -in @('Export','Restore','Ready','RemoveRunCheckpoint','DisconnectNetwork'))
+        if ($Action -eq 'ConnectNetwork') {
+            # Only a connection that the lease records, and only before a return (#436).
+            if ($grant.state -ne 'Reserved' -or -not $grant.PSObject.Properties['network_connected'] -or [string]$grant.network_connected.switch_name -cne [string]$Context.SwitchName) { throw 'The network connection is not recorded by this run.' }
+        }
         if ($Action -eq 'RemoveRunCheckpoint') {
             # Only inside a checked return, and only a checkpoint that this run's lease records.
             if (-not ($Context.ContainsKey('ReturnOnly') -and $Context.ReturnOnly) -or $grant.state -ne 'Returning') { throw 'Run checkpoint removal runs only inside a checked return.' }
@@ -20,8 +24,9 @@ function Invoke-TestVmOperationLocked {
     }
     # The removal job runs the same reviewed function that the tests exercise (TestVm.RunCheckpoint.ps1).
     $removalSource=if($Action -eq 'RemoveRunCheckpoint'){'function Invoke-TestVmRunCheckpointRemovalCore {'+${function:Invoke-TestVmRunCheckpointRemovalCore}.ToString()+'}'}else{''}
-    $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds,$removalSource -ScriptBlock {
-        param($action, $c, $timeoutSeconds, $removalSource)
+    $networkSource=if($Action -like '*Network'){@('Invoke-TestVmNetworkCore','Get-TestVmNetworkProbe'|ForEach-Object {"function $_ {"+(Get-Command $_ -CommandType Function).ScriptBlock.ToString()+'}'}) -join "`n"}else{''}
+    $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds,$removalSource,$networkSource -ScriptBlock {
+        param($action, $c, $timeoutSeconds, $removalSource, $networkSource)
         $ErrorActionPreference = 'Stop'
         $session = $null
         $substage='Connect'
@@ -57,6 +62,11 @@ function Invoke-TestVmOperationLocked {
                 $substage='RunCheckpointRemoval'
                 . ([scriptblock]::Create($removalSource))
                 return (Invoke-TestVmRunCheckpointRemovalCore -VmId $c.VmId -VmName $c.VmName -BaselineCheckpointId $c.CheckpointId -RunCheckpointId $c.RunCheckpointId -RunCheckpointName $c.RunCheckpointName -RecordedDisks ([string[]]@($c['RunCheckpointDisks'] | Where-Object {$_})) -WaitSeconds ([math]::Max(1,$timeoutSeconds-5)))
+            }
+            if ($action -in @('InspectNetwork','ConnectNetwork','DisconnectNetwork')) {
+                $substage='Network'
+                . ([scriptblock]::Create($networkSource))
+                return (Invoke-TestVmNetworkCore -Action $action -VmId $c.VmId -VmName $c.VmName -SwitchName ([string]$c['SwitchName']))
             }
             if ($action -eq 'Preflight' -and $vm.State -ne 'Running') { throw 'Start the designated guest before credential preflight.' }
             if ($action -eq 'Ready' -and $vm.State -ne 'Running') { Start-VM -VM $vm }
@@ -117,6 +127,12 @@ function Invoke-TestVmOperationLocked {
                         try { $raw | ConvertFrom-Json -ErrorAction Stop }
                         catch { return @{TestVmFailure='GuestOperationFailed';Substage='ChildProtocol';ExceptionClass='Other';ErrorId='InvalidJson'} }
                     }
+                }
+                'ProbeNetwork' {
+                    # 30 s for the guest's link and address, then 3 s for each target.
+                    $substage='Network'
+                    . ([scriptblock]::Create($networkSource))
+                    Invoke-Command -Session $session -ArgumentList $c.ProbeTargets,30,3000 -ScriptBlock (Get-TestVmNetworkProbe)
                 }
                 'Export' {
                     # Fresh diagnostics are optional: always recover existing public results.

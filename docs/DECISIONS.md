@@ -2,6 +2,21 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-01 — A lab slot has a network only for a run that asks, and the operator approves each one (#436)
+
+**Decision:** A lab slot reaches lab hosts through a switch of the operator, only during a run that asks for it. The engine connects the adapter under the reservation, proves from the guest that no named internet target answers, and disconnects at each return. The standard verifier refuses `Available` for a connected adapter. The operator answered four questions (operator-direct, orchestrator chat, 2027-01-01, [ruling record](https://github.com/jerrodtuck/vilya/issues/436#issuecomment-8297809349)):
+
+| Question | Ruling | Option not chosen, and its cost |
+| --- | --- | --- |
+| Where the network state belongs | In the run | In the baseline checkpoint: each run has the network, also when it does not need it, and the present baselines change. |
+| Who owns the switch and its routes | The operator. The engine creates no switch. | The provisioning owner. No cost was recorded. |
+| Writes to lab hosts | The product cleans up, and the operator also approves each networked run. The request names the hosts and the data. | The cleanup obligation alone: a rollback does not undo a write to a lab host, and no person approves it. |
+| Which slots | A setting of each slot, default no network. This lab sets it for its Server slots only ([note](https://github.com/jerrodtuck/vilya/issues/436#issuecomment-8297835440)). | A fixed rule for one slot set: it is not true for another lab. |
+
+**Accepted cost:** The probe tests the named IPv4 targets at one moment. It is not a proof for each address, and the routes stay the operator's. Each return now reads the network adapters, also on a slot that never has a network.
+
+**Evidence:** [#436](https://github.com/jerrodtuck/vilya/issues/436) (plan comment 8297979013). Not verified: no live networked run has run.
+
 ## 2027-01-01 — The settings of a lab are on the lab computer, not in the repository (#500)
 
 **Decision:** The published `vl-lab` skill holds no value of one lab. The slot values are in `%LOCALAPPDATA%\Vilya\Lab\lab-slots.json` on the lab computer. The skill has an example file. The engine validates the file at each use. The read-only slot check compares it with Hyper-V and records the SHA-256 of the file that passed. `Reserve`, `Invoke`, `Checkpoint`, the session start and `Reset-LabSlot.ps1` stop when the file is not that file. Only the operator changes it, or a lab session in a turn where the operator is present and named the change. The operator requirement is on [#500](https://github.com/jerrodtuck/vilya/issues/500#issuecomment-8297844350): "we can't have public skills in a public repo that are specific to my lab."
