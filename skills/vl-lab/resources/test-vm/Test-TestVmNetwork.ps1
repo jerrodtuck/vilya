@@ -186,6 +186,33 @@ $cases=[ordered]@{
    DeniedFor {& (Get-TestVmNetworkProbe) @('example.invalid:443') 0 500} 'invalid IP address'
   }finally{$listener.Stop()}
  }
+ 'the real transport job runs each network action, and connects only a recorded connection' = {
+  # In-process job: the job script block of the real transport runs here, with the fake cmdlets.
+  function Start-Job {param([object[]]$ArgumentList,[scriptblock]$ScriptBlock) $job=[pscustomobject]@{State='Completed';Output=@()};try{$job.Output=@(& $ScriptBlock @ArgumentList)}catch{$job.State='Failed'};$job}
+  function Wait-Job {param($Job,$Timeout) $Job}
+  function Receive-Job {param($Job,$ErrorAction) $Job.Output}
+  function Remove-Job {param($Job,[switch]$Force,$ErrorAction)}
+  function Import-Module {param($Name,$ErrorAction)}
+  function New-PSSession {param($VMId,$Credential,$ErrorAction) 'fixture-session'}
+  function Remove-PSSession {param($Session)}
+  function Invoke-Command {param($Session,$ArgumentList,$ScriptBlock) $script:guest=@{Arguments=$ArgumentList;Script=[string]$ScriptBlock};@{AddressReady=$true;Results=@()}}
+  $g=Reserve
+  $context=@{VmId=$script:vmId;VmName='narya-test-fixture';CheckpointId=$script:baselineId;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;SwitchName=$labSwitch;ProbeTargets=[string[]]$targets;Credential='fixture'}
+  Assert ($null -eq (& $script:realTransport InspectNetwork $context 20).Refusal) 'inspect'
+  DeniedFor {& $script:realTransport ConnectNetwork $context 20} 'connection is not recorded'
+  Assert ($script:hv.Changes.Count -eq 0) 'no change without a record'
+  $v=Read-TestVmLease $g.ReservationPath;$v|Add-Member -NotePropertyName network_connected -NotePropertyValue @{switch_name=$labSwitch};Write-TestVmLease $g.ReservationPath $v
+  $null=& $script:realTransport ConnectNetwork $context 20
+  Assert ($script:hv.Adapters[0] -eq $labSwitch) 'connected'
+  $probe=& $script:realTransport ProbeNetwork $context 20
+  Assert ($probe.AddressReady -and (@($script:guest.Arguments[0]) -join ',') -eq ($targets -join ',') -and $script:guest.Arguments[1] -eq 30 -and $script:guest.Arguments[2] -eq 3000 -and $script:guest.Script -match 'ConnectAsync') 'the probe and its targets go to the guest'
+  # A grant that is only for a return cannot connect, and can disconnect.
+  $v=Read-TestVmLease $g.ReservationPath;$v|Add-Member -NotePropertyName grant_scope -NotePropertyValue ReturnOnly;Write-TestVmLease $g.ReservationPath $v
+  $context.ReturnOnly=$true
+  DeniedFor {& $script:realTransport ConnectNetwork $context 20} 'Return-only grant'
+  $null=& $script:realTransport DisconnectNetwork $context 20
+  Assert ($script:hv.Adapters[0] -eq '') 'disconnected'
+ }
  'the settings refuse a wrong network key and wrong or absent probe targets' = {
   foreach($network in @('fixture',@{},@{switch_name=''},@{switch_name=5},@{switch_name='a';extra='b'},$null)){
    Write-Settings -Unchecked -Network $network

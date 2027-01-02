@@ -54,6 +54,13 @@ try{
  $ErrorActionPreference='Stop'
  Assert ($preflightExit -eq 0) "-PreflightOnly is not stopped by an unchecked settings file; observed '$preflight'"
  Assert ($LASTEXITCODE -ne 0 -and $start -match 'notthefilethatlastpassedtheslotcheck' -and $start -match 'Test-TestVmLabSlots\.ps1' -and -not(Test-Path -LiteralPath $plan.ArtifactsPath)) "The session start refuses an unchecked settings file before any session effect; observed '$start'"
+ # #436: a networked plan for a VM whose slot has no network setting stops at the session start.
+ Write-TestVmFixtureSettings
+ $net=$plan.Clone();$net.Network=@{request='fixture-link'};$net.ReturnTimeoutSeconds=35;Write-TestVmSessionJson $planPath $net;$netHash=(Get-FileHash $planPath).Hash
+ $ErrorActionPreference='Continue'
+ $refused=(@(& powershell.exe -NoProfile -NonInteractive -File $entry -PlanPath $planPath -ApprovedPlanHash $netHash -ElevatedSupervisor 2>&1)|Out-String) -replace '\s+',''
+ $ErrorActionPreference='Stop'
+ Assert ($LASTEXITCODE -ne 0 -and $refused -match 'Networkrequestrefused:theslotofthisVMhasnonetworksetting' -and -not(Test-Path -LiteralPath $plan.ArtifactsPath)) "The session start refuses the network request before any session effect; observed '$refused'"
  # Regression guards for the existing runner prefix guard: they pass on master by design (#410 comment 7880934968).
  # The default prefix refuses a lab target; the exact lab prefix passes to WhatIf.
  $script:prefixInspects=0;$fixtureVm=[guid]::NewGuid();$fixtureBaseline=[guid]::NewGuid()
