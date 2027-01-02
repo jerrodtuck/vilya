@@ -68,9 +68,20 @@ test('the paste text starts the skill and names the issue, the run, the evidence
     'Evidence: <the evidence to collect>',
     'PR: <PR number and full head SHA, or none>',
     'Ask: <link to the operator ask comment>',
-    'Read skills/vl-lab/references/lab-session.md first and follow it.',
+    'Read references/lab-session.md of the vl-lab skill first and follow it.',
   ]) assert.ok(lines.includes(line), line);
   holds('On Codex the first line is `$vl-lab`.');
+});
+
+// #498: a product repository has the rule only in its installed vl-lab skill.
+test('the rule names no path that exists only in Vilya', () => {
+  assert.ok(!read(rulePath).includes('skills/vl-lab/'));
+});
+
+// #498: a repository that does not ignore the worktree folder shows it as untracked after a PR run.
+test('the end check expects the worktree folder of the PR checkout', () => {
+  const end = flat(section(read(rulePath), 'The end'));
+  assert.ok(end.includes('They must be the same as at the start, with one exception: after a run for an open PR, a new `??` line for the worktree folder of the checkout, or for a folder that contains it, is expected. An example is `?? .claude/`. It is not a difference. Say in the result that the status is the same, or say what is different.'));
 });
 
 test('each orchestrator skill links the lab session rule where it gives the lab rule', () => {

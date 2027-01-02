@@ -70,7 +70,10 @@ stop and report on the owning issue. Do not get the code yourself.
 ## The end
 
 1. Read the branch, the commit and the status of the main clone again.
-   They must be the same as at the start. Say so in the result, or say what is different.
+   They must be the same as at the start, with one exception:
+   after a run for an open PR, a new `??` line for the worktree folder of the checkout, or for a folder that contains it, is expected.
+   An example is `?? .claude/`. It is not a difference.
+   Say in the result that the status is the same, or say what is different.
 2. Post one comment on the owning issue. Start it with `<!-- vilya-handoff:v1 mode=record-only -->`.
    The comment gives:
    - what ran, and for a PR its number and the SHA that you tested;
@@ -93,7 +96,7 @@ Run: <the run that is necessary>
 Evidence: <the evidence to collect>
 PR: <PR number and full head SHA, or none>
 Ask: <link to the operator ask comment>
-Read skills/vl-lab/references/lab-session.md first and follow it.
+Read references/lab-session.md of the vl-lab skill first and follow it.
 ```
 
 On Codex the first line is `$vl-lab`.
