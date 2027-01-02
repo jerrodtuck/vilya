@@ -4,6 +4,7 @@
      powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot 01 -ScenarioPath <scenario.ps1> -PayloadPath <payload folder>
    Read-only check, no UAC, no change:
      powershell -NoProfile -File <engine>\Invoke-LabTest.ps1 -Slot 01 -CheckOnly
+   Run files go in local\lab\<slot>-<UTC time> of the main clone of the repository that you are in.
 
    Sequence (README "Attended cycle with the canonical entries"): start check, Reserve, Checkpoint-TestVm (this run's
    own checkpoint), guarded Ready, Invoke-TestVm -NamePrefix 'narya-lab-', Complete-TestVmReservation with the slot's
@@ -18,7 +19,7 @@ param(
     [string]$PayloadPath,
     [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')][string]$OwnerRepo = 'jerrodtuck/vilya',
     [ValidatePattern('^[A-Za-z0-9_.-]{1,40}$')][string]$Issue = 'manual',
-    [string]$ArtifactsRoot = (Join-Path $env:LOCALAPPDATA 'Vilya\Lab\runs'),
+    [string]$ArtifactsRoot,
     [ValidatePattern('^[A-Za-z0-9_.-]{1,64}$')][string]$BuildId = 'lab-test',
     [int]$ScenarioTimeoutSeconds = 1800,
     [ValidateRange(1, 24)][int]$ExpiresHours = 2,
@@ -35,6 +36,8 @@ $script:LabSlotsPath = Join-Path $PSScriptRoot 'lab-slots.json'
 # The guest shuts itself down about 60 minutes after boot (#424 comment 7902408180). A scenario must end well before that.
 $script:LabMaxScenarioSeconds = 3000
 $script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file. Read docs/lab/RUNBOOK.md, section "A stuck slot".'
+
+. (Join-Path $PSScriptRoot 'LabTest.Cycle.ps1')
 
 # ---------- Seams: each one is the only place that touches the host, Hyper-V or an engine entry. Tests replace them. ----------
 function Test-LabAdmin {
@@ -173,111 +176,23 @@ function Invoke-LabCheck($SlotInfo, [string]$Run) {
     0
 }
 
-# The elevated run. Returns the exit code.
-function Invoke-LabCycle($SlotInfo, [string]$Run, [string]$RunDir, $Options) {
-    $vmId = $SlotInfo.VmId; $baselineId = $SlotInfo.BaselineId; $baselineName = $SlotInfo.BaselineName; $vmName = $SlotInfo.VmName
-    $artifacts = Join-Path $RunDir 'artifacts'
-    New-Item -ItemType Directory -Path $RunDir -Force | Out-Null
-    $state = @{ StagesPath = (Join-Path $RunDir 'stages.jsonl'); Tokens = (New-Object System.Collections.Generic.List[string]) }
-    $summaryPath = Join-Path $RunDir 'summary.json'
-    $transcriptPath = Join-Path $RunDir 'transcript.txt'
-    $summary = [ordered]@{ Slot = $SlotInfo.Slot; VmId = [string]$vmId; Run = $Run; OwnerRepo = $Options.OwnerRepo; Issue = $Options.Issue; StartedUtc = [datetime]::UtcNow.ToString('o'); Evidence = $RunDir
-        Outcome = 'stopped'; StoppedAt = $null; Failure = $null; Generation = $null; RunId = $null; TestExitCode = $null; VerifierPassed = $null; RunCheckpoint = $null; FinalLeaseState = $null }
-    $stage = 'Entry'; $exitCode = 1; $transcript = $false
-    try { Start-Transcript -LiteralPath $transcriptPath | Out-Null; $transcript = $true } catch { Write-Host 'No transcript for this run.' }
-    try {
-        Write-LabStage $state 'Entry' 'info' ([ordered]@{ Slot = $SlotInfo.Slot; VmId = [string]$vmId; VmName = $vmName; Baseline = [string]$baselineId; Run = $Run; OwnerRepo = $Options.OwnerRepo; Issue = $Options.Issue
-            PS = $PSVersionTable.PSVersion.ToString(); Engine = $script:LabEngineRoot; ScenarioPath = $Options.ScenarioPath; ScenarioSha256 = (Get-FileHash -LiteralPath $Options.ScenarioPath -Algorithm SHA256).Hash
-            PayloadPath = $Options.PayloadPath; PayloadFiles = @(Get-ChildItem -LiteralPath $Options.PayloadPath -Recurse -File -Force).Count; ScenarioTimeoutSeconds = $Options.ScenarioTimeoutSeconds })
-
-        $stage = 'StartCheck'
-        $check = Test-LabStartState $SlotInfo $Run
-        Write-LabStage $state 'StartCheck' $(if ($check.Passed) { 'pass' } else { 'fail' }) $check.Detail
-        if (-not $check.Passed) { foreach ($p in $check.Problems) { Write-Host "  - $p" }; throw 'Start check failed. Nothing was changed.' }
-        $before = $check.Lease
-        $checkpointsBefore = @($check.Detail.Checkpoints)
-
-        $stage = 'Reserve'
-        Write-LabStage $state 'Reserve' 'start'
-        $grant = Invoke-LabEntry 'Reserve-TestVm' @{ VmId = $vmId; BaselineCheckpointId = $baselineId; OwnerRepo = $Options.OwnerRepo; Issue = $Options.Issue; Session = 'Invoke-LabTest.ps1'; Run = $Run; ExpiresUtc = [datetime]::UtcNow.AddHours($Options.ExpiresHours) }
-        $token = [string]$grant.Token; $state.Tokens.Add($token)
-        $summary.Generation = $grant.Generation
-        $status = Get-LabLease $vmId
-        Write-LabStage $state 'Reserve' 'readback' ([ordered]@{ Generation = $grant.Generation; Lease = $status })
-        if ($status.State -ne 'Reserved' -or $grant.Generation -ne ($before.Generation + 1) -or $status.Generation -ne $grant.Generation -or $status.Run -ne $Run) { throw 'Reservation read-back mismatch.' }
-        $grantParameters = @{ ReservationPath = $grant.ReservationPath; Token = $token; Generation = $grant.Generation }
-
-        $stage = 'Checkpoint'
-        Write-LabStage $state 'Checkpoint' 'start' @{ RunCheckpointName = $Run }
-        $null = Invoke-LabEntry 'Checkpoint-TestVm' (@{ VmId = $vmId; BaselineCheckpointId = $baselineId; RunCheckpointName = $Run } + $grantParameters)
-        $runCheckpoint = @((Get-LabVmFacts $vmId $baselineId).Checkpoints | Where-Object { $_.Name -ceq $Run })
-        if ($runCheckpoint.Count -ne 1) { throw 'Run checkpoint was not created.' }
-        Write-LabStage $state 'Checkpoint' 'pass' @{ Id = $runCheckpoint[0].Id }
-
-        $stage = 'StartVm'
-        $verifier = New-TestVmStandardBaselineVerifier -VmId $vmId
-        $verifierText = $verifier.ToString()
-        if (-not $verifierText.Contains((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')) -or -not $verifierText.Contains("Slot='$($SlotInfo.Slot)'")) { throw 'The verifier does not name this engine and slot.' }
-        $credential = Get-TestVmCredentialFile (Get-LabCredentialPath $vmId) 'lab-admin' $vmId
-        Write-LabStage $state 'StartVm' 'start'
-        $startContext = @{ VmId = $vmId; VmName = $vmName; CheckpointId = $baselineId; CheckpointName = $baselineName; Credential = $credential } + $grantParameters
-        Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 | Out-Null
-        Write-LabStage $state 'StartVm' 'pass'
-
-        $stage = 'Invoke'
-        Write-LabStage $state 'Invoke' 'start'
-        $invoke = Invoke-LabEntry 'Invoke-TestVm' (@{ ScenarioPath = $Options.ScenarioPath; PayloadPath = $Options.PayloadPath; CheckpointName = $baselineName; VmName = $vmName; VmId = $vmId
-                NamePrefix = 'narya-lab-'; ResetPolicy = 'Before'; ArtifactsPath = $artifacts; BuildId = $Options.BuildId; BootTimeoutSeconds = 600; ScenarioTimeoutSeconds = $Options.ScenarioTimeoutSeconds
-                OperationTimeoutSeconds = 600; VerifyBaseline = $verifier; GuestOnly = $true } + $grantParameters)
-        $result = @($invoke | Where-Object { $_ -and $_.PSObject.Properties['RunId'] }) | Select-Object -Last 1
-        if (-not $result) { throw 'Invoke returned no result.' }
-        $result = $result | Select-Object RunId, TestExitCode, ExitCode, Export, Cleanup, Clean
-        $summary.RunId = $result.RunId; $summary.TestExitCode = $result.TestExitCode
-        Write-LabStage $state 'Invoke' 'result' $result
-        # A failed scenario is a test result and still gets the checked return. A run without an exported result does not:
-        # Complete would export again, which is a retry. Stop and keep the evidence.
-        if (-not $result.RunId -or $result.Export -ne 'Succeeded') { throw "Invoke did not export its result (Export=$($result.Export)). The lease stays Reserved." }
-
-        $stage = 'Complete'
-        Write-LabStage $state 'Complete' 'start'
-        $returnContext = @{ VmId = $vmId; VmName = $vmName; CheckpointId = $baselineId; CheckpointName = $baselineName; Credential = $credential
-            GuestRoot = ('C:\ProgramData\NaryaTestRuns\' + $result.RunId); ArtifactsPath = [IO.Path]::GetFullPath($artifacts) }
-        $null = Invoke-LabEntry 'Complete-TestVmReservation' (@{ VmId = $vmId; BaselineCheckpointId = $baselineId; Context = $returnContext; VerifyBaseline = $verifier; TimeoutSeconds = 600 } + $grantParameters)
-        Write-LabStage $state 'Complete' 'pass'
-
-        $stage = 'ReadBack'
-        $readBack = Test-LabReturnState $SlotInfo $Run $artifacts $grant.Generation $checkpointsBefore
-        $summary.VerifierPassed = $readBack.Record.VerifierPassed; $summary.RunCheckpoint = $readBack.Record.RunCheckpoint; $summary.FinalLeaseState = $readBack.Record.Lease.State
-        Write-LabStage $state 'ReadBack' 'info' $readBack.Record
-        if ($readBack.Problems.Count) { throw ('Read-back after the return is not the expected state: ' + ($readBack.Problems -join ' ')) }
-        if ($result.TestExitCode -eq 0) { $summary.Outcome = 'passed'; $exitCode = 0 } else { $summary.Outcome = 'returned-scenario-failed'; $exitCode = 2 }
-    } catch {
-        $summary.StoppedAt = $stage
-        $summary.Failure = [ordered]@{ Stage = $stage; Class = $_.Exception.GetType().Name; Message = (Protect-LabText $_.Exception.Message $state.Tokens) }
-        Write-LabStage $state 'Failure' 'fail' $summary.Failure
-    } finally {
-        try {
-            $end = Get-LabLease $vmId; $summary.FinalLeaseState = $end.State
-            $facts = Get-LabVmFacts $vmId $baselineId
-            Write-LabStage $state 'EndState' 'info' ([ordered]@{ Lease = $end; VmState = $facts.State; Parent = $facts.ParentId; Checkpoints = @($facts.Checkpoints) })
-        } catch { Write-LabStage $state 'EndState' 'fail' @{ Class = $_.Exception.GetType().Name } }
-        $summary.FinishedUtc = [datetime]::UtcNow.ToString('o')
-        Set-Content -LiteralPath $summaryPath -Value (Protect-LabText ($summary | ConvertTo-Json -Depth 10) $state.Tokens) -Encoding UTF8
-        Write-LabStage $state 'Outcome' $summary.Outcome
-        if ($transcript) {
-            try { Stop-Transcript | Out-Null } catch { Write-Host 'The transcript did not stop cleanly.' }
-            if (Test-Path -LiteralPath $transcriptPath) { [IO.File]::WriteAllText($transcriptPath, (Protect-LabText ([IO.File]::ReadAllText($transcriptPath)) $state.Tokens)) }
-        }
-        Write-Host ''
-        Write-Host "Outcome: $($summary.Outcome). Run: $Run. Scenario exit code: $($summary.TestExitCode). Lease: $($summary.FinalLeaseState)."
-        if ($summary.Outcome -eq 'stopped') {
-            Write-Host "Stopped at $($summary.StoppedAt): $($summary.Failure.Message)"
-            Write-Host 'Nothing was retried or forced.'
-            if ($summary.FinalLeaseState -ne 'Available') { Write-Host $script:LabStuckSlotHelp }
-        }
-        Write-Host "Evidence: $RunDir"
+# The local files rule (#435): run files go in local/lab/<run>/ of the main clone of the repository that holds $Folder,
+# also when $Folder is in a worktree. The Repo config row "Local folder" can give another name than local.
+function Get-LabRunsRoot([string]$Folder) {
+    $ErrorActionPreference = 'Continue' # Windows PowerShell 5.1: with Stop, redirected stderr of git ends the script.
+    $found = @(& git -C $Folder rev-parse --path-format=absolute --git-common-dir --show-toplevel 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $found.Count -ne 2 -or (Split-Path $found[0] -Leaf) -ne '.git' -or -not (Test-Path -LiteralPath $found[0])) {
+        throw "Run files go in local\lab of the main clone, and no main clone was found for '$Folder'. Run this from the main clone, or give -ArtifactsRoot."
     }
-    $exitCode
+    $mainClone = [IO.Path]::GetFullPath((Split-Path $found[0] -Parent))
+    $name = ''
+    $config = @($mainClone, $found[1]) | ForEach-Object { Join-Path $_ 'docs\project-tracking\GITHUB-PROJECTS.md' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if ($config -and (Get-Content -LiteralPath $config -Raw -Encoding UTF8) -cmatch '(?m)^\|\s*\*{0,2}Local folder\*{0,2}\s*\|([^|]*)\|') {
+        $name = (($Matches[1].Trim() -replace '`', '') -replace '\\', '/') -replace '^(\.?/)+', '' -replace '/+$', ''
+    }
+    if (-not $name) { $name = 'local' }
+    if ([IO.Path]::IsPathRooted($name) -or ($name -split '/') -contains '..') { throw "The Local folder row leaves the main clone: $name" }
+    [IO.Path]::GetFullPath((Join-Path (Join-Path $mainClone $name) 'lab'))
 }
 
 function Invoke-LabTest {
@@ -296,8 +211,11 @@ function Invoke-LabTest {
     if ($ExpiresHours * 3600 -lt $ScenarioTimeoutSeconds + 2400) { throw 'ExpiresHours is too short for ScenarioTimeoutSeconds plus about 40 minutes of start and return time.' }
     $ScenarioPath = (Resolve-Path -LiteralPath $ScenarioPath).ProviderPath
     $PayloadPath = (Resolve-Path -LiteralPath $PayloadPath).ProviderPath.TrimEnd('\')
+    if (-not $ArtifactsRoot) { $ArtifactsRoot = Get-LabRunsRoot (Get-Location).ProviderPath }
     $ArtifactsRoot = [IO.Path]::GetFullPath($ArtifactsRoot).TrimEnd('\')
     $runDir = Join-Path $ArtifactsRoot "$Slot-$RunStamp"
+    # The engine's own limit, checked here: Invoke would refuse the path only after Reserve and leave the slot Reserved.
+    Assert-TestVmArtifactsPath (Join-Path $runDir 'artifacts') Context
 
     # One UAC prompt: relaunch elevated, wait, print the outcome.
     if (-not (Test-LabAdmin)) {

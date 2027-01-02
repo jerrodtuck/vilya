@@ -77,3 +77,16 @@ test('R3 each free-space number, slot name and baseline name in the runbook equa
   for (const name of baselineNames) assert.ok(baselines.has(name), `${name} is a recorded baseline in lab-slots.json`);
   assert.match(runbook, new RegExp(`right-click the baseline checkpoint \`${[...baselines][0]}\``));
 });
+
+test('R9 the agent rules follow the lab session rule and link it instead of a copy', () => {
+  assert.match(runbook, /A worker and the orchestrator start no lab run\./);
+  assert.match(runbook, /\]\(https:\/\/github\.com\/jerrodtuck\/vilya\/blob\/master\/skills\/vl-lab\/references\/lab-session\.md\)/);
+  assert.ok(existsSync(join(repo, 'skills', 'vl-lab', 'references', 'lab-session.md')));
+  assert.doesNotMatch(runbook, /Lab session for <owner\/repo>/);
+});
+
+test('R10 the runbook puts run files in local\\lab of the main clone, and none in the user profile', () => {
+  assert.match(runbook, /`local\\lab\\<slot>-<UTC time>` in the main clone/);
+  assert.doesNotMatch(runbook, /Vilya\\Lab\\runs|\$HOME\\lab-payload/);
+  assert.match(runbook, /%LOCALAPPDATA%\\Vilya\\Lab\\resets/);
+});
