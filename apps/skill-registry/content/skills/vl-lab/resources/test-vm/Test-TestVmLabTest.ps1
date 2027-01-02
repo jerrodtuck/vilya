@@ -1,4 +1,4 @@
-# Focused checks for Invoke-LabTest.ps1 and the installer example (#430), tests L1-L11.
+# Focused checks for Invoke-LabTest.ps1, LabTest.Cycle.ps1 and the installer example (#430), tests L1-L13.
 # Fake engine entries, fake Hyper-V reads and a temporary folder. No VM, no lease file and no elevation.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -9,13 +9,14 @@ $examplePath = Join-Path $PSScriptRoot 'examples\installer\scenario.ps1'
 Assert (Test-Path -LiteralPath $entryPath -PathType Leaf) 'Invoke-LabTest.ps1 exists in the engine folder'
 Assert (Test-Path -LiteralPath $examplePath -PathType Leaf) 'examples\installer\scenario.ps1 exists in the engine folder'
 
-$root = Join-Path $env:TEMP ('vilya-lab-test-' + [guid]::NewGuid().ToString('N'))
+$root = Join-Path $env:TEMP ('vilya-lab-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $root | Out-Null
 $savedLocalAppData = $env:LOCALAPPDATA
 try {
     # Load the entry's functions only, then the real free-space gate (its minimum comes from the real lab-slots.json).
     . $entryPath
     . (Join-Path $PSScriptRoot 'TestVm.FreeSpace.ps1')
+    . (Join-Path $PSScriptRoot 'TestVm.ArtifactsPath.ps1')
     $realSlots = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.json') -Raw | ConvertFrom-Json
     $slot01 = @($realSlots.slots | Where-Object { $_.slot -eq '01' })[0]
     $baselineId = [string]$slot01.baseline_checkpoint_id
@@ -42,7 +43,7 @@ try {
             Checkpoints = @([pscustomobject]@{ Name = 'clean-windows'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
             FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0
         }
-        $script:runs = Join-Path $root ('runs-' + [guid]::NewGuid().ToString('N'))
+        $script:runs = Join-Path $root ('runs-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     }
     function Test-LabAdmin { $script:F.Admin }
     function Start-LabElevated([string[]]$ArgumentList) { $script:F.Elevations.Add($ArgumentList); $script:F.ElevatedCode }
@@ -191,10 +192,10 @@ try {
     Write-Host 'PASS L7 the token is in no evidence file and no output'
 
     # L8 The script text has no user drive path and no direct read of the engine state folder.
-    $text = Get-Content -LiteralPath $entryPath -Raw
+    $text = (Get-Content -LiteralPath $entryPath -Raw) + (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'LabTest.Cycle.ps1') -Raw)
     Assert ($text -notmatch '[A-Za-z]:\\Users\\') 'L8 no user drive path'
     Assert ($text -notmatch 'NaryaTestVm' -and $text -notmatch '\.lease\.json' -and $text -notmatch 'Get-TestVmStateRoot') 'L8 no direct read of the state folder or a lease file'
-    Assert ($text -match '\$PSScriptRoot' -and $text -match "Join-Path \`$env:LOCALAPPDATA 'Vilya\\Lab\\runs'") 'L8 the engine comes from $PSScriptRoot; the artifacts root from %LOCALAPPDATA%'
+    Assert ($text -match '\$PSScriptRoot' -and $text -notmatch 'Vilya\\Lab\\runs') 'L8 the engine comes from $PSScriptRoot; no run folder in the user profile'
     Write-Host 'PASS L8 no user path and no direct state read'
 
     # L9 The start check uses the engine free-space minimum (40 GB from lab-slots.json), not a number of its own.
@@ -215,6 +216,56 @@ try {
     Assert ($refused -match 'ScenarioTimeoutSeconds must be from 60 to 3000\. The guest shuts down about 60 minutes after boot\.') "L11 refusal message (got '$refused')"
     Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L11 nothing runs'
     Write-Host 'PASS L11 a scenario time limit above 3000 seconds is refused'
+
+    # L12 Without -ArtifactsRoot the run files go in local\lab of the main clone, also from a worktree (#435).
+    $main = Join-Path $root 'm'; $tree = Join-Path $root 'w'; $plain = Join-Path $root 'p'
+    New-Item -ItemType Directory -Path $main, $plain | Out-Null
+    $ErrorActionPreference = 'Continue'
+    & git -C $main init -q
+    & git -C $main -c user.name=lab-test -c user.email=lab-test@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m fixture
+    & git -C $main worktree add -q --detach $tree 2>$null
+    $ErrorActionPreference = 'Stop'
+    Assert (Test-Path -LiteralPath (Join-Path $tree '.git') -PathType Leaf) 'L12 prior: the fixture worktree exists'
+    $expected = Join-Path (Get-Item -LiteralPath $main).FullName 'local\lab'
+    foreach ($from in $main, $tree) {
+        Reset-Fixture
+        if (Test-Path -LiteralPath $expected) { Remove-Item -LiteralPath $expected -Recurse -Force }
+        Push-Location -LiteralPath $from
+        try { $code = Invoke-Lab @{ ArtifactsRoot = $null } } finally { Pop-Location }
+        Assert ($code -eq 0) "L12 from $(Split-Path $from -Leaf): exit code 0 (got $code)"
+        Assert (Test-Path -LiteralPath (Join-Path $expected '01-20261222T000000Z\summary.json')) "L12 from $(Split-Path $from -Leaf): the run folder is in local\lab of the main clone"
+        Assert (-not (Test-Path -LiteralPath (Join-Path $tree 'local'))) 'L12 nothing is written in the worktree'
+    }
+    # The one UAC relaunch gets the resolved folder, because an elevated window starts in another folder.
+    Reset-Fixture; $script:F.Admin = $false
+    Push-Location -LiteralPath $tree
+    try { $null = Invoke-Lab @{ ArtifactsRoot = $null } } finally { Pop-Location }
+    Assert (($script:F.Elevations[0] -join ' ').Contains("-ArtifactsRoot `"$expected`"")) 'L12 the relaunch passes the main clone folder'
+    # The Repo config row "Local folder" names another folder.
+    $configDir = Join-Path $main 'docs\project-tracking'; New-Item -ItemType Directory -Path $configDir -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $configDir 'GITHUB-PROJECTS.md') -Value '| **Local folder** | `keep/` | optional |' -Encoding UTF8
+    Assert ((Get-LabRunsRoot $tree) -ieq (Join-Path (Get-Item -LiteralPath $main).FullName 'keep\lab')) 'L12 the Local folder row is used'
+    Set-Content -LiteralPath (Join-Path $configDir 'GITHUB-PROJECTS.md') -Value '| **Local folder** | `../out/` | optional |' -Encoding UTF8
+    $refused = $null; try { $null = Get-LabRunsRoot $main } catch { $refused = $_.Exception.Message }
+    Assert ($refused -match 'The Local folder row leaves the main clone') 'L12 a row that leaves the main clone is refused'
+    # Outside a repository there is no main clone: stop before anything runs.
+    Reset-Fixture
+    $refused = $null
+    Push-Location -LiteralPath $plain
+    try { $null = Invoke-Lab @{ ArtifactsRoot = $null } } catch { $refused = $_.Exception.Message } finally { Pop-Location }
+    Assert ($refused -match 'no main clone was found .* Run this from the main clone, or give -ArtifactsRoot\.') "L12 refusal outside a repository (got '$refused')"
+    Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L12 nothing runs'
+    Write-Host 'PASS L12 run files go in local\lab of the main clone'
+
+    # L13 A run folder over the engine's artifacts path limit is refused before Reserve and before the UAC prompt.
+    foreach ($admin in $true, $false) {
+        Reset-Fixture; $script:F.Admin = $admin
+        $script:runs = Join-Path $root ('long-' + ('x' * 140))
+        $refused = $null; try { $null = Invoke-Lab } catch { $refused = $_.Exception.Message }
+        Assert ($refused -match '^Artifacts path refused: length \d+ is more than the limit 148') "L13 admin=$admin refusal is the engine message (got '$refused')"
+        Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) "L13 admin=$admin nothing runs"
+    }
+    Write-Host 'PASS L13 a too-long run folder is refused before the reservation'
 
     # L10 The example scenario with fake installers: exit code, files, and the silent switches by detected installer type (#430 live run 1).
     # Marker = text compiled into the fake (a .NET string constant, stored as UTF-16); Tail = ASCII bytes appended after the program.

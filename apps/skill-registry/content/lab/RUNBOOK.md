@@ -15,8 +15,8 @@ The baseline checkpoint is the clean state. A rollback returns the VM to it.
 
 Use this route to try something by hand. An agent never uses it.
 
-1. Run the read-only check in the next section. Continue only if it passes.
-2. Tell the orchestrator which slot you use. It then starts no lab run on that slot.
+1. Run the read-only check in the section "Check a slot". Continue only if it passes.
+2. Tell the orchestrator which slot you use. It then asks for no lab run on that slot.
 3. Open Hyper-V Manager.
 4. If the VM is `Off`, start it.
 5. Connect to the VM and log in.
@@ -36,15 +36,25 @@ The lease does not show a manual test. It stays `Available`, so a lab run can re
 
 Apply runs no check of the result. For a checked rollback, run the operator reset in the section "A stuck slot". The next scripted run also restores the baseline before its scenario starts.
 
-## Check a slot (read-only)
+## Before a command
 
-This check changes nothing and asks for no elevation.
+Run each command of this page from the main clone of the repository that the run is for. A run puts its files in `local\lab` of that clone.
 
-Set the engine folder once in each Windows PowerShell window:
+Set the engine folder and go to the main clone once in each Windows PowerShell window:
 
 ```powershell
 $lab = "$HOME\.claude\skills\vl-lab\resources\test-vm"
 ```
+
+```powershell
+Set-Location "<main clone of your repository>"
+```
+
+To test an engine change of an open PR, set `$lab` to the `skills\vl-lab\resources\test-vm` folder of the PR checkout. Stay in the main clone.
+
+## Check a slot (read-only)
+
+This check changes nothing and asks for no elevation.
 
 Run the check:
 
@@ -60,7 +70,7 @@ If it reports that it cannot read the VM or the lease, run the same command in a
 
 `Invoke-LabTest.ps1` does one complete run with one command. It reserves the slot, makes a run checkpoint, starts the VM, runs your scenario and exports the results. Then it restores the baseline, verifies it and releases the slot.
 
-1. Make a payload folder, for example `$HOME\lab-payload`.
+1. Make a payload folder in the main clone, for example `local\lab\payload`.
 2. Put exactly one `.msi` or `.exe` file in it.
 3. Put the installer's silent switches on one line in `args.txt` in the same folder. The switches depend on the installer type. If they are wrong, the installer opens a window in the guest and waits for a click that never comes. Common switches:
 
@@ -75,7 +85,7 @@ If it reports that it cannot read the VM or the lease, run the same command in a
 5. In a normal Windows PowerShell window (not elevated), run:
 
 ```powershell
-powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot 01 -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "$HOME\lab-payload"
+powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot 01 -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "local\lab\payload"
 ```
 
 6. Approve the UAC prompt. A second window opens with elevation and does the run.
@@ -91,10 +101,14 @@ Options:
 - `-Slot 02` uses slot 02.
 - `-ScenarioTimeoutSeconds` is the time limit for the scenario. The default is 1800. The script refuses more than 3000, because the guest shuts down about 60 minutes after boot.
 - `-Issue` puts an issue number in the lease. The default is `manual`.
+- `-OwnerRepo` puts the repository in the lease. The default is `jerrodtuck/vilya`.
+- `-ArtifactsRoot` puts the run folders somewhere else. Without it, they go in `local\lab` of the main clone.
 
 ## Read the results
 
-Each run has its own folder, `%LOCALAPPDATA%\Vilya\Lab\runs\<slot>-<UTC time>`. Both windows print its path.
+Each run has its own folder, `local\lab\<slot>-<UTC time>` in the main clone. Both windows print its path.
+
+The script finds the main clone with git, from the folder that you run it in. From a worktree or a PR checkout, it still uses the main clone. The optional row `Local folder` of the Repo config can give another name than `local`. Outside a repository the run stops before it changes anything.
 
 | File | What it holds |
 | --- | --- |
@@ -118,10 +132,12 @@ A rollback restores only the guest. It does not undo writes outside the guest, f
 
 ## Agent runs
 
-Rules for an agent (a worker, an orchestrator or any other seat):
+A worker and the orchestrator start no lab run. A worker prepares the change and asks for the run on the owning issue. The operator opens a separate session in the main clone, and that lab session does the run. It follows the [lab session rule](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/references/lab-session.md). That rule also has the text that starts the session.
+
+Rules for each agent:
 
 - An agent never uses the quick manual test.
-- An agent runs a lab cycle only through an authorized elevated host route. Without that route, it stops before the reservation.
+- A lab session runs a cycle only through an authorized elevated host route. Without that route, it stops before the reservation.
 - An agent does not add a privileged service and does not change UAC policy.
 - An agent never edits or releases a lease file by hand.
 - An agent never prints, pastes or logs the reservation token. Status and board output do not show it.
@@ -130,7 +146,7 @@ Rules for an agent (a worker, an orchestrator or any other seat):
 - An uncertain holder or an expired grant never gives an agent the slot.
 - If a grant fails and the status shows `last_operator_reset` with the agent's own generation, the agent stops and reports. It starts no recovery work.
 
-A brief for a lab run names these exact values:
+A lab run uses these exact values:
 
 - the host and the VM ID;
 - the approved baseline checkpoint;
@@ -162,11 +178,14 @@ The reset writes its log to `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC time>`.
 
 - **60-minute guest shutdown.** Each guest shuts itself down about 60 minutes after it boots. Keep a scenario and its return under about 55 minutes after the last boot.
 - **Do not click inside the elevated window.** A click can pause the window output, and with it the run. The script tries to turn off QuickEdit for that window.
+- **Path length.** The engine refuses an artifacts path of more than 148 characters. With the default folder, the main clone path can have 108 characters. The script checks this before the reservation.
 - **Free space.** Reserve refuses when the VM volume has less than 40 GB free. Each return refuses when it has less than 10 GB free.
 - **One user at a time.** A manual test does not reserve the slot. Tell the orchestrator before and after it.
 
 ## Where the detail is
 
+- The [lab session rule](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/references/lab-session.md): who starts a lab run, and how.
+- The [local files rule](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-handoff/references/local-files.md): where run files go.
 - The [vl-lab skill](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/SKILL.md): the rules for agents.
 - The [engine README](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md): the cycle, run checkpoints, the free-space gate, the operator reset and the recovery modes.
 - The [60-minute shutdown evidence](https://github.com/jerrodtuck/vilya/issues/424#issuecomment-7902408180).

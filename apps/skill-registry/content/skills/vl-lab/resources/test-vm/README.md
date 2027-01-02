@@ -27,6 +27,7 @@ The refusal comes before a lock, a lease write and a VM action. The lease keeps 
 
 - The engine measures the full path without a last backslash. The message gives the measured length and the limit. It does not give the path.
 - A path with the `\\?\` or `\\.\` prefix is refused.
+- `Invoke-LabTest.ps1` checks the 148 limit before its UAC prompt and before Reserve.
 - The limits are fixed. They do not change when the `LongPathsEnabled` host setting is 1. Thus plain tools can open the evidence on each host.
 - Reason: Windows accepts a plain file path of 259 characters. The host-evidence export of a return adds 111 characters below the context path. A session adds `\preflight` (10 characters) for that return.
 - `Reserve-TestVm.ps1` has no artifacts path. After a refused direct entry, the lease is unchanged. Call the entry again with a shorter path. A refused Resume does not consume its recovery record.
@@ -167,7 +168,7 @@ Forwarders must stop if the canonical folder or capability is missing. They must
 
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
 Test-TestVmRunCheckpoint.ps1 checks the run checkpoint record, the removal at the checked return (order, checks, wait, retained and absent checkpoints, recovery) and the free-space gate with fake Hyper-V commands. It uses no VM. Each suite that reserves or returns replaces `Get-TestVmFreeSpace` with an ample fake value.
-Test-TestVmLabTest.ps1 checks `Invoke-LabTest.ps1` (the one-command attended cycle) and the installer example `examples/installer/scenario.ps1` with fake engine entries. It uses no VM and no elevation.
+Test-TestVmLabTest.ps1 checks `Invoke-LabTest.ps1` with `LabTest.Cycle.ps1` (the one-command attended cycle and its run folder) and the installer example `examples/installer/scenario.ps1` with fake engine entries. It uses no VM and no elevation.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
 Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of lab-slots.json.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
