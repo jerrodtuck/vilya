@@ -6,9 +6,14 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\TestVm.Common.ps1"
 . "$PSScriptRoot\TestVm.Runner.ps1"
 . "$PSScriptRoot\TestVm.Transport.ps1"
+. "$PSScriptRoot\TestVm.SessionEngine.ps1"
 $root=Join-Path $env:TEMP ('vilya-runcheckpoint-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root -Force|Out-Null
 function Get-TestVmStateRoot {$root}
+. "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+Use-TestVmFixtureAppData $root
+# Checkpoint-TestVm.ps1 compares the settings before it creates a checkpoint (#500).
+Write-TestVmFixtureSettings
 function Assert($Condition,[string]$Message){if(-not $Condition){throw "Assertion failed: $Message"}}
 function DeniedFor([scriptblock]$Action,[string]$Pattern){$message='';try{& $Action|Out-Null}catch{$message=$_.Exception.Message};Assert ($message -match $Pattern) "Expected denial matching '$Pattern'; observed '$message'"}
 
@@ -91,6 +96,15 @@ function New-ResumeParameters($Slot){
 function Set-LeaseState($Slot,[string]$State){$v=Get-Lease $Slot;$v.state=$State;Write-TestVmLease $Slot.Grant.ReservationPath $v}
 
 $cases=[ordered]@{
+ SessionCheckpointStep={
+  # #500: the session compared before Reserve, so a later change of the file does not stop its checkpoint step.
+  $s=New-Slot;Reset-Hv $s.Baseline
+  Write-TestVmFixtureSettings -Unchecked
+  try {
+   New-TestVmSessionCheckpoint ([pscustomobject]@{VmId=[string]$s.Id;BaselineCheckpointId=[string]$s.Baseline;CheckpointName='session-run'}) $s.Grant
+   Assert (((Get-Lease $s).run_checkpoints|ForEach-Object {$_.name}) -join ',' -ceq 'session-run') 'The session step creates and records its run checkpoint'
+  } finally {Write-TestVmFixtureSettings}
+ }
  T1RecordInOrder={
   $s=New-Slot;Reset-Hv $s.Baseline
   $first=New-TestVmRunCheckpointLocked -VmId $s.Id -BaselineCheckpointId $s.Baseline -ReservationPath $s.Grant.ReservationPath -Token $s.Grant.Token -Generation $s.Grant.Generation -RunCheckpointName 'run-a'
@@ -277,8 +291,8 @@ $cases=[ordered]@{
    $bad|Set-Content $file
    DeniedFor {Get-TestVmFreeSpaceMinimum Reserve $file;Get-TestVmFreeSpaceMinimum Return $file} 'refused'
   }
-  $shipped=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.json') -Raw|ConvertFrom-Json
-  Assert ($shipped.free_space_minimum_gb.reserve -eq 40 -and $shipped.free_space_minimum_gb.return -eq 10) 'Shipped lab-slots.json holds the reviewed minimums'
+  $shipped=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.example.json') -Raw|ConvertFrom-Json
+  Assert ($shipped.free_space_minimum_gb.reserve -eq 40 -and $shipped.free_space_minimum_gb.return -eq 10) 'The example file holds the lowest permitted minimums'
  }
 }
 $failed=0

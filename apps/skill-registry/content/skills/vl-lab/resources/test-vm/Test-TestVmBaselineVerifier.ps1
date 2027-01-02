@@ -6,6 +6,8 @@ $ErrorActionPreference='Stop'
 function Assert($condition,$message){if(-not $condition){Write-Host "FAIL $message";throw $message}}
 $root=Join-Path $env:TEMP ('vilya-baseline-verifier-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root|Out-Null
+. "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+Use-TestVmFixtureAppData $root
 $vmId=[guid]::NewGuid();$baselineId=[guid]::NewGuid();$secret='fixture-only-not-a-password'
 $expected=@{Slot='02';HostId=$env:COMPUTERNAME;GuestUser='lab-admin';VmId=[string]$vmId;VmName='narya-lab-fixture';BaselineCheckpointId=[string]$baselineId;BaselineCheckpointName='clean-fixture';GuestComputerName='LAB-FIXTURE'}
 $guestRoot='C:\ProgramData\NaryaTestRuns\'+[guid]::NewGuid().ToString('N')
@@ -69,14 +71,16 @@ try {
  $guestChecks=@($r.Evidence.Checks|Where-Object {$_.Name -in @('GuestRootContext','GuestRootAbsent') -and $_.Passed})
  Assert ($r.Result -eq $true -and $guestChecks.Count -eq 2 -and $r.Evidence.Context.GuestRoot -ceq $placeholder -and $placeholder -cne $guestRoot) 'Unstarted placeholder GuestRoot passes GuestRootContext and GuestRootAbsent'
 
- # Pinned names in the real slot file (#412). Evidence: #402 comments 7880632020 (slot 02) and 7881657012 (slot 01).
- $pinned=@{'01'='WINDEV2407EVAL';'02'='WINDEV2407EVAL'}
- $realSlots=Join-Path $PSScriptRoot 'lab-slots.json'
- $entries=@((Get-Content -LiteralPath $realSlots -Raw|ConvertFrom-Json).slots)
- Assert ($entries.Count -eq $pinned.Count) 'Real slot file holds the two pinned slots'
+ # The example file is complete and valid after the user replaces each example value (#500).
+ $example=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.example.json') -Raw|ConvertFrom-Json
+ $example.host_id=$env:COMPUTERNAME
+ foreach($entry in $example.slots){$entry.vm_id=[guid]::NewGuid().ToString();$entry.baseline_checkpoint_id=[guid]::NewGuid().ToString()}
+ $filled=Join-Path $root 'filled.json';$example|ConvertTo-Json -Depth 5|Set-Content -LiteralPath $filled -Encoding UTF8
+ $entries=@($example.slots)
+ Assert ($entries.Count -eq 2) 'The example file holds two slots'
  foreach($entry in $entries){
-  $slot=Get-TestVmLabSlot ([guid]$entry.vm_id) $realSlots
-  Assert ($pinned.ContainsKey($slot.Slot) -and $slot.GuestComputerName -ceq $pinned[$slot.Slot]) "Slot $($slot.Slot) returns its pinned guest computer name"
+  $slot=Get-TestVmLabSlot ([guid]$entry.vm_id) $filled
+  Assert ($slot.Slot -ceq $entry.slot -and $slot.GuestComputerName -ceq 'EXAMPLE-GUEST') "Slot $($slot.Slot) returns its pinned guest computer name"
  }
 
  foreach($case in @(

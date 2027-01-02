@@ -94,7 +94,7 @@ describe("Cursor REST chip monitor (#223)", () => {
 
 describe("GraphQL quota hygiene (#233)", () => {
   it("exports shared doctrine covering bucket, skip-when-zero, and main-clone worker", () => {
-    expect(GRAPHQL_QUOTA_DOCTRINE).toContain("share one user GraphQL bucket");
+    expect(GRAPHQL_QUOTA_DOCTRINE).toContain("share its GraphQL limit");
     expect(GRAPHQL_QUOTA_DOCTRINE).toContain("graphql.remaining == 0");
     expect(GRAPHQL_QUOTA_DOCTRINE).toContain("never poll gh project item-list");
     expect(GRAPHQL_QUOTA_DOCTRINE).toContain("pulls?head=");

@@ -7,6 +7,10 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\TestVm.SessionIO.ps1"
 $root=Join-Path $env:TEMP ('vilya-recovery-'+[guid]::NewGuid().ToString('N'))
 function Get-TestVmStateRoot {$root}
+. "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+Use-TestVmFixtureAppData $root
+# Checkpoint-TestVm.ps1 compares first; a checked file keeps each checkpoint denial below about the reservation (#500).
+Write-TestVmFixtureSettings
 function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]1TB}} # #424 gate: fake measurement, ample space
 function Assert($condition,$message){if(-not $condition){Write-Host $message;throw $message}}
 function Denied([scriptblock]$Action){$denied=$false;try{& $Action|Out-Null}catch{$denied=$true};Assert $denied 'Expected denied recovery'}
@@ -16,7 +20,7 @@ $script:calls=@();$script:fail='';$script:probe=$false
 # A ReturnOnly grant refuses an ordinary grant check, a run checkpoint and scenario entry.
 function Assert-ReturnOnlyGuards($Context){
  Denied {Assert-TestVmGrant $Context.VmId $Context.ReservationPath $Context.Token $Context.Generation $Context.CheckpointId}
- Denied {& "$PSScriptRoot\Checkpoint-TestVm.ps1" -VmId $Context.VmId -BaselineCheckpointId $Context.CheckpointId -ReservationPath $Context.ReservationPath -Token $Context.Token -Generation $Context.Generation -RunCheckpointName fixture}
+ DeniedFor {& "$PSScriptRoot\Checkpoint-TestVm.ps1" -VmId $Context.VmId -BaselineCheckpointId $Context.CheckpointId -ReservationPath $Context.ReservationPath -Token $Context.Token -Generation $Context.Generation -RunCheckpointName fixture} 'Reservation path mismatch|not the file that last passed the slot check'
  $script:probe=$true
  try {
   $probeOutput=Join-Path $root ([guid]::NewGuid().ToString('N'))
@@ -42,6 +46,7 @@ function New-UnstartedObservation($Changes,[switch]$Broad){
 function Write-UnstartedJournal($CheckpointId){Write-TestVmJournal $journal @{State='Clean';CheckpointId=[string]$CheckpointId;Artifacts=$root};$record.journal_hash=(Get-FileHash $journal).Hash}
 function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){
  if(-not $script:probe){$script:calls+=$Action}
+ if($Action -eq 'Restore'){$script:restored+="$($Context.VmId)|$($Context.CheckpointId)"}
  if($Action -eq $script:fail){throw 'Fixture failure'}
  if($Action -eq 'Export'){
   Assert-ReturnOnlyGuards $Context
@@ -71,8 +76,8 @@ try {
  $scenario=Join-Path $root 'scenario.ps1';'exit 0'|Set-Content $scenario
  $payload=Join-Path $root 'payload.bin';'fixture'|Set-Content $payload
  $credential=[pscredential]::new('fixture',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))
- foreach($case in @('Blocked','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Retained','RetainedChanged','RetainedVerifier','RetainedBroadAcl','RetainedReceiptSwap','Unstarted','UnstartedRefusals','UnstartedAtLimit','UnstartedFalseVerifier','UnstartedRestoreFail','UnstartedReadyFail')|Where-Object {-not $Only -or $_ -in $Only}){
-  $script:calls=@();$script:fail=''
+ foreach($case in @('Blocked','SettingsChanged','Expired','FailedExport','FalseVerifier','PreAbsent','PrePresent','PreExportFail','PreReadbackFail','OffSuccess','OffReadyFail','OffExportFail','OffInterval','Retained','RetainedChanged','RetainedVerifier','RetainedBroadAcl','RetainedReceiptSwap','Unstarted','UnstartedRefusals','UnstartedAtLimit','UnstartedFalseVerifier','UnstartedRestoreFail','UnstartedReadyFail')|Where-Object {-not $Only -or $_ -in $Only}){
+  $script:calls=@();$script:fail='';$script:restored=@()
   $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:fakeBaseline=$baseline
   $g=New-TestVmReservation $id $baseline fixture/repo 402 fixture $case ([datetime]::UtcNow.AddHours(1))
   $v=Read-TestVmLease $g.ReservationPath
@@ -349,7 +354,26 @@ try {
     Assert ((Get-FileHash $g.ReservationPath).Hash -eq $blockedHash) 'A consumed unstarted record cannot start a second return'
    }
   }else{
+   if($case -eq 'SettingsChanged'){
+    # #500: after Reserve the settings name a different VM and baseline. Resume takes its pair from the lease, not from the file.
+    $otherVm=[guid]::NewGuid();$otherBaseline=[guid]::NewGuid()
+    Write-TestVmFixtureSettings -VmId $otherVm -BaselineId $otherBaseline -Unchecked
+    $priorHash=(Get-FileHash $g.ReservationPath).Hash
+    foreach($pair in @(@{Vm=$otherVm;Baseline=$baseline;Pattern='Reservation path mismatch'},@{Vm=$id;Baseline=$otherBaseline;Pattern='Recovery ownership mismatch'})){
+     $bad=$parameters.Clone();$bad.VmId=$pair.Vm;$bad.BaselineCheckpointId=$pair.Baseline
+     $bad.Context=$context.Clone();$bad.Context.VmId=$pair.Vm;$bad.Context.CheckpointId=$pair.Baseline
+     DeniedFor {Resume-TestVmReturn @bad} $pair.Pattern
+    }
+    Assert ((Get-FileHash $g.ReservationPath).Hash -eq $priorHash -and -not $script:restored.Count) 'Resume refuses a pair that the lease did not record, with no change'
+    $script:calls=@()
+   }
    Resume-TestVmReturn @parameters
+   if($case -eq 'SettingsChanged'){
+    Assert (($script:restored -join ';') -ceq "$id|$baseline") "Resume reverts only the leased VM and baseline; observed '$($script:restored -join ';')'"
+    $used=(Read-TestVmLease $g.ReservationPath).lab_settings_at_return
+    Assert ($used.checked -eq $false -and $used.settings_sha256 -ceq (Get-FileHash (Get-TestVmLabSettingsPath)).Hash -and $used.note -match 'not the file that passed') 'The return records the hash and says that the file is not the checked one'
+    Write-TestVmFixtureSettings
+   }
    Assert ((Get-TestVmReservation $id).state -eq 'Available') 'Checked recovery releases only after verifier'
    if($isRetained){
     Assert (($script:calls -join ',') -eq 'Inspect,Restore,Ready') 'Retained verified export replaces Export; Restore and Ready repeat'

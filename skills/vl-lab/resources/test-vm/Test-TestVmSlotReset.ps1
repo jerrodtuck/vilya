@@ -14,6 +14,8 @@ $entry=Join-Path $PSScriptRoot 'Reset-LabSlot.ps1'
 $root=Join-Path $env:TEMP ('vilya-slotreset-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root -Force|Out-Null
 function Get-TestVmStateRoot {Join-Path $root 'state'}
+. "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+Use-TestVmFixtureAppData $root
 function Assert($Condition,[string]$Message){if(-not $Condition){throw "Assertion failed: $Message"}}
 function DeniedFor([scriptblock]$Action,[string]$Pattern){$message='';try{& $Action|Out-Null}catch{$message=$_.Exception.Message};Assert ($message -match $Pattern) "Expected denial matching '$Pattern'; observed '$message'"}
 
@@ -73,6 +75,8 @@ function New-Fixture([string[]]$Below=@(),[switch]$Chain,[string]$HostId=$env:CO
  $F.Facts=@{Elevated=$true;NonInteractive=@();CallerScripts=@()}
  $F.LogRoot=Join-Path $case 'resets';$F.SlotsPath=Join-Path $case 'lab-slots.json';$F.CredentialPath=Join-Path $case 'credentials\fixture.bin'
  [ordered]@{version=1;host_id=$HostId;guest_user='lab-admin';slots=@([ordered]@{slot='01';vm_id=[string]$F.VmId;vm_name=$F.VmName;baseline_checkpoint_id=[string]$F.BaselineId;baseline_checkpoint_name=$F.BaselineName;guest_computer_name=$null})}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath $F.SlotsPath -Encoding UTF8
+ # The record of a passed slot check (#500).
+ Write-TestVmLabCheckRecord $F.SlotsPath (Get-FileHash -LiteralPath $F.SlotsPath).Hash
  Save-TestVmCredentialFile $F.CredentialPath ([pscredential]::new('lab-admin',(ConvertTo-SecureString 'fixture-only' -AsPlainText -Force))) $F.VmId
  $F.LeasePath=Get-TestVmLeasePath $F.VmId
 }
@@ -308,6 +312,18 @@ $cases=[ordered]@{
   Assert ($r.Output -match 'Keep: side-branch \(not below the baseline\)') 'The output names the kept side branch'
   $journalAt=$r.Output.IndexOf('Journal: Dirty, run fixture-run.');$firstChange=$r.Output.IndexOf('Step Restore')
   Assert ($journalAt -ge 0 -and $firstChange -gt $journalAt) 'The Dirty journal is printed before the first change'
+ }
+ S16UncheckedSettingsRefused={
+  New-Fixture -Below 'run-a';Set-FixtureLease Blocked;$before=Get-LeaseHash
+  Add-Content -LiteralPath $F.SlotsPath -Value ' '
+  $r=Invoke-Reset -Force
+  Assert-Refused $r 'Reset refused: Lab settings .* are not the file that last passed the slot check on this computer\. Run the read-only slot check, Test-TestVmLabSlots\.ps1'
+  Assert-Unchanged $before 'S16' -NoTransport
+  Write-TestVmLabCheckRecord $F.SlotsPath (Get-FileHash -LiteralPath $F.SlotsPath).Hash
+  $r=Invoke-Reset
+  Assert-Released $r 8 'S16 after the slot check'
+  $log=Get-Content -LiteralPath $r.Result.LogFile -Raw|ConvertFrom-Json
+  Assert ($log.lab_settings_sha256 -ceq (Get-FileHash -LiteralPath $F.SlotsPath).Hash) 'The reset log holds the settings hash'
  }
  S15FreeSpaceDoesNotStopReset={
   New-Fixture -Below 'run-a';Set-FixtureLease Blocked;$script:freeBytes=[long]1GB;$script:freeCalls=0

@@ -3,6 +3,8 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\TestVm.Runner.ps1"
 $root=Join-Path $env:TEMP ('vilya-lease-'+[guid]::NewGuid().ToString('N'))
 function Get-TestVmStateRoot {$root}
+. "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+Use-TestVmFixtureAppData $root
 function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]1TB}} # #424 gate: fake measurement, ample space
 function Assert($condition,$message){if(-not $condition){throw $message}}
 function Denied([scriptblock]$action){$denied=$false;try{& $action|Out-Null}catch{$denied=$true};Assert $denied 'Expected denial'}

@@ -1,22 +1,25 @@
 # Free-space gate for Reserve and each checked return (#424). It reads only; it changes no VM, lease or file.
 # A run checkpoint and a full run each need space, so a cycle must not start on a nearly full volume.
 Set-StrictMode -Version Latest
+. "$PSScriptRoot\TestVm.Common.ps1"
 
-# Minimums in GB (1 GB = 2^30 bytes). lab-slots.json can set other host values under free_space_minimum_gb.
+# Minimums in GB (1 GB = 2^30 bytes). The lab settings can set higher values under free_space_minimum_gb.
+# The values here are also the lowest permitted values (#500).
 function Get-TestVmFreeSpaceMinimum {
- param([Parameter(Mandatory)][ValidateSet('Reserve','Return')][string]$Stage,[string]$SlotsPath=(Join-Path $PSScriptRoot 'lab-slots.json'))
+ param([Parameter(Mandatory)][ValidateSet('Reserve','Return')][string]$Stage,[string]$SlotsPath=(Get-TestVmLabSettingsPath))
  $defaults=@{Reserve=40;Return=10}
  $default=[pscustomobject]@{Stage=$Stage;MinimumGB=[double]$defaults[$Stage];Source='CodeDefault'}
  if(-not (Test-Path -LiteralPath $SlotsPath -PathType Leaf)){return $default}
  $data=Get-Content -LiteralPath $SlotsPath -Raw -ErrorAction Stop|ConvertFrom-Json
  $block=$data.PSObject.Properties['free_space_minimum_gb']
  if(-not $block){return $default}
- if($block.Value -isnot [pscustomobject]){throw 'Invalid free_space_minimum_gb in lab-slots.json; the call is refused.'}
- foreach($name in @($block.Value.PSObject.Properties | ForEach-Object {$_.Name})){if($name -cnotin @('reserve','return')){throw 'Unknown free_space_minimum_gb key in lab-slots.json; the call is refused.'}}
+ if($block.Value -isnot [pscustomobject]){throw "Invalid free_space_minimum_gb in lab-slots.json ($SlotsPath); the call is refused."}
+ foreach($name in @($block.Value.PSObject.Properties | ForEach-Object {$_.Name})){if($name -cnotin @('reserve','return')){throw "Unknown free_space_minimum_gb key in lab-slots.json ($SlotsPath); the call is refused."}}
  $entry=$block.Value.PSObject.Properties[$Stage.ToLowerInvariant()]
  if(-not $entry){return $default}
  $value=$entry.Value
- if(($value -isnot [int] -and $value -isnot [long] -and $value -isnot [double] -and $value -isnot [decimal]) -or [double]::IsNaN([double]$value) -or [double]$value -le 0 -or [double]$value -gt 100000){throw "Invalid free-space minimum for $Stage in lab-slots.json; the call is refused."}
+ if(($value -isnot [int] -and $value -isnot [long] -and $value -isnot [double] -and $value -isnot [decimal]) -or [double]::IsNaN([double]$value) -or [double]$value -le 0 -or [double]$value -gt 100000){throw "Invalid free-space minimum for $Stage in lab-slots.json ($SlotsPath); the call is refused."}
+ if([double]$value -lt $defaults[$Stage]){throw "Invalid free-space minimum for $Stage in lab-slots.json ($SlotsPath): the lowest permitted value is $($defaults[$Stage]) GB; the call is refused."}
  [pscustomobject]@{Stage=$Stage;MinimumGB=[double]$value;Source='lab-slots.json'}
 }
 

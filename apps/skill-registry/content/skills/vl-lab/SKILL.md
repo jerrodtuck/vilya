@@ -32,11 +32,21 @@ Explicit formats and fixed output contracts win; presentation grants no new auth
 Resolve the complete installed skill folder. All hosts use its `resources/test-vm` directory as the single executable implementation.
 The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1`, `Checkpoint-TestVm.ps1`, `Invoke-TestVm.ps1`, `Complete-TestVmReservation.ps1` and `Reconcile-TestVmReservation.ps1`, exceptional `Resume-TestVmReturn.ps1` and the operator-only `Reset-LabSlot.ps1`.
 Read the [execution contract](resources/test-vm/README.md) before invocation. Product configuration supplies exact host, VM, baseline, approved scenario and artifact paths.
-For slots 01 and 02 the default verifier is the shipped standard baseline verifier, `resources/test-vm/TestVm.BaselineVerifier.ps1`, with the reviewed slot values in `resources/test-vm/lab-slots.json`.
+For each slot of the lab settings the default verifier is the shipped standard baseline verifier, `resources/test-vm/TestVm.BaselineVerifier.ps1`.
 A product writes its own reviewed verifier only when it needs extra checks. That verifier must meet the same contract.
 Use elevated Windows PowerShell 5.1 with Hyper-V and PowerShell Direct. Without the authorized host route, STOP before reservation or mutation.
 Vilya owns this engine. Anor product scenarios remain product-owned. The 2026-12-20 [consumer check](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882658639) found one legacy copy, Anor `scripts/test-vm/`. It changes VMs with no reservation check and does not forward to this engine. That gap is open with the Anor board on [anor #825](https://github.com/jerrodtuck/anor/issues/825) ([finding](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882662028)). CygNetMCP has no VM mutator; its seats run this engine directly. The `jestrion` organization is not verified. On that date the host skill folders did not hold this skill; the operator install and its readback are owed on [#413](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882653154).
 Never use those legacy copies to bypass canonical ownership or a host gate.
+
+## Lab settings
+
+The values of your lab are in `%LOCALAPPDATA%\Vilya\Lab\lab-slots.json` on the lab computer, not in the skill.
+The guide section "Settings of your lab" tells you how to make the file.
+Only the operator changes the settings file, or a lab session in a turn where the operator is present and named the change.
+A worker or a chip never writes it. A worker that finds a wrong entry stops and reports on the owning issue.
+After each change, run the read-only slot check, `resources/test-vm/Test-TestVmLabSlots.ps1`.
+`Reserve`, `Invoke`, `Checkpoint`, the session start and `Reset-LabSlot.ps1` stop when the file is not the file that last passed that check on this computer.
+`Complete` and `Resume` do not compare. They revert only the VM and the baseline that the lease recorded.
 
 ## Status and reservation
 
@@ -52,7 +62,7 @@ Project safe owner/issue/window/run/state to the board. Failed publication retai
 
 There are two documented entries; the execution contract section "Which entry to use" has the table.
 For a product scenario run with a protected plan, use `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>`. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
-For an attended Vilya baseline or maintenance cycle, use the canonical entries with the standard verifier: Reserve, Checkpoint, guarded Ready, Invoke with `-NamePrefix 'narya-lab-'`, Complete.
+For an attended Vilya baseline or maintenance cycle, use the canonical entries with the standard verifier: Reserve, Checkpoint, guarded Ready, Invoke with `-NamePrefix` set to the name prefix of your lab VMs, Complete.
 `resources/test-vm/Invoke-LabTest.ps1` runs that attended cycle as one command with one UAC prompt; the [lab runbook](https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md) shows how to run it.
 
 Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
@@ -80,7 +90,7 @@ No VM creation/deletion, baseline replacement, force recovery or provisioning fo
 ## Return and release
 
 Export required evidence before reset. Under the same reservation restore the selected approved baseline, then verify actual guest readiness, baseline-specific inventory and disk-chain integrity. A successful command exit alone proves neither restore nor readiness.
-The standard verifier does these checks for slots 01 and 02. It writes its evidence into the run's own artifacts folder from Context.
+The standard verifier does these checks for each slot of the lab settings. It writes its evidence into the run's own artifacts folder from Context.
 After the verification passes, the return removes the run checkpoints that this run recorded, newest first, and verifies again. It removes only a recorded leaf checkpoint that is not a baseline and not the current parent. It retains and records any other.
 Each return refuses below the configured free-space minimum before it writes Returning.
 Only after all checks pass mark Available and relinquish the grant. Failed export, failed restore, failed removal, interruption or uncertain verification retains Blocked/unavailable ownership; no automatic force or retry.
@@ -88,7 +98,7 @@ Guest rollback does not undo external CygNet/database/service writes. Product ow
 
 ## Operator reset
 
-`Reset-LabSlot.ps1 -Slot 01` (or `-Slot 02`) is the operator's reset path for a lab slot on this host ([#429](https://github.com/jerrodtuck/vilya/issues/429)). Read the execution contract section "Operator reset".
+`Reset-LabSlot.ps1 -Slot <slot>` is the operator's reset path for a lab slot on this host ([#429](https://github.com/jerrodtuck/vilya/issues/429)). Read the execution contract section "Operator reset".
 Only the operator runs it, directly at an interactive elevated Windows PowerShell console. A session plan, a scenario and a worker script never call it. A worker never runs it or asks for it in a brief.
 The operator can also test by hand in Hyper-V Manager ([lab runbook](https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md), "Quick manual test"). That test has no reservation. An agent never does it.
 The command refuses without elevation, in a non-interactive host and when a script calls it. A refusal changes nothing.
