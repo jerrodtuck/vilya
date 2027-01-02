@@ -11,6 +11,7 @@ codex-prerequisites: "Complete folder, approved run, configured Windows host and
 
 Use `$vl-lab` on Codex or `/vl-lab` on Claude Code and Cursor.
 Read the actual host adapter: [Codex](references/codex.md), [Claude Code](references/claude-code.md), [Cursor](references/cursor.md).
+In a lab session, read the [lab session rule](references/lab-session.md) first and follow it.
 Installation does not allocate a VM or authorize a run.
 
 Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.

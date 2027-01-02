@@ -197,7 +197,8 @@ A run on the shared lab VM is not a chip. The worker prepares the change, and
 states on the issue the run that is necessary and the evidence to collect. A
 separate session in the main clone, which the operator opens, starts the run. The
 orchestrator does not start it. The orchestrator asks the operator for that
-session with an operator ask on the issue. Not exercised on Cursor or Codex.
+session with an operator ask on the issue. The ask carries the paste text of the
+[lab session rule](../vl-lab/references/lab-session.md), filled in. Not exercised on Cursor or Codex.
 
 A chip stops only a process that it started. A chip never stops, kills or restarts a shared host, and a brief can name no exception. Your role stays
 dispatch → monitor → verify-the-claim. Exception: single-command state checks
