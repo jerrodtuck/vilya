@@ -76,3 +76,12 @@ test('rename out of shared delivery keeps old-path consumers; deletion keeps reg
   assert.ok(result.paths.includes('docs/moved.md'));
   assert.ok(result.paths.includes(registry));
 });
+
+test('R8 (#430) a change to docs/lab/RUNBOOK.md selects the registry and skills checks; other lab docs stay docs-only', t => {
+  const f = history(t, []);
+  f.write('docs/lab/RUNBOOK.md');
+  const runbook = f.commit();
+  assert.deepEqual(selection(f, runbook), { lint: false, registry: true, skills: true, tooling: false });
+  f.write('docs/lab/notes.md');
+  assert.deepEqual(selection(f, f.commit(), 'pull_request', runbook), { lint: false, registry: false, skills: false, tooling: false });
+});

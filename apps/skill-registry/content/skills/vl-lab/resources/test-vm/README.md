@@ -65,6 +65,7 @@ A check that fails writes no record and keeps the earlier record. The file is ch
 | Entry | Compares the file with the record |
 | --- | --- |
 | `Reserve-TestVm.ps1`, `Invoke-TestVm.ps1`, `Checkpoint-TestVm.ps1`, `Reset-LabSlot.ps1` | Yes, before a lease write and a VM action |
+| `Invoke-LabTest.ps1` | Yes, before the UAC prompt and before the reservation. `-CheckOnly` reports it as a problem. |
 | `Invoke-TestVmSession.ps1` | Yes, one time, before the reservation. `-PreflightOnly` and the session's own return do not compare. |
 | `Complete-TestVmReservation.ps1`, `Resume-TestVmReturn.ps1` | No. The VM and the baseline are those that the lease recorded at `Reserve`, and a different pair is refused. |
 | `Get-TestVmReservation.ps1`, `Reconcile-TestVmReservation.ps1`, the slot check | No. They only read the lease and the host. |
@@ -98,7 +99,7 @@ Each cycle entry has a maximum artifacts path length: 138 characters for a sessi
 | Cycle | Entry | Verifier |
 | --- | --- | --- |
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
-| Attended baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for each slot of the lab settings |
+| Attended baseline or maintenance cycle | The canonical entries below, in one elevated session. Its one-command form is `Invoke-LabTest.ps1` (see the lab runbook `docs/lab/RUNBOOK.md`) | Standard baseline verifier for each slot of the lab settings |
 | Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot <slot>` (see Operator reset) | Standard baseline verifier for each slot of the lab settings |
 
 ### Networked run
@@ -116,6 +117,7 @@ A slot has no network by default. A networked run reaches the lab hosts that the
 | `Invoke-TestVm.ps1` | `-NetworkRequest <link to the operator ask>` |
 | `Invoke-TestVmSession.ps1` | The optional plan block `"network": { "request": "<link to the operator ask>" }` |
 
+`Invoke-LabTest.ps1` has no request option: its run has no network.
 Without a request, the engine does not connect the adapter, also on a slot with the key. The engine records the link in the evidence and does not read it.
 A request on a slot without the key, or with settings that did not pass the slot check, is refused. The refusal changes no VM and no lease.
 
@@ -148,6 +150,7 @@ The refusal comes before a lock, a lease write and a VM action. The lease keeps 
 
 - The engine measures the full path without a last backslash. The message gives the measured length and the limit. It does not give the path.
 - A path with the `\\?\` or `\\.\` prefix is refused.
+- `Invoke-LabTest.ps1` checks the 148 limit before its UAC prompt and before Reserve.
 - The limits are fixed. They do not change when the `LongPathsEnabled` host setting is 1. Thus plain tools can open the evidence on each host.
 - Reason: Windows accepts a plain file path of 259 characters. The host-evidence export of a return adds 111 characters below the context path. A session adds `\preflight` (10 characters) for that return.
 - `Reserve-TestVm.ps1` has no artifacts path. After a refused direct entry, the lease is unchanged. Call the entry again with a shorter path. A refused Resume does not consume its recovery record.
@@ -179,6 +182,7 @@ Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 
 The start step uses the same grant-bound `Ready` operation that Complete uses. It starts the guest and waits for its heartbeat.
 `Complete-TestVmReservation.ps1` leaves the guest Running at the approved baseline, because its Ready step starts the guest before Verify.
 Do not stop the guest after release. A stop after release has no grant.
+A guest with a Windows evaluation image shuts itself down about 60 minutes after it boots, so a scenario and its return must end within about 55 minutes of the last boot (#424 comment 7902408180). `Invoke-LabTest.ps1` refuses a `-ScenarioTimeoutSeconds` above 3000.
 
 The attended default ResetPolicy is Before: Complete owns checked final return. Explicit BeforeAndAfter remains compatible but may remove guest evidence before a later Complete; do not use it for an attended return.
 The existing runner parameters supply ScenarioPath, PayloadPath, CheckpointName, exact VmName/VmId, Credential, ArtifactsPath and GuestOnly.
@@ -286,6 +290,8 @@ Forwarders must stop if the canonical folder or capability is missing. They must
 
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
 Test-TestVmRunCheckpoint.ps1 checks the run checkpoint record, the removal at the checked return (order, checks, wait, retained and absent checkpoints, recovery) and the free-space gate with fake Hyper-V commands. It uses no VM. Each suite that reserves or returns replaces `Get-TestVmFreeSpace` with an ample fake value.
+Test-TestVmLabTest.ps1 checks `Invoke-LabTest.ps1` with `LabTest.Cycle.ps1` (the one-command attended cycle and its run folder) with fake engine entries. It uses no VM and no elevation.
+Test-TestVmInstallerExample.ps1 checks the installer example `examples/installer/scenario.ps1` with fake installers. It uses no VM.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
 Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of the lab settings. Test-TestVmLabSettings.ps1 checks the settings messages, the compare, the record output and the return with fake Hyper-V commands and a temporary folder.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
