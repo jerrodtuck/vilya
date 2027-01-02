@@ -93,6 +93,8 @@ It prints the VM name, the lease state and generation, the VM state, the name of
 
 If it reports that it cannot read the VM or the lease, run the same command as a member of Hyper-V Administrators or in an elevated window. It still changes nothing.
 
+If it reports that a run is in progress, another process holds the VM. Check again after that run ends. A check during a run fails with exit code 1, and it can also report that the current checkpoint and disk are not the baseline.
+
 ## Test an installer and roll back
 
 `Invoke-LabTest.ps1` does one complete run with one command. It reserves the slot, makes a run checkpoint, starts the VM, runs your scenario and exports the results. Then it restores the baseline, verifies it and releases the slot.

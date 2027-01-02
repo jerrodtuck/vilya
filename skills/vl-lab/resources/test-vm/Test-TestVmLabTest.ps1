@@ -41,7 +41,7 @@ try {
         Set-Content -LiteralPath $credentialPath -Value 'fake'
         $script:F = @{
             Calls = New-Object System.Collections.Generic.List[string]; Elevations = New-Object System.Collections.Generic.List[object]
-            Admin = $true; Group = $false; DenyOnly = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
+            LeaseError = $null; Admin = $true; Group = $false; DenyOnly = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
             Checkpoints = @([pscustomobject]@{ Name = 'example-parent'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
             FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0; SameNameVms = 1; SameNameBaselines = 1; ConnectedAdapters = 0
         }
@@ -63,7 +63,7 @@ try {
     function Invoke-LabEntry([string]$Name, [hashtable]$Parameters) {
         $F = $script:F; $F.Calls.Add($Name)
         switch ($Name) {
-            'Get-TestVmReservation' { [pscustomobject]@{ state = $F.State; generation = $F.Generation; owner_repo = 'jerrodtuck/vilya'; issue = 'test'; run = $F.Run; expires_utc = '2026-12-22T00:00:00Z' } }
+            'Get-TestVmReservation' { if ($F.LeaseError) { throw $F.LeaseError }; [pscustomobject]@{ state = $F.State; generation = $F.Generation; owner_repo = 'jerrodtuck/vilya'; issue = 'test'; run = $F.Run; expires_utc = '2026-12-22T00:00:00Z' } }
             'Reserve-TestVm' { $F.State = 'Reserved'; $F.Generation++; $F.Run = $Parameters.Run; [pscustomobject]@{ ReservationPath = 'fixture-lease'; Token = $F.Token; Generation = $F.Generation } }
             'Checkpoint-TestVm' {
                 Assert ($Parameters.Token -ceq $F.Token) 'Checkpoint receives the grant token'
@@ -206,6 +206,18 @@ try {
     Assert ($refused -match 'member of the Hyper-V Administrators group') "L19 neither right: the refusal names the group (got '$refused')"
     Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L19 neither right: nothing runs'
     Write-Host 'PASS L19 the host right needs no UAC prompt; no right is refused'
+
+    # L20 A check during another run: the engine lock is held. The message says so, gives no elevation advice and keeps exit code 1.
+    $held = 'VM is reserved by another process (possibly another repository).'
+    Assert ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestVm.Runner.ps1') -Raw).Contains($held)) 'L20 prior: this is the engine message of a held VM lock'
+    Reset-Fixture; $script:F.LeaseError = $held
+    $code = Invoke-Lab @{ CheckOnly = $true }
+    Assert ($code -eq 1 -and $script:out -match 'A run is in progress: another process holds this VM, so the lease was not read\. Check again after it ends\.') "L20 held lock (got $code)"
+    Assert ($script:out -notmatch 'elevated window') 'L20 no elevation advice for a held lock'
+    Reset-Fixture; $script:F.LeaseError = 'fixture read failure'
+    $code = Invoke-Lab @{ CheckOnly = $true }
+    Assert ($code -eq 1 -and $script:out -match 'The lease status could not be read \(fixture read failure\)') 'L20 another failure keeps its message'
+    Write-Host 'PASS L20 a check during a run says that a run is in progress'
 
     # L7 A unique token from the fake Reserve is in no evidence file and not in the output, also when an error message holds it.
     Reset-Fixture; $script:F.CompleteError = "fixture failure $($script:F.Token)"

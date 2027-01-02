@@ -130,7 +130,11 @@ function Test-LabStartState($SlotInfo, [string]$Run) {
     }
     $lease = $null
     try { $lease = Get-LabLease $SlotInfo.VmId; if ($lease.State -ne 'Available') { $problems.Add("Lease is $($lease.State); it must be Available.") } }
-    catch { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check as a member of the Hyper-V Administrators group or in an elevated window; it still changes nothing. A slot that was never reserved has no lease file: the operator runs the operator reset on it one time first.") }
+    catch {
+        # The engine's VM lock is held: a run is in progress, so other rights do not help.
+        if ($_.Exception.Message -like '*reserved by another process*') { $problems.Add("A run is in progress: another process holds this VM, so the lease was not read. Check again after it ends.") }
+        else { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check as a member of the Hyper-V Administrators group or in an elevated window; it still changes nothing. A slot that was never reserved has no lease file: the operator runs the operator reset on it one time first.") }
+    }
     # The engine reads the credential only after Reserve, so the same read is made here. It changes nothing.
     try { $null = Get-TestVmCredentialFile (Get-LabCredentialPath $SlotInfo.VmId) $SlotInfo.GuestUser $SlotInfo.VmId } catch { $problems.Add($_.Exception.Message) }
     # The engine's own gate: the same measurement and the same minimum as Reserve (the lab settings, #424).
