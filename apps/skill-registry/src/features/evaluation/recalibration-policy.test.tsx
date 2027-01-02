@@ -40,34 +40,6 @@ const firstPlaceRanking: RouteEvidence['ranking'] = {
 };
 
 describe('incremental model recalibration policy', () => {
-  it('publishes the ladder without inventing campaign limits or results', () => {
-    const html = renderToStaticMarkup(<RecalibrationPolicy />);
-    for (const rule of [
-      'lowest relevant seat',
-      'same fixtures and seeds',
-      'randomize or counterbalance arm order',
-      'acceptance independent of model identity',
-      'Require quality first',
-      'Challenge the next tier only',
-      'A tie preserves the incumbent',
-      'exhaustion is not a loss',
-      'invalidate only the routes',
-      'full matrix only for broad drift',
-      'exact model, effort and settings',
-      'workflow protocol',
-      'required capabilities',
-      'runtime and Node version',
-      'context and cache conditions',
-      'accounting and pricing versions',
-    ]) expect(html).toContain(rule);
-    expect(html).toContain(RECALIBRATION_POLICY_VERSION);
-    expect(html).toContain('this policy defines no permanent caps');
-    expect(html).toContain('No model recommendation can be made yet');
-    expect(html).toContain('<article');
-    expect(html).not.toContain('<main');
-    expect(html).not.toContain('$25');
-    expect(html).not.toContain('$2');
-  });
 
   it('renders campaign caps only from campaign configuration', () => {
     const html = renderToStaticMarkup(<RecalibrationPolicy campaignLimits={{

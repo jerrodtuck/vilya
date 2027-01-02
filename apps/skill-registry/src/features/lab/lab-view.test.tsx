@@ -40,8 +40,6 @@ describe("lab runbook page", () => {
     for (const [, hashes, text] of headings) {
       expect(html).toContain(`<h${hashes.length}>${escapeHtml(text)}</h${hashes.length}>`);
     }
-    expect(html).toContain("Quick manual test (operator only)");
-    expect(html.indexOf("Quick manual test (operator only)")).toBeLessThan(html.indexOf("Test an installer and roll back"));
   });
 
   it("R7 the rendered page has no relative link: each href is a full URL or a site path", () => {

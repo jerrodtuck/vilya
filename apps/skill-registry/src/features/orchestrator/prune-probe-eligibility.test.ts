@@ -1,6 +1,4 @@
 // #287: gated Cursor probe eligibility for /vl-prune — not arbitrary BoN pools.
-import fs from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   branchLooksLikeProbe,
@@ -8,19 +6,6 @@ import {
   isCursorProbeCandidate,
   isUnderCursorRepoWorktrees,
 } from "./prune-probe-eligibility";
-
-function readPruneSkill(): string {
-  const bundled = path.resolve(
-    process.cwd(),
-    "content/skills/vl-prune/SKILL.md",
-  );
-  const monorepo = path.resolve(
-    process.cwd(),
-    "../../skills/vl-prune/SKILL.md",
-  );
-  const skillPath = fs.existsSync(bundled) ? bundled : monorepo;
-  return fs.readFileSync(skillPath, "utf8");
-}
 
 describe("prune probe eligibility (#287)", () => {
   it("recognizes cursor worktrees root under repo (Win + POSIX)", () => {
@@ -93,16 +78,5 @@ describe("prune probe eligibility (#287)", () => {
       branch: "probe/x",
     };
     expect(isCursorProbeCandidate(claudeTree)).toBe(false);
-  });
-
-  it("skill teaches eligible (probe) + carve-out honesty", () => {
-    const skill = readPruneSkill();
-    expect(skill).toContain("eligible (probe)");
-    expect(skill).toContain("### 3a. Gated Cursor probes (#287)");
-    expect(skill).toContain("isCursorProbeCandidate");
-    expect(skill).toContain("**Do not** prune arbitrary Best-of-N");
-    expect(skill).toContain("*-probe-*");
-    expect(skill).toContain("probe/*");
-    expect(skill).toContain("**arbitrary** Cursor Parallel / Best-of-N pools");
   });
 });

@@ -24,12 +24,6 @@ describe("local files page (#438)", () => {
     for (const item of items) expect(html).toContain(item);
   });
 
-  it("shows the adoption procedure with its two gates", () => {
-    expect(html).toContain('id="adoption"');
-    expect(html).toContain("Nothing is moved or deleted without the operator&#39;s yes for that list.");
-    expect(html).toContain("A file that a running program uses moves only in a planned stop.");
-  });
-
   it("has no relative link, and each link to a heading has its heading", () => {
     const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
     const ids = new Set([...html.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]));

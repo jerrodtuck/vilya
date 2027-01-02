@@ -129,7 +129,7 @@ on #329; the source suite checks the required contract and merge-gate enforcemen
 ## Verification boundary and remaining integration
 
 Child routing is **tests-only** for source/contracts. Run
-`node --test skills/tests/codex-contract.test.mjs`, then `npm run sync:skills`,
+`node --test skills/tests/*.test.mjs`, then `npm run sync:skills`,
 `npm test` and `npm run build` in `apps/skill-registry`. Inspect generated output
 ownership. Installer/discovery APIs belong to #331; site host routing and teaching
 belong to #332. Their combined registry gates must run after integration.

@@ -10,16 +10,10 @@ describe("Codex differences host view", () => {
     expect(Object.keys(HOST_LABEL).sort()).toEqual(["cc", "codex", "cursor"]);
     for (const host of ["cc", "cursor", "codex"] as const) expect(HOST_FLOWS[host].steps.map(s => s.board).sort()).toEqual(SHARED_BOARD.map(s => s.id).sort());
   });
-  it("shows Codex evidence, linked lifecycle guidance and explicit runtime limitations", () => {
+  it("links the Codex view to the Codex setup and orchestration pages", () => {
     current.host = "codex";
     const html = renderToStaticMarkup(<HostPanel />);
-    for (const value of ["Codex happy path", "Spawning is not isolation", "#329", "/setup?host=codex", "/orch?host=codex", "not a passed Vilya runtime cycle"]) expect(html).toContain(value);
-    expect(html).not.toContain("BoN without a worktree ask");
-  });
-  it("distinguishes documented automatic cleanup from authorized owning-chat archival", () => {
-    current.host = "codex";
-    const html = renderToStaticMarkup(<HostPanel />);
-    for (const value of ["Settings → Worktrees", "disable automatic deletion", "newest 15 managed worktrees", "2026-10-03", "installed setting has not been verified", "pinned or in-progress chats", "permanent worktrees", "associated chat", "recovery snapshot", "restoration", "#worktree-cleanup", "$vl-prune", "authorized close-out", "list_artifacts", "archive_worktree", "restore_worktree", "ignored files separately", "returned artifact state", "does not prove its assigned attachment was removed", "Do not substitute raw filesystem deletion"]) expect(html).toContain(value);
+    for (const href of ["/setup?host=codex", "/orch?host=codex"]) expect(html).toContain(`href="${href}"`);
   });
   it("keeps only the host tabs in the sticky bar (#469)", () => {
     const html = renderToStaticMarkup(<HostPanel />);

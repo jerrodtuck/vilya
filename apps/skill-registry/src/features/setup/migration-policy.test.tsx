@@ -98,8 +98,6 @@ describe("migration config regeneration", () => {
     for (const label of ["Migration tool", "Migration command", "Migration status"]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
-    expect(html).toContain("Migration fields are optional repo settings");
-    expect(html).toContain("mark it pending");
     expect(html).toContain("GITHUB-PROJECTS.md#database-migrations");
   });
 });

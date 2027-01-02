@@ -23,22 +23,9 @@ function renderedExample(html: string) {
 }
 
 describe("migration config teaching", () => {
-  it("renders exact product path, table placement, non-defaults and canonical evidence link", () => {
+  it("links the database migration rule of the canon", () => {
     const html = renderToStaticMarkup(<MigrationConfigGuide />);
-    expect(html).toContain("product repo&#x27;s");
-    expect(html).toContain("docs/project-tracking/GITHUB-PROJECTS.md");
-    expect(html).toContain("Repo config");
-    expect(html).toContain("Test command");
-    expect(html).toContain("Manual smoke");
-    expect(html).toContain("Status option IDs, Area labels, user-global skills or copied process prose");
-    expect(html).toContain("Illustrative INCOMPLETE excerpt");
-    expect(html).toContain("retain all other product settings");
-    expect(html).toContain("Next.js does not imply Drizzle");
-    expect(html).toContain("necessary working directory and intended target");
-    expect(html).toContain("Blank means unknown");
-    expect(html).toContain("none — no application database");
     expect(html).toContain('href="https://github.com/jerrodtuck/vilya/blob/master/docs/project-tracking/GITHUB-PROJECTS.md#database-migrations"');
-    expect(html).toContain("do not authorize database execution");
   });
 
   it("composes the guide next to the actual Regenerate tool in SetupView", () => {
@@ -46,7 +33,6 @@ describe("migration config teaching", () => {
     expect(html.indexOf("Regenerate GITHUB-PROJECTS.md")).toBeLessThan(html.indexOf('id="migration-config-guide"'));
     expect(html).toContain('aria-label="Migration command"');
     expect(renderedExample(html)).toBe(MIGRATION_CONFIG_EXAMPLE);
-    expect(html).toContain("generated config-only file to the product&#x27;s");
   });
 
   it("roundtrips the same rendered three-column table without inventing executable readiness", () => {

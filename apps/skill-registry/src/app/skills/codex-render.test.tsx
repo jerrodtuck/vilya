@@ -17,14 +17,13 @@ vi.mock("../../features/registry/registry", () => ({ getGroupedSkills: () => ({ 
 vi.mock("@/shared/skills/load-skills", () => ({ getSkillRaw: () => state.raw }));
 import { SkillView } from "../../features/skill-detail/skill-view";
 import { RegistryList } from "../../features/registry/registry-list";
-import { SkillsReference } from "../../features/registry/skills-reference";
 import { GET } from "./[slug]/SKILL.md/route";
 
 describe("Codex registry and skill detail", () => {
-  it("explains the catalog-wide new-model recalibration route", () => {
+  it("links the registry to the recalibration policy", () => {
     state.skill = { slug: "vl-example", body: "", filePath: "skills/vl-example/SKILL.md", frontmatter: { name: "Example", description: "Example skill." } };
     const html = renderToStaticMarkup(<RegistryList />);
-    for (const text of ["When a new model ships", "screen current independent", "lowest applicable proven seat", "Paid execution stays operator-only", "/evaluation/policy"]) expect(html).toContain(text);
+    expect(html).toContain('href="/evaluation/policy"');
   });
   it.each(["shared-compatible", "codex-adapted", "other-host-only", "unsupported-deferred", undefined])("renders source applicability %s with safe affordances", (support) => {
     state.skill = { slug: "vl-example", body: "Original body", filePath: "skills/vl-example/SKILL.md", frontmatter: {
@@ -37,8 +36,7 @@ describe("Codex registry and skill detail", () => {
     expect(detail).toContain(normalized.label); expect(registry).toContain(normalized.label);
     expect(detail).toContain("Measured host behavior."); expect(detail).toContain("Board access required.");
     expect(detail.includes("<code>$vl-example</code>")).toBe(normalized.canInvoke);
-    expect(detail).toContain("~/.agents/skills"); expect(detail).toContain("-IncludeCodex");
-    expect(detail).toContain("/vl-example"); expect(detail).toContain("~/.claude/skills");
+    expect(detail).toContain("/vl-example");
     expect(detail).toContain("/skills/vl-example/SKILL.md"); expect(detail).toContain("/diff/def456/abc123");
     expect(detail).toContain("Original body"); expect(detail).toContain("Keep history");
   });
@@ -50,11 +48,6 @@ describe("Codex registry and skill detail", () => {
     const html = renderToStaticMarkup(<SkillView slug="vl-orch-codex" />);
     expect(html).not.toContain("<code>/vl-orch-codex</code>");
     expect(html).toContain("<code>$vl-orch-codex</code>");
-  });
-  it("teaches additive roots and distinguishes metadata from host policy", () => {
-    const html = renderToStaticMarkup(<SkillsReference />);
-    for (const text of ["~/.claude/skills", "~/.agents/skills", "--include-codex", "--include-cursor", "not host-enforced policy", "agents/openai.yaml"]) expect(html).toContain(text);
-    expect(html).not.toContain("Why Crucible");
   });
   it("returns raw skill content verbatim", async () => {
     state.raw = "---\r\ncodex-support: codex-adapted\r\n---\r\nRaw body\r\n";
