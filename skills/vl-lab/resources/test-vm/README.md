@@ -28,62 +28,6 @@ Each member of that group on a lab computer can read and write each lease, and t
 
 The credentials, the settings file and its check record, the session plans, the pre-staging evidence and the exports stay for one user.
 
-### Commands of the visit that use the engine
-
-These are step 9 of the visit in the lab runbook. The operator does them on the lab computer.
-
-**Enroll the guest credential of each VM.** Each prompt asks for the guest password. In the window of the account, set `$engine` to the folder of step 8:
-
-```powershell
-$engine = "$env:LOCALAPPDATA\Vilya\LabEngine\visit"
-```
-
-```powershell
-. "$engine\TestVm.Common.ps1"
-```
-
-```powershell
-. "$engine\TestVm.Credential.ps1"
-```
-
-```powershell
-$settings = Get-Content "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" -Raw | ConvertFrom-Json; foreach ($slot in $settings.slots) { $null = Register-TestVmCredential -Path "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" -ExpectedUserName $settings.guest_user -VmId $slot.vm_id }
-```
-
-Check: one login to one guest passes. The VM must be `Running`.
-
-```powershell
-$slot = $settings.slots[0]; Invoke-Command -VMId $slot.vm_id -Credential (Get-TestVmCredentialFile "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" $settings.guest_user $slot.vm_id) -ScriptBlock { 'guest login passed' }
-```
-
-**Probe line P8, with the two windows open.** In a normal window of your account, take the lock of the empty ID, which no VM has:
-
-```powershell
-$engine = "<engine folder of your installed skills>"
-```
-
-```powershell
-. "$engine\TestVm.Runner.ps1"; $lock = Enter-TestVmLock ([guid]::Empty)
-```
-
-In the window of the account:
-
-```powershell
-. "$engine\TestVm.Runner.ps1"; Enter-TestVmLock ([guid]::Empty)
-```
-
-Pass: `VM is reserved by another process`. Fail: an `access denied` error. Then release the lock in your window:
-
-```powershell
-$lock.ReleaseMutex(); $lock.Dispose()
-```
-
-**Probe line P11, first part.** In the same window of your account, write a lease with no token in a separate probe folder:
-
-```powershell
-Write-TestVmLease "$env:ProgramData\VilyaLabProbe\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 1; state = 'Available' }
-```
-
 ### Copy the engine to the lab computer
 
 The client computer copies its own engine folder at a commit that it names. The account needs no Git and no internet.
@@ -137,7 +81,7 @@ A line with a command in the column runs on the lab computer. Send it through SS
 | P5 | `Add-Type -AssemblyName System.Security; $b = [Security.Cryptography.ProtectedData]::Protect([byte[]](1,2,3), $null, 'CurrentUser'); [Security.Cryptography.ProtectedData]::Unprotect($b, $null, 'CurrentUser') -join ','` | `1,2,3` |
 | P6 | `. "$engine\TestVm.Common.ps1"; . "$engine\TestVm.Credential.ps1"; $s = ConvertFrom-Json -InputObject (Get-Content "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" -Raw); $v = $s.slots[<index of a slot that is Running>]; Invoke-Command -VMId $v.vm_id -Credential (Get-TestVmCredentialFile "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($v.vm_id).bin" $s.guest_user $v.vm_id) -ScriptBlock { 'guest login passed' }` | The command returns. With no slot that is `Running`, do this line as the first line of the attended cycle. |
 | P7 | `powershell -NoProfile -File "$engine\Test-TestVmLease.ps1"` | `PASS` |
-| P8 | Done in the visit, with the two accounts | `in use`, not `access denied` |
+| P8 | Done in step 9 of the visit, with the two accounts | `in use`, not `access denied` |
 | P9 | `powershell -NoProfile -File "$engine\Get-TestVmReservation.ps1" -VmId <VM ID>`, after a lease write by the operator | The lease is read. |
 | P10 | `powershell -NoProfile -File "$engine\Invoke-LabTest.ps1" -Slot <slot> -CheckOnly` | No problem |
 | P11 | `. "$engine\TestVm.Runner.ps1"; $f = "$env:ProgramData\VilyaLabProbe"; $before = (Get-Acl $f).Sddl; Write-TestVmLease "$f\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 2; state = 'Available' }; (Get-Acl $f).Sddl -eq $before` | `True`: the write passes, and the access list does not change. |

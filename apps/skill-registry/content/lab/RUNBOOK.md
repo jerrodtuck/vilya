@@ -385,7 +385,53 @@ Check: each slot passes, and the check writes its record.
 
 There are now two copies of the settings file. A later change of a slot goes in both, and then each account runs the slot check.
 
-**9. Enroll the guest credential of each VM, and do two probe lines.** Keep both windows open. Do the commands of the engine README, section [Commands of the visit that use the engine](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#commands-of-the-visit-that-use-the-engine).
+**9. Enroll the guest credential of each VM.** Each prompt asks for the guest password. In the window of the account:
+
+```powershell
+. "$lab\TestVm.Common.ps1"
+```
+
+```powershell
+. "$lab\TestVm.Credential.ps1"
+```
+
+```powershell
+$settings = Get-Content "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" -Raw | ConvertFrom-Json; foreach ($slot in $settings.slots) { $null = Register-TestVmCredential -Path "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" -ExpectedUserName $settings.guest_user -VmId $slot.vm_id }
+```
+
+Check: one login to one guest passes. The VM must be `Running`.
+
+```powershell
+$slot = $settings.slots[0]; Invoke-Command -VMId $slot.vm_id -Credential (Get-TestVmCredentialFile "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" $settings.guest_user $slot.vm_id) -ScriptBlock { 'guest login passed' }
+```
+
+**Probe line P8, with the two windows open.** In a normal window of your account, take the lock of the empty ID, which no VM has:
+
+```powershell
+$lab = "$HOME\.claude\skills\vl-lab\resources\test-vm"
+```
+
+```powershell
+. "$lab\TestVm.Runner.ps1"; $lock = Enter-TestVmLock ([guid]::Empty)
+```
+
+In the window of the account:
+
+```powershell
+. "$lab\TestVm.Runner.ps1"; Enter-TestVmLock ([guid]::Empty)
+```
+
+Pass: `VM is reserved by another process`. Fail: an `access denied` error. Then release the lock in your window:
+
+```powershell
+$lock.ReleaseMutex(); $lock.Dispose()
+```
+
+**Probe line P11, first part.** In the same window of your account, write a lease with no token in a separate probe folder:
+
+```powershell
+Write-TestVmLease "$env:ProgramData\VilyaLabProbe\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 1; state = 'Available' }
+```
 
 **10. Close the window of the account.** Remove the password from the elevated window:
 
