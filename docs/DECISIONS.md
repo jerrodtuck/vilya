@@ -2,6 +2,26 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-02 — A lab cycle needs Hyper-V Administrators and no elevation (#414)
+
+**Decision:** Option (a). A lab cycle runs in one Windows PowerShell 5.1 session of a member of Hyper-V Administrators, with no elevation and no UAC prompt. An elevated Administrator is still accepted. Each other caller is refused. In a session run, an Administrator that is not elevated and is not in the group still gets the elevated child. `Reset-LabSlot.ps1` does not change: only the operator runs it, elevated, at an interactive console. The operator set option (a) as the target, conditional on a measurement ([comment 8122946989](https://github.com/jerrodtuck/vilya/issues/414#issuecomment-8122946989), operator-direct in the `vilya-arch` chat, 2026-12-27). The Architect ruled that the condition is met.
+
+**Replaces:** option (c) in the entry of 2026-12-20, "One elevated session per lab cycle; admin runner retired" (#402): one elevated session and one UAC prompt for each cycle. That entry deferred the review of the last prompt to #414. The admin runner stays retired.
+
+**Options considered:**
+1. **(a) Hyper-V Administrators, no elevation** ← chosen.
+2. (c) One elevated session for each cycle — cost: one UAC prompt for each cycle, and an unattended run is not possible.
+
+**Measured before the change** ([report 8298468895](https://github.com/jerrodtuck/vilya/issues/414#issuecomment-8298468895)): from a token that was not elevated, Windows denied none of the measured Hyper-V steps. The restore step (M3) is recorded as a fail, because the script read the result one time. A later read showed that the restore took effect.
+
+**Architect ruling** ([comment 8298524780](https://github.com/jerrodtuck/vilya/issues/414#issuecomment-8298524780)): M3 is accepted as passed by a later read, with no second run. The engine gates change, and one full cycle with no elevation is the live check. The [plan](https://github.com/jerrodtuck/vilya/issues/414#issuecomment-8298785657) added the session admission as a fourth place.
+
+**Live check** ([report 8313169764](https://github.com/jerrodtuck/vilya/issues/414#issuecomment-8313169764)): one cycle of `Invoke-LabTest.ps1` on slot 02 passed at `77e221557c7a3f4d57525b4801cb5a82c6dc84f8`, not elevated, with zero elevation prompts. The run checkpoint was made on a running VM and was removed. The slot ended `Available`.
+
+**Accepted cost:** The SSH account (#441) still waits. Its first step is the same cycle from the session of that account.
+
+**Evidence:** [#414](https://github.com/jerrodtuck/vilya/issues/414); change in PR 505. Not verified: a full cycle on slot 01 with this code, a networked run, `Invoke-TestVmSession.ps1` on a real slot, the refusal of an account without the Hyper-V right, and a start with no user signed in.
+
 ## 2027-01-01 — A lab slot has a network only for a run that asks, and the operator approves each one (#436)
 
 **Decision:** A lab slot reaches lab hosts through a switch of the operator, only during a run that asks for it. The engine connects the adapter under the reservation, proves from the guest that no named internet target answers, and disconnects at each return. The standard verifier refuses `Available` for a connected adapter. The operator answered four questions (operator-direct, orchestrator chat, 2027-01-01, [ruling record](https://github.com/jerrodtuck/vilya/issues/436#issuecomment-8297809349)):
