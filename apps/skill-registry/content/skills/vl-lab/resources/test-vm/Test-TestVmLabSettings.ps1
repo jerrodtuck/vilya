@@ -32,6 +32,8 @@ function Confirm-Values {Write-TestVmLabCheckRecord $settingsPath (Read-TestVmLa
 $global:VilyaLabSettingsHv=@()
 function Get-VM {param($Id,$ErrorAction) @($global:VilyaLabSettingsHv|Where-Object {$_.vm_id -eq [string]$Id}|ForEach-Object {[pscustomobject]@{Id=[guid]$_.vm_id;Name=$_.vm_name;ParentSnapshotId=[guid]$_.baseline_checkpoint_id}})}
 function Get-VMSnapshot {param($VM) @($global:VilyaLabSettingsHv|Where-Object {$_.vm_id -eq [string]$VM.Id}|ForEach-Object {[pscustomobject]@{Id=[guid]$_.baseline_checkpoint_id;Name=$_.baseline_checkpoint_name}})}
+$global:VilyaLabSettingsBaselineSwitch=''
+function Get-VMNetworkAdapter {param($VMSnapshot) [pscustomobject]@{SwitchName=$global:VilyaLabSettingsBaselineSwitch}}
 function Invoke-SlotCheck([switch]$Record){
  $global:LASTEXITCODE=0
  $text=@(& "$PSScriptRoot\Test-TestVmLabSlots.ps1" -Record:$Record 6>&1|ForEach-Object {[string]$_}) -join "`n"
@@ -130,6 +132,8 @@ $cases=[ordered]@{
   $r=Invoke-SlotCheck
   Assert ($r.Exit -eq 1 -and $r.Text -match 'FAIL slot 02' -and -not (Test-Path -LiteralPath $check)) "One failed slot writes no record; observed '$($r.Text)'"
   $global:VilyaLabSettingsHv=@($v.slots)
+  $global:VilyaLabSettingsBaselineSwitch='fixture-switch';$r=Invoke-SlotCheck;$global:VilyaLabSettingsBaselineSwitch=''
+  Assert ($r.Exit -eq 1 -and $r.Text -match 'FAIL slot 01' -and $r.Text -match 'the baseline has a connected network adapter' -and -not (Test-Path -LiteralPath $check)) "A connected baseline adapter fails the slot; observed '$($r.Text)'"
   $r=Invoke-SlotCheck
   $sha=(Get-FileHash -LiteralPath $settingsPath).Hash
   Assert ($r.Exit -eq 0 -and $r.Text.Contains("Settings SHA-256: $sha") -and $r.Text.Contains($settingsPath)) "Pass: hash and path; observed '$($r.Text)'"

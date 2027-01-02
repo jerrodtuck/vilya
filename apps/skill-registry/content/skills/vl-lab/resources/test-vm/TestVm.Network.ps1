@@ -72,6 +72,20 @@ function Invoke-TestVmNetworkStep([string]$Action,[hashtable]$Context,[int]$Time
  if($result[0].Refusal){throw (New-TestVmFailure ([string]$result[0].Refusal))}
 }
 
+# Between Stage and the scenario: connect for a request, or drop the connection that an earlier run of this lease made.
+function Invoke-TestVmRunNetworkStage($Network,$Evidence,[string]$Output,[hashtable]$Context,[int]$TimeoutSeconds) {
+ if($Network){
+  Write-TestVmProgress $Evidence $Output 'Network'
+  Connect-TestVmRunNetwork $Network $Evidence.Network $Context $TimeoutSeconds
+  $Evidence.Events += 'NetworkConnected'
+ } else { Disconnect-TestVmNetwork $Context $TimeoutSeconds }
+}
+
+# A run that leaves its lease Blocked does not leave the slot connected. A failure stays in the evidence.
+function Disconnect-TestVmBlockedRunNetwork($Record,[hashtable]$Context,[int]$TimeoutSeconds) {
+ try{Disconnect-TestVmNetwork $Context $TimeoutSeconds}catch{$Record.DisconnectFailed=$true}
+}
+
 # Connects under the reservation and proves from the guest that no probe target answers.
 # Record is the run's Network evidence. Any failure after the connect call disconnects again.
 function Connect-TestVmRunNetwork($Network,$Record,[hashtable]$Context,[int]$TimeoutSeconds) {

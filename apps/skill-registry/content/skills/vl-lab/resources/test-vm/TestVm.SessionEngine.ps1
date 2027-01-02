@@ -58,6 +58,8 @@ function Get-TestVmSessionPredicates($Plan,$Grant) {
  }catch{$values+=[pscustomobject]@{Field='CurrentState.Read';Expected='Successful';Actual='Unavailable';ObservedUtc=$observed;Pass=$false}}
  $values
 }
+# vilya-size-exception: one ordered session lifecycle with one terminal record. #436 added the network
+# request check and the request parameter, which belong at these two points of the order.
 function Invoke-TestVmSessionLifecycle($State) {
  $plan=$State.Plan;$grant=$null;$context=$null;$run=$null;$returnAttempted=$false;$returned=$false;$scenarioStarted=$false;$eligibility=$null
  $terminal=[ordered]@{ControllerId=$State.ControllerId;VmId=$plan.VmId;SessionId=$plan.SessionId;RunId=$plan.RunId;Pid=$PID;CanonicalOutcome='NotStarted';CanonicalReturnSucceeded=$false;GrantGeneration=$null;OriginalError=$null;VerificationDisposition='NotObserved';Predicates=@();FirstFailures=@();ContinuationCount=0;GuestPromptCount='ProductOwned';HostPromptCount=$State.HostPromptCount}

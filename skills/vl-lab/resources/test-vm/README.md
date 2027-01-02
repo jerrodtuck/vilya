@@ -105,7 +105,7 @@ Each cycle entry has a maximum artifacts path length: 138 characters for a sessi
 
 A slot has no network by default. A networked run reaches the lab hosts that the operator's switch permits, and has no path to the internet (#436).
 
-**What you need.** The operator makes the switch and its routes; the engine creates, changes and removes no switch. The slot has the key `network` with `switch_name`, the file has `internet_probe_targets`, and the VM has exactly one network adapter.
+**What you need.** The operator makes the switch and its routes; the engine creates, changes and removes no switch. The slot has the key `network` with `switch_name`, the file has `internet_probe_targets`, and the VM has exactly one network adapter. The baseline checkpoint holds that adapter with no switch: a restore of a baseline with a connected adapter connects the slot again, so the slot check fails for it.
 
 **Approval.** Each networked run needs the operator's approval. The ask names the lab hosts that the run reaches and the data that it changes there. The operator approves it by starting the lab session ([lab session rule](../../references/lab-session.md)). A rollback does not undo writes outside the guest: the product cleans up.
 
@@ -119,7 +119,7 @@ A slot has no network by default. A networked run reaches the lab hosts that the
 Without a request, the engine does not connect the adapter, also on a slot with the key. The engine records the link in the evidence and does not read it.
 A request on a slot without the key, or with settings that did not pass the slot check, is refused. The refusal changes no VM and no lease.
 
-A networked session plan needs more time: `ScenarioPhaseTimeoutSeconds` is at least the scenario ceiling + 7 × operation + 2 × boot, and `ReturnTimeoutSeconds` is more than 6 × operation.
+A networked session plan needs more time: `ScenarioPhaseTimeoutSeconds` is at least the scenario ceiling + 7 × operation + 2 × boot, and `ReturnTimeoutSeconds` is more than 6 × operation. Each return has two disconnects, so `ReturnTimeoutSeconds` is more than 6 × operation for each session plan, also with no `network` block.
 
 **Order in the run.** After the guest is staged and before the scenario:
 
@@ -130,10 +130,10 @@ A networked session plan needs more time: `ScenarioPhaseTimeoutSeconds` is at le
 
 A failure stops the run before the scenario, and the engine disconnects the adapter. The failure code in `run.json` is `NetworkSwitchAbsent`, `NetworkSwitchExternal`, `NetworkAdapterCount`, `NetworkGuestNotReady`, `NetworkInternetReachable` or `NetworkProbeInvalid`. The `Network` field of `run.json` holds the request, the switch name and the result of each target. The checked return then returns the slot.
 
-**Limit of the probe.** It tests the named IPv4 targets at one moment. It is not a proof for each address, and it does not test IPv6. The routes are the operator's. The probe does not test that a lab host is reachable: the scenario of the product shows that.
+**Limit of the probe.** It tests the named IPv4 targets at one moment. It is not a proof for each address, and it does not test IPv6. A target that refuses the connection counts as `no connection`. A private, loopback, link-local or multicast target is refused at load. The routes are the operator's. The probe does not test that a lab host is reachable: the scenario of the product shows that.
 
 **Disconnect.** After a successful probe the adapter stays connected until the return. Each return disconnects each adapter of the VM: `Complete`, `Resume`, both session returns and the operator reset, with or without a record of a connection. A return disconnects before the guest export and again after `Restore`. A `BeforeAndAfter` run disconnects after its own restore. A later run of the same lease without a request disconnects before its scenario.
-A run that ends `Blocked` keeps the adapter connected until a recovery return or the operator reset.
+A run that ends `Blocked` disconnects the adapter. If that fails, or a return is refused before it starts, the adapter stays connected until a recovery return or the operator reset.
 The standard verifier then checks `NetworkDisconnected`: a slot with a connected adapter does not become `Available`. A product's own verifier does not need this check, because the disconnect step itself fails when an adapter stays connected.
 
 ### Artifacts path limit
@@ -248,7 +248,7 @@ The verifier returns `$true` only when all of these checks pass, in this order:
 | Context | Host name, and Context VmId, VmName, CheckpointId and CheckpointName match the slot entry. |
 | VmIdentity | `Get-VM -Id` returns the expected VM ID and name. |
 | BaselineParent | The approved baseline checkpoint exists with its name, and it is the VM's current parent checkpoint. |
-| NetworkDisconnected | No network adapter of the VM has a switch. It applies to each slot, also to a slot without the key `network`. |
+| NetworkDisconnected | No network adapter of the VM, and no adapter of the baseline checkpoint, has a switch. It applies to each slot, also to a slot without the key `network`. |
 | DiskChain | Each attached disk is a child of the baseline checkpoint's disk at the same controller slot. `Get-VHD` walks each chain to a non-differencing root, and `Test-VHD` passes for every link. |
 | Running, Heartbeat | The VM is Running. Its heartbeat becomes `OkApplicationsHealthy` or `OkApplicationsUnknown` within 60 seconds. |
 | GuestLogin | PowerShell Direct login as `lab-admin` with the protected per-VM DPAPI binding. It uses `Context.CredentialPath` if set, else the default binding path. It does not use a caller credential. |
@@ -488,7 +488,7 @@ The approved record additionally binds:
 | boot_purpose | RetrieveExistingEvidenceOnly |
 | boot_authority_ref | Same independently trusted, explicitly boot-scoped human authority as authority_ref |
 | startup_safety_path/hash | Protected, independently reviewed startup-safety observation |
-| outer_timeout_seconds | Explicit enclosing budget exceeding all five per-stage ceilings plus actual overhead |
+| outer_timeout_seconds | Explicit enclosing budget exceeding all seven per-stage ceilings plus actual overhead |
 
 The original Dirty journal must match the GuestRoot leaf as RunId, baseline checkpoint and artifacts path.
 No caller may replace or manufacture the journal to satisfy this binding.
@@ -503,10 +503,10 @@ Ready solely for existing evidence, genuine guest Export, Restore, baseline Read
 A failed boot or Export retains Blocked ownership and performs no Restore. There is no fallback to fabricated host evidence.
 A failed later return also retains Blocked. Only successful genuine export and checked baseline acceptance can publish Available.
 
-Budget all five waits, identity Inspect, custody checks and real supervisor overhead inside the explicit outer bound and renewed lease/authority.
+Budget all seven waits, identity Inspect, custody checks and real supervisor overhead inside the explicit outer bound and renewed lease/authority.
 Five 480-second ceilings already total 2,400 seconds; the earlier 2,100-second bound cannot cover this path.
 Five 600-second ceilings plus 300 seconds of overhead need 3,300 seconds, with separate authority/lease headroom under the one-hour maximum.
-The source rejects an outer bound no greater than five stage ceilings or a renewed expiry that cannot enclose the declared bound.
+The source rejects an outer bound no greater than seven stage ceilings or a renewed expiry that cannot enclose the declared bound.
 An independently reviewed caller must actually enforce its complete supervisor deadline; this declaration is not a watchdog implementation.
 Adopt a new executing source pin serially. Never modify a live owner's pinned copy or issue a replacement reservation to evade recovery.
 

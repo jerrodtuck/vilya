@@ -15,7 +15,7 @@ $disk='C:\fixture\disks'
 
 # Fakes shadow the Hyper-V and remoting cmdlets. Each case changes one field of $script:fx.
 function Reset-Fixture {
- $script:fx=@{VmName='narya-lab-fixture';Parent=$baselineId;State='Running';Heartbeat='OkApplicationsUnknown';BrokenLink='';GetVmThrows=$false;Switch='';LoginThrows=$false
+ $script:fx=@{VmName='narya-lab-fixture';Parent=$baselineId;State='Running';Heartbeat='OkApplicationsUnknown';BrokenLink='';GetVmThrows=$false;Switch='';BaselineSwitch='';LoginThrows=$false
   Guest=[pscustomobject]@{ComputerName='LAB-FIXTURE';UserName='lab-admin';IsAdministrator=$true;GuestRootPresent=$false}}
 }
 function Get-VM {[CmdletBinding()]param([guid]$Id)
@@ -23,7 +23,7 @@ function Get-VM {[CmdletBinding()]param([guid]$Id)
  [pscustomobject]@{Id=$Id;Name=$script:fx.VmName;State=$script:fx.State;ParentSnapshotId=$script:fx.Parent;Heartbeat=$script:fx.Heartbeat}}
 function Get-VMSnapshot {[CmdletBinding()]param($VM)
  @([pscustomobject]@{Id=$baselineId;Name='clean-fixture'},[pscustomobject]@{Id=[guid]::NewGuid();Name='402-02-run'})}
-function Get-VMNetworkAdapter {[CmdletBinding()]param($VM) [pscustomobject]@{SwitchName=$script:fx.Switch}}
+function Get-VMNetworkAdapter {[CmdletBinding()]param($VM,$VMSnapshot) [pscustomobject]@{SwitchName=$(if($VMSnapshot){$script:fx.BaselineSwitch}else{$script:fx.Switch})}}
 function Get-VMHardDiskDrive {[CmdletBinding()]param($VM,$VMSnapshot)
  $path=if($VMSnapshot){"$disk\baseline.avhdx"}else{"$disk\current.avhdx"}
  [pscustomobject]@{ControllerType='SCSI';ControllerNumber=0;ControllerLocation=0;Path=$path}}
@@ -86,6 +86,7 @@ try {
 
  foreach($case in @(
   @{Name='connected-adapter';Check='NetworkDisconnected';Change={$script:fx.Switch='fixture-isolated'}},
+  @{Name='connected-baseline';Check='NetworkDisconnected';Change={$script:fx.BaselineSwitch='fixture-isolated'}},
   @{Name='wrong-parent';Check='BaselineParent';Change={$script:fx.Parent=[guid]::NewGuid()}},
   @{Name='broken-chain';Check='DiskChain';Change={$script:fx.BrokenLink="$disk\child.vhdx"}},
   @{Name='login-failed';Check='GuestLogin';Change={$script:fx.LoginThrows=$true}},

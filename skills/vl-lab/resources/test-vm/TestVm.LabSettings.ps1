@@ -44,6 +44,9 @@ function Assert-TestVmLabShape($Data,[string]$Path) {
   $targets=$Data.internet_probe_targets;$octet='(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])'
   $bad=$targets -isnot [array] -or -not @($targets).Count -or @($targets|Where-Object {$_ -isnot [string] -or $_ -notmatch "^($octet\.){3}${octet}:[1-9][0-9]{0,4}$" -or [int]($_ -split ':')[1] -gt 65535}).Count
   if($bad){throw "${at}: key 'internet_probe_targets' is not a list of 'IPv4 address:port' values."}
+  # A target that no route to the internet reaches would pass the probe on a lab with internet access.
+  $local=@($targets|Where-Object {$_ -match '^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2[0-9]|3[01])|22[4-9]|2[3-5][0-9])\.'}).Count
+  if($local){throw "${at}: key 'internet_probe_targets' holds a private, loopback, link-local or multicast address."}
  }elseif($networked){throw "${at}: a slot has the key 'network', so the file needs the key 'internet_probe_targets'."}
 }
 

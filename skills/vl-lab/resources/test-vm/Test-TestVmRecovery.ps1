@@ -159,6 +159,14 @@ try {
   $parameters=@{VmId=$id;BaselineCheckpointId=$baseline;ReservationPath=$g.ReservationPath;Token=$g.Token;Generation=$g.Generation;OwnerRepo='fixture/repo';Issue='402';Session='fixture';Run=$case;ReconciliationPath=$recordPath;ApprovedRecordHash=(Get-FileHash $recordPath).Hash;ApprovedAuthorityRef=$record.authority_ref;ExpiresUtc=[datetime]::UtcNow.AddMinutes(10);Context=$context;VerifyBaseline={param($c)$true};TimeoutSeconds=5}
   if($isUnstarted){$parameters.VerifyBaseline=$unstartedVerifier}
   $priorHash=(Get-FileHash $g.ReservationPath).Hash
+  if($case -eq 'OffSuccess'){
+   # #436: the return has seven bounded waits with its two disconnects. An outer bound of seven ceilings is refused.
+   $record.outer_timeout_seconds=35;$record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
+   $bad=$parameters.Clone();$bad.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+   DeniedFor {Resume-TestVmReturn @bad} 'cannot enclose evidence-only return'
+   $record.outer_timeout_seconds=60;$record|ConvertTo-Json|Set-Content -LiteralPath $recordPath;Protect-Record $recordPath
+   $parameters.ApprovedRecordHash=(Get-FileHash $recordPath).Hash
+  }
   if($case -eq 'UnstartedAtLimit'){
    # #427: this case returns with a context path of exactly the limit. One character more is refused before the lock.
    # The later return with the same record proves that the record is not consumed.

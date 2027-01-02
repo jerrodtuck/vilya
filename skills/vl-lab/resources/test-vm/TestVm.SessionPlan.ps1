@@ -32,7 +32,7 @@ function Read-TestVmSessionPlan([string]$PlanPath,[string]$ApprovedPlanHash,[swi
  $now=[datetime]::UtcNow;$deadline=[datetime]::Parse($plan.DeadlineUtc).ToUniversalTime();$expiry=[datetime]::Parse($plan.ExpiresUtc).ToUniversalTime()
  if($deadline -le $now -or $expiry -le $deadline -or ($expiry-$now).TotalHours -gt 24){throw 'Session finite deadline/lease invalid.'}
  foreach($name in @('PreflightTimeoutSeconds','ScenarioTimeoutSeconds','OperationTimeoutSeconds','BootTimeoutSeconds','ReturnTimeoutSeconds','ScenarioPhaseTimeoutSeconds')){if([int]$plan.$name -lt 1 -or [int]$plan.$name -gt 86400){throw 'Session phase ceiling invalid.'}}
- # Optional (#436): a run is networked only if it asks. The network step and its disconnects need more operations.
+ # Optional (#436): a run is networked only if it asks. The network step needs more operations.
  $networked=0
  if($plan.PSObject.Properties['Network']){
   $block=$plan.Network
@@ -40,7 +40,7 @@ function Read-TestVmSessionPlan([string]$PlanPath,[string]$ApprovedPlanHash,[swi
   Assert-TestVmNetworkRequest $block.request;$networked=1
  }
  $minimum=$plan.PreflightTimeoutSeconds+$plan.ScenarioPhaseTimeoutSeconds+$plan.ReturnTimeoutSeconds+4L*$plan.OperationTimeoutSeconds+$plan.BootTimeoutSeconds
- if($plan.ScenarioPhaseTimeoutSeconds -lt $plan.ScenarioTimeoutSeconds+(4L+3L*$networked)*$plan.OperationTimeoutSeconds+2L*$plan.BootTimeoutSeconds -or ($deadline-$now).TotalSeconds -le $minimum -or $plan.ReturnTimeoutSeconds -le (4L+2L*$networked)*$plan.OperationTimeoutSeconds -or ($deadline-$now).TotalSeconds -le $plan.ReturnTimeoutSeconds+$plan.PreflightTimeoutSeconds){throw 'Session timing cannot enclose preflight and checked return.'}
+ if($plan.ScenarioPhaseTimeoutSeconds -lt $plan.ScenarioTimeoutSeconds+(4L+3L*$networked)*$plan.OperationTimeoutSeconds+2L*$plan.BootTimeoutSeconds -or ($deadline-$now).TotalSeconds -le $minimum -or $plan.ReturnTimeoutSeconds -le 6L*$plan.OperationTimeoutSeconds -or ($deadline-$now).TotalSeconds -le $plan.ReturnTimeoutSeconds+$plan.PreflightTimeoutSeconds){throw 'Session timing cannot enclose preflight and checked return.'}
  $required=@(Get-ChildItem -LiteralPath $PSScriptRoot -File|Where-Object {$_.Name -like 'TestVm.*.ps1' -or $_.Name -in @('TestVm.Session.Native.cs','Invoke-TestVmSession.ps1','Checkpoint-TestVm.ps1')}|ForEach-Object {$_.Name})
  foreach($name in $required){$property=$plan.SourcePins.PSObject.Properties[$name];if(-not $property -or (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $name)).Hash -ine $property.Value){throw 'Canonical session source pin mismatch.'}}
  foreach($role in @('Preflight','Verifier','Scenario')){Assert-TestVmSessionScript $plan.($role+'Path') $plan.($role+'Hash') $(if($role -eq 'Scenario'){'Scenario'}else{'Context'})}

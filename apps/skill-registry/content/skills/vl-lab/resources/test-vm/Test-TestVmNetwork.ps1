@@ -139,6 +139,12 @@ $cases=[ordered]@{
   $script:reachable=$targets[0];$script:hv.Stuck=$true;$g=Reserve;$r=Run $g $request
   Assert ($r.Network.DisconnectFailed -and (Read-TestVmLease $g.ReservationPath).state -eq 'Blocked' -and $script:calls -notcontains 'Execute') 'Blocked'
  }
+ 'a run that leaves its lease Blocked after a good probe does not leave the slot connected' = {
+  $g=Reserve;$inner=${function:Invoke-TestVmOperationLocked}
+  function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){if($Action -eq 'Export'){throw 'Fixture export failure'};& $inner $Action $Context $TimeoutSeconds}
+  $r=Run $g $request
+  Assert ($r.Export -eq 'Failed' -and (Read-TestVmLease $g.ReservationPath).state -eq 'Blocked' -and $script:hv.Adapters[0] -eq '') "Blocked and disconnected; adapter '$($script:hv.Adapters[0])'"
+ }
  'BeforeAndAfter disconnects after its restore, and a later run without a request disconnects first' = {
   $r=Run (Reserve) ($request+@{ResetPolicy='BeforeAndAfter'})
   Assert ($r.Clean -and (($script:calls -join ',') -match 'Export,Restore,DisconnectNetwork,Ready$') -and $script:hv.Adapters[0] -eq '') "observed '$($script:calls -join ',')'"
@@ -222,6 +228,10 @@ $cases=[ordered]@{
    Write-Settings -Unchecked -Targets $bad
    DeniedFor {Read-TestVmLabSettings} "key 'internet_probe_targets' is not a list"
   }
+  foreach($local in @('127.0.0.1:443','10.1.2.3:443','172.16.0.1:443','192.168.1.1:443','169.254.1.1:443','224.0.0.1:443','0.0.0.0:443')){
+   Write-Settings -Unchecked -Targets @($local)
+   DeniedFor {Read-TestVmLabSettings} 'private, loopback, link-local or multicast address'
+  }
   Write-Settings -Unchecked -NoTargets
   DeniedFor {Read-TestVmLabSettings} "needs the key 'internet_probe_targets'"
   Write-Settings -NoNetwork -NoTargets;$null=Read-TestVmLabSettings
@@ -238,7 +248,8 @@ $cases=[ordered]@{
   Assert ((Read-Plan).network.request -ceq $request.NetworkRequest) 'a networked plan with enough time is admitted'
   $plan.ScenarioPhaseTimeoutSeconds=64;DeniedFor {Read-Plan} 'Session timing';$plan.ScenarioPhaseTimeoutSeconds=65
   $plan.ReturnTimeoutSeconds=30;DeniedFor {Read-Plan} 'Session timing'
-  $plan.Remove('network');$null=Read-Plan
+  $plan.Remove('network');DeniedFor {Read-Plan} 'Session timing'
+  $plan.ReturnTimeoutSeconds=31;$null=Read-Plan
   foreach($block in @('link',@{},@{request=5},@{request='a';hosts='b'})){$plan.network=$block;DeniedFor {Read-Plan} 'Session network block'}
   $plan.network=@{request=' '};DeniedFor {Read-Plan} 'Network request refused'
  }

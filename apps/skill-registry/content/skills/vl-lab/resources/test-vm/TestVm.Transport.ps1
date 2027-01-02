@@ -7,6 +7,8 @@ function Invoke-TestVmOperation {
 }
 . "$PSScriptRoot\TestVm.Progress.ps1"
 # Windows PowerShell 5.1 boundary: all Hyper-V/PS Direct calls run in bounded jobs.
+# vilya-size-exception: the Hyper-V job is one script block that runs in a separate process and shares one
+# error boundary. #436 added one action group to its switch; the network code itself is in TestVm.Network.ps1.
 function Invoke-TestVmOperationLocked {
     param([string]$Action, [hashtable]$Context, [int]$TimeoutSeconds)
     # Inspect and ListCheckpoints only read; they need no grant.

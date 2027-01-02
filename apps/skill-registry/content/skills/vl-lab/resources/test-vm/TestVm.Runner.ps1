@@ -33,6 +33,8 @@ function Write-TestVmJournal($Path, $Value) {
     Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
+# vilya-size-exception: one ordered try/finally that holds the VM mutex, the evidence and the lease result.
+# A split is a restructure of the run lifecycle and not part of a feature change; #436 moved its network stage out.
 function Invoke-TestVmRun {
     [CmdletBinding(SupportsShouldProcess)]
     param(
@@ -165,15 +167,9 @@ function Invoke-TestVmRun {
         Invoke-TestVmOperationLocked 'Stage' $context $OperationTimeoutSeconds | Out-Null
         $evidence.Events += 'Staged'
         $held=Assert-TestVmGrant $context.VmId $ReservationPath $Token $Generation $context.CheckpointId
-        if($network){
+        if($network -or $held.PSObject.Properties['network_connected']) {
             $phase = 'Network'
-            Write-TestVmProgress $evidence $output $phase
-            Connect-TestVmRunNetwork $network $evidence.Network $context $OperationTimeoutSeconds
-            $evidence.Events += 'NetworkConnected'
-        } elseif($held.PSObject.Properties['network_connected']) {
-            # An earlier run of this lease connected the adapter. This run asks for none.
-            $phase = 'Network'
-            Disconnect-TestVmNetwork $context $OperationTimeoutSeconds
+            Invoke-TestVmRunNetworkStage $network $evidence $output $context $OperationTimeoutSeconds
         }
         $phase = 'Scenario'
         Write-TestVmProgress $evidence $output $phase
@@ -232,6 +228,7 @@ function Invoke-TestVmRun {
         } finally {
             try {
                 if ($started -and ($evidence.Export -eq 'Failed' -or $evidence.Cleanup -eq 'Failed' -or $evidence.ProgressWriteFailed -or ($network -and $evidence.Network.DisconnectFailed))) {
+                    if($network){Disconnect-TestVmBlockedRunNetwork $evidence.Network $context $OperationTimeoutSeconds}
                     $held=Read-TestVmLease $ReservationPath
                     if ($held.token -ceq $Token -and $held.generation -eq $Generation) {$held.state='Blocked';Write-TestVmLease $ReservationPath $held}
                 }
