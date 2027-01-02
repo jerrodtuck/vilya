@@ -8,12 +8,50 @@ Use-TestVmFixtureAppData $root
 function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]1TB}} # #424 gate: fake measurement, ample space
 function Assert($condition,$message){if(-not $condition){throw $message}}
 function Denied([scriptblock]$action){$denied=$false;try{& $action|Out-Null}catch{$denied=$true};Assert $denied 'Expected denial'}
+function Rule($sid,$rights){[Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new($sid),$rights,'ContainerInherit,ObjectInherit','None','Allow')}
+function Get-Rights($path){(Get-Acl -LiteralPath $path).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])|ForEach-Object {"$($_.IdentityReference.Value)=$($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]'FullControl')"}|Sort-Object}
+$me=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$modify=[Security.AccessControl.FileSystemRights]'Modify,Synchronize';$full=[Security.AccessControl.FileSystemRights]'FullControl'
+$expected=@("$me=$full","S-1-5-18=$full","S-1-5-32-544=$full","S-1-5-32-578=$modify")|Sort-Object
 $id=[guid]::NewGuid();$baseline=[guid]::NewGuid();$script:calls=@();$script:fail=''
 function Invoke-TestVmOperationLocked($Action,$Context,$TimeoutSeconds){$script:calls+=$Action;if($Action -eq $script:fail){throw 'fixture failure'}}
+$matching=Join-Path $root 'matching'
 try {
+ # #441: the first lease write repairs a folder with the earlier three entries; files that were there follow.
+ New-Item -ItemType Directory -Path $root -Force|Out-Null
+ $earlier=[Security.AccessControl.DirectorySecurity]::new();$earlier.SetAccessRuleProtection($true,$false)
+ foreach($sid in $me,'S-1-5-18','S-1-5-32-544'){$earlier.AddAccessRule((Rule $sid 'FullControl'))}
+ [IO.Directory]::SetAccessControl($root,$earlier)
+ $present=Join-Path $root 'present-before.json';Set-Content -LiteralPath $present -Value 1
  $grant=New-TestVmReservation $id $baseline fixture/repo 402 fixture fixture ([datetime]::UtcNow.AddHours(1))
  $path=$grant.ReservationPath
  Assert ((Get-TestVmReservation $id).state -eq 'Reserved') 'Grant persists across commands'
+ Assert ((Get-Acl -LiteralPath $root).AreAccessRulesProtected) 'State folder inheritance stays off'
+ foreach($item in $root,$path,$present){$seen=Get-Rights $item;Assert (($seen -join ';') -eq ($expected -join ';')) "Four entries on $(Split-Path $item -Leaf), with read and change for Hyper-V Administrators; observed $($seen -join ';')"}
+ $m=Enter-TestVmLock ([guid]::NewGuid())
+ try {
+  $group=@($m.GetAccessControl().GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])|Where-Object {$_.IdentityReference.Value -eq 'S-1-5-32-578'})
+  Assert ($group.Count -eq 1 -and $group[0].AccessControlType -eq 'Allow' -and $group[0].MutexRights -eq [Security.AccessControl.MutexRights]'Modify,Synchronize') 'Hyper-V Administrators can take and release the VM lock'
+ } finally {$m.ReleaseMutex();$m.Dispose()}
+ # A caller that did not create the folder keeps its list: one account entry that is not the caller is expected.
+ $others=[Security.AccessControl.DirectorySecurity]::new();$others.SetAccessRuleProtection($true,$false)
+ foreach($sid in 'S-1-5-21-1-2-3-1001','S-1-5-18','S-1-5-32-544'){$others.AddAccessRule((Rule $sid 'FullControl'))}
+ $others.AddAccessRule((Rule 'S-1-5-32-578' 'Modify'))
+ # OWNER RIGHTS limited to read makes this account unable to set the list, as a second account is.
+ $foreign=Join-Path $root 'foreign';New-Item -ItemType Directory -Path $foreign|Out-Null
+ $held=[Security.AccessControl.DirectorySecurity]::new();$held.SetAccessRuleProtection($true,$false)
+ $held.AddAccessRule((Rule $me 'Modify'));$held.AddAccessRule((Rule 'S-1-3-4' 'ReadPermissions'))
+ [IO.Directory]::SetAccessControl($foreign,$held)
+ $refusedPath=Join-Path $foreign 'slot.lease.json';$message=''
+ try{Write-TestVmLease $refusedPath ([ordered]@{version=1;host_id=$env:COMPUTERNAME;generation=1;state='Available'})}catch{$message=$_.Exception.Message}
+ Assert ($message.Contains($foreign) -and $message -match 'Repair:') "A list that differs and cannot be set stops with the folder and the repair; observed '$message'"
+ Assert (@(Get-ChildItem -LiteralPath $foreign -Force).Count -eq 0) 'Nothing is written to a folder with an unexpected list'
+ New-Item -ItemType Directory -Path $matching|Out-Null
+ [IO.Directory]::SetAccessControl($matching,$others)
+ $before=(Get-Acl -LiteralPath $matching).Sddl
+ Assert (Test-TestVmStateAccess ([IO.Directory]::GetAccessControl($matching))) 'The list of a different creator is the expected list'
+ Set-TestVmStateAccess $matching
+ Assert ((Get-Acl -LiteralPath $matching).Sddl -eq $before) 'An expected list is not replaced'
  Assert (-not ((Get-TestVmReservation $id).PSObject.Properties.Name -contains 'token')) 'Status excludes token'
  Denied {New-TestVmReservation $id $baseline other/repo 402 other other ([datetime]::UtcNow.AddHours(1))}
  Denied {Assert-TestVmGrant $id $path wrong $grant.Generation $baseline}
@@ -93,6 +131,8 @@ try {
  Denied {Invoke-TestVmOperation Restore $context 1}
  Write-Host 'PASS durable lifecycle, competing grant, token/generation, legacy guard, failed-return retention and artifacts path limit'
 } finally {
+ # The list of another creator leaves this account no delete right; as owner it sets its own rights again.
+ if(Test-Path -LiteralPath $matching){$own=[Security.AccessControl.DirectorySecurity]::new();$own.AddAccessRule((Rule $me 'FullControl'));[IO.Directory]::SetAccessControl($matching,$own)}
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'
  if($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'vilya-lease-*' -and (Test-Path -LiteralPath $resolved)){Remove-Item -LiteralPath $resolved -Recurse -Force}
 }

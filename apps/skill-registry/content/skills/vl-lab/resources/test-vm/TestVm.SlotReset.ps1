@@ -33,7 +33,7 @@ function Assert-TestVmSlotResetHost {
 
 # Unlike Enter-TestVmLock, an abandoned lock is accepted: a crashed holder must not make the slot impossible to reset.
 function Enter-TestVmSlotResetLock([guid]$VmId) {
- $mutex=[Threading.Mutex]::new($false,"Global\NaryaTestVm-$VmId");$abandoned=$false
+ $mutex=New-TestVmMutex $VmId;$abandoned=$false
  try {
   try {$owned=$mutex.WaitOne(0)} catch [Threading.AbandonedMutexException] {$owned=$true;$abandoned=$true}
   if(-not $owned){throw 'Reset refused: a live process holds the VM lock. Wait until it ends; -Force does not override a live holder.'}

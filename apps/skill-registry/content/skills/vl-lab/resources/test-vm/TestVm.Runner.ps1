@@ -17,8 +17,21 @@ $ErrorActionPreference = 'Stop'
 
 function Get-TestVmStateRoot { Join-Path $env:ProgramData 'NaryaTestVm' }
 
+# The VM lock. A second account of Hyper-V Administrators gets "in use", not "access denied" (#441).
+# The list applies when this call creates the lock; an existing lock keeps the list of its creator.
+function New-TestVmMutex([guid]$VmId) {
+    $security = [Security.AccessControl.MutexSecurity]::new()
+    $full = @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 'S-1-5-18', 'S-1-5-32-544')
+    foreach ($sid in $full + $script:TestVmHyperVAdministrators) {
+        $rights = if ($sid -eq $script:TestVmHyperVAdministrators) { 'Modify,Synchronize' } else { 'FullControl' }
+        $security.AddAccessRule([Security.AccessControl.MutexAccessRule]::new([Security.Principal.SecurityIdentifier]::new($sid), $rights, 'Allow'))
+    }
+    $created = $false
+    [Threading.Mutex]::new($false, "Global\NaryaTestVm-$VmId", [ref]$created, $security)
+}
+
 function Enter-TestVmLock([guid]$VmId) {
-    $mutex = [Threading.Mutex]::new($false, "Global\NaryaTestVm-$VmId")
+    $mutex = New-TestVmMutex $VmId
     try {
         try { $owned = $mutex.WaitOne(0) }
         catch [Threading.AbandonedMutexException] { $mutex.ReleaseMutex(); throw 'Abandoned mutex requires reconciliation.' }

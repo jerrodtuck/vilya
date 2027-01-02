@@ -12,6 +12,21 @@ A deny-only group entry does not pass. The engine refuses each other caller, wit
 An Administrator who is not elevated and is not in the group gets one elevated child, and thus one UAC prompt, from `Invoke-TestVmSession.ps1` and `Invoke-LabTest.ps1`.
 The operator reset is different: it needs an elevated console (see Operator reset).
 
+## Remote route
+
+A second account can run cycles on the lab computer through SSH: a local standard account in Hyper-V Administrators (#441).
+The operator visit, the copy of the engine folder, the probe and the removal are in the lab runbook `docs/lab/RUNBOOK.md`, section "Remote route".
+
+**Shared rights.** The lease folder `%ProgramData%\NaryaTestVm` and each VM lock accept the group Hyper-V Administrators.
+Each member of that group on a lab computer can read and write each lease, and thus can read its token. The token prevents an error between runs, not an act by a member of the group.
+
+- The folder: inheritance off; the account that created it, SYSTEM and Administrators have full control; Hyper-V Administrators has read and change. The lease, the journal and their temporary files inherit these rights.
+- A lease write reads the list first. It sets the list only when it differs.
+- A caller that finds a different list and cannot set it stops before the write. The message names the folder and the repair: one lease write by the account that created the folder, or by an elevated administrator.
+- The first lease write after an engine update repairs an earlier folder.
+
+The credentials, the settings file and its check record, the session plans, the pre-staging evidence and the exports stay for one user.
+
 ## Settings of your lab
 
 The engine reads one file on the lab computer, next to the guest credentials:
