@@ -9,6 +9,10 @@ $ErrorActionPreference='Stop'
 $root=Join-Path $env:TEMP ('vilya-runcheckpoint-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root -Force|Out-Null
 function Get-TestVmStateRoot {$root}
+. "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+Use-TestVmFixtureAppData $root
+# Checkpoint-TestVm.ps1 compares the settings before it creates a checkpoint (#500).
+Write-TestVmFixtureSettings
 function Assert($Condition,[string]$Message){if(-not $Condition){throw "Assertion failed: $Message"}}
 function DeniedFor([scriptblock]$Action,[string]$Pattern){$message='';try{& $Action|Out-Null}catch{$message=$_.Exception.Message};Assert ($message -match $Pattern) "Expected denial matching '$Pattern'; observed '$message'"}
 
@@ -277,8 +281,8 @@ $cases=[ordered]@{
    $bad|Set-Content $file
    DeniedFor {Get-TestVmFreeSpaceMinimum Reserve $file;Get-TestVmFreeSpaceMinimum Return $file} 'refused'
   }
-  $shipped=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.json') -Raw|ConvertFrom-Json
-  Assert ($shipped.free_space_minimum_gb.reserve -eq 40 -and $shipped.free_space_minimum_gb.return -eq 10) 'Shipped lab-slots.json holds the reviewed minimums'
+  $shipped=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.example.json') -Raw|ConvertFrom-Json
+  Assert ($shipped.free_space_minimum_gb.reserve -eq 40 -and $shipped.free_space_minimum_gb.return -eq 10) 'The example file holds the lowest permitted minimums'
  }
 }
 $failed=0

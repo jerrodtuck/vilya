@@ -3,4 +3,5 @@ param([Parameter(Mandatory)][guid]$VmId,[Parameter(Mandatory)][guid]$BaselineChe
 . "$PSScriptRoot\TestVm.Common.ps1"
 . "$PSScriptRoot\TestVm.Transport.ps1"
 . "$PSScriptRoot\TestVm.Runner.ps1"
+$null=Assert-TestVmLabSettingsChecked
 New-TestVmReservation @PSBoundParameters

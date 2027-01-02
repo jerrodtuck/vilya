@@ -9,6 +9,7 @@ function Assert($value,$message){if(-not $value){throw $message}}
 $root=Join-Path $env:TEMP ('vilya-session-admission-'+[guid]::NewGuid().ToString('N'));New-TestVmSessionDirectory $root
 $job=[IntPtr]::Zero;$child=$null
 try{
+ . "$PSScriptRoot\Test-Fixture.LabSettings.ps1";Use-TestVmFixtureAppData $root;Write-TestVmFixtureSettings -Unchecked
  $payload=Join-Path $root 'payload';New-TestVmSessionDirectory $payload;'fixture'|Set-Content (Join-Path $payload 'build.bin');Protect-TestVmSessionFile (Join-Path $payload 'build.bin')
  foreach($role in @('probe','verifier','scenario')){$text=if($role -eq 'scenario'){'param($PayloadPath,$ResultsPath,$SecretsPath);exit 0'}else{'param($Context);$true'};$path=Join-Path $root "$role.ps1";[IO.File]::WriteAllText($path,$text);Protect-TestVmSessionFile $path}
  $pins=@{};Get-ChildItem $PSScriptRoot -File|Where-Object {$_.Name -like 'TestVm.*.ps1' -or $_.Name -in @('TestVm.Session.Native.cs','Invoke-TestVmSession.ps1','Checkpoint-TestVm.ps1')}|ForEach-Object {$pins[$_.Name]=(Get-FileHash $_.FullName).Hash}
@@ -42,6 +43,17 @@ try{
  $rejection=@(& powershell.exe -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'Invoke-TestVmSession.ps1') -PlanPath $planPath -ApprovedPlanHash $badHash -PreflightOnly 2>&1)
  $ErrorActionPreference='Stop'
  Assert ($LASTEXITCODE -ne 0 -and -not(Test-Path $plan.ArtifactsPath)) 'Actual preflight ABI rejection before prompt/lease/VM'
+ # #500: -PreflightOnly only reads, so an unchecked settings file does not stop it. The session start compares before the reservation.
+ 'param($Context);$true'|Set-Content $plan.PreflightPath;$plan.PreflightHash=(Get-FileHash $plan.PreflightPath).Hash;Write-TestVmSessionJson $planPath $plan;$goodHash=(Get-FileHash $planPath).Hash
+ $entry=Join-Path $PSScriptRoot 'Invoke-TestVmSession.ps1'
+ $ErrorActionPreference='Continue'
+ $preflight=(@(& powershell.exe -NoProfile -NonInteractive -File $entry -PlanPath $planPath -ApprovedPlanHash $goodHash -PreflightOnly 2>&1)|Out-String) -replace '\s+',' '
+ $preflightExit=$LASTEXITCODE
+ # -ElevatedSupervisor keeps this case from any elevation request if the compare is not there.
+ $start=(@(& powershell.exe -NoProfile -NonInteractive -File $entry -PlanPath $planPath -ApprovedPlanHash $goodHash -ElevatedSupervisor 2>&1)|Out-String) -replace '\s+',''
+ $ErrorActionPreference='Stop'
+ Assert ($preflightExit -eq 0) "-PreflightOnly is not stopped by an unchecked settings file; observed '$preflight'"
+ Assert ($LASTEXITCODE -ne 0 -and $start -match 'notthefilethatlastpassedtheslotcheck' -and $start -match 'Test-TestVmLabSlots\.ps1' -and -not(Test-Path -LiteralPath $plan.ArtifactsPath)) "The session start refuses an unchecked settings file before any session effect; observed '$start'"
  # Regression guards for the existing runner prefix guard: they pass on master by design (#410 comment 7880934968).
  # The default prefix refuses a lab target; the exact lab prefix passes to WhatIf.
  $script:prefixInspects=0;$fixtureVm=[guid]::NewGuid();$fixtureBaseline=[guid]::NewGuid()

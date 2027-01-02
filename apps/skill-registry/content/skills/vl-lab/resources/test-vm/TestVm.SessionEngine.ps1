@@ -9,7 +9,10 @@ function Invoke-TestVmSessionVerifier($Plan) {
  [scriptblock]::Create(('param($Context) & ''{0}'' -Context $Context' -f $path.Replace("'","''")))
 }
 function New-TestVmSessionCheckpoint($Plan,$Grant) {
- & (Join-Path $PSScriptRoot 'Checkpoint-TestVm.ps1') -VmId ([guid]$Plan.VmId) -BaselineCheckpointId ([guid]$Plan.BaselineCheckpointId) -ReservationPath $Grant.ReservationPath -Token $Grant.Token -Generation $Grant.Generation -RunCheckpointName $Plan.CheckpointName
+ # The locked step of Checkpoint-TestVm.ps1, not the entry: the session compared the settings one time, before Reserve (#500).
+ $m=Enter-TestVmLock ([guid]$Plan.VmId)
+ try{$null=New-TestVmRunCheckpointLocked -VmId ([guid]$Plan.VmId) -BaselineCheckpointId ([guid]$Plan.BaselineCheckpointId) -ReservationPath $Grant.ReservationPath -Token $Grant.Token -Generation $Grant.Generation -RunCheckpointName $Plan.CheckpointName}
+ finally{$m.ReleaseMutex();$m.Dispose()}
 }
 function Invoke-TestVmSessionUnstartedReturn($State,$Grant,$Context,$Eligibility) {
  $plan=$State.Plan;$m=Enter-TestVmLock $Context.VmId

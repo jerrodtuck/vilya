@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "host_id": "EXAMPLE-HOST",
+  "guest_user": "lab-admin",
+  "free_space_minimum_gb": {
+    "reserve": 40,
+    "return": 10
+  },
+  "slots": [
+    {
+      "slot": "01",
+      "vm_id": "00000000-0000-4000-8000-000000000011",
+      "vm_name": "example-lab-01",
+      "baseline_checkpoint_id": "00000000-0000-4000-8000-000000000012",
+      "baseline_checkpoint_name": "example-baseline",
+      "guest_computer_name": "EXAMPLE-GUEST"
+    },
+    {
+      "slot": "02",
+      "vm_id": "00000000-0000-4000-8000-000000000021",
+      "vm_name": "example-lab-02",
+      "baseline_checkpoint_id": "00000000-0000-4000-8000-000000000022",
+      "baseline_checkpoint_name": "example-baseline",
+      "guest_computer_name": "EXAMPLE-GUEST"
+    }
+  ]
+}

@@ -2,7 +2,90 @@
 
 Resolve this directory from the complete installed vl-lab folder, not from the product checkout.
 Run entries from an elevated Windows PowerShell 5.1 session. Supply exact allocated VM and approved checkpoint GUIDs.
-No slot is allocated by installation. Both #402 slots remain Blocked until the provisioning owner grants the finite run.
+No slot is allocated by installation. A slot stays Blocked until the provisioning owner grants the finite run.
+The values of your lab are not in this folder. See [Settings of your lab](#settings-of-your-lab).
+
+## Settings of your lab
+
+The engine reads one file on the lab computer, next to the guest credentials:
+
+```text
+%LOCALAPPDATA%\Vilya\Lab\lab-slots.json
+```
+
+The file is for one computer and one Windows identity. An update of the skills does not touch it.
+
+### Make the file
+
+1. Copy the example to the settings place:
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Vilya\Lab" | Out-Null; Copy-Item "$engine/lab-slots.example.json" "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json"
+   ```
+
+2. Replace each example value with the value of your lab:
+
+   | Key | Where the value comes from |
+   | --- | --- |
+   | `host_id` | `$env:COMPUTERNAME` on the lab computer |
+   | `guest_user` | The guest administrator account of your lab VMs. The run entries use `lab-admin`. |
+   | `free_space_minimum_gb` | `reserve` and `return`, in GB. The lowest permitted values are 40 and 10. |
+   | `slot` | Your two-digit number for the slot. Each number is in the file one time. |
+   | `vm_id`, `vm_name` | `Get-VM \| Select-Object Id,Name` |
+   | `baseline_checkpoint_id`, `baseline_checkpoint_name` | `Get-VMSnapshot -VMName <vm_name> \| Select-Object Id,Name` |
+   | `guest_computer_name` | The computer name inside the guest, or `null` to record it without a check |
+
+3. Run the read-only slot check. Each slot must pass:
+
+   ```powershell
+   & "$engine/Test-TestVmLabSlots.ps1"
+   ```
+
+4. Put the record of the change on the owning issue. This output has slot numbers, with no ID and no name:
+
+   ```powershell
+   & "$engine/Test-TestVmLabSlots.ps1" -Record
+   ```
+
+### Who changes the file
+
+Only the operator changes the settings file, or a lab session in a turn where the operator is present and named the change.
+A worker or a chip never writes it. A worker that finds a wrong entry stops and reports on the owning issue.
+No second person reads the values before they are used. This rule replaces that reading.
+
+### The slot check and its record
+
+The slot check confirms each VM, its name, its baseline checkpoint and the checkpoint name with Hyper-V.
+It does not confirm the guest user or the free-space minimums. The `-Record` output gives the minimums and says if the guest user is set.
+When each slot passes, it writes `lab-slots.checked.json` next to the settings file: the SHA-256 of the settings file, the computer name and the UTC time.
+A check that fails writes no record and keeps the earlier record. The file is checked as a whole: one wrong entry stops new work on each slot.
+
+| Entry | Compares the file with the record |
+| --- | --- |
+| `Reserve-TestVm.ps1`, `Invoke-TestVm.ps1`, `Checkpoint-TestVm.ps1`, `Reset-LabSlot.ps1` | Yes, before a lease write and a VM action |
+| `Invoke-TestVmSession.ps1` | Yes, one time, before the reservation. `-PreflightOnly` and the session's own return do not compare. |
+| `Complete-TestVmReservation.ps1`, `Resume-TestVmReturn.ps1` | No. The VM and the baseline are those that the lease recorded at `Reserve`, and a different pair is refused. |
+| `Get-TestVmReservation.ps1`, `Reconcile-TestVmReservation.ps1`, the slot check | No. They only read the lease and the host. |
+
+Each return records the SHA-256 of the settings file that it used, and says if it is not the checked file.
+The record is in the lease field `lab_settings_at_return` and in `lab-settings-return-<UTC>.json` in the artifacts folder. A frozen export gets no new file.
+A return still reads the free-space minimum and, for the standard verifier, the slot values. A file that is absent or wrong stops the caller when it builds the verifier.
+
+### Messages
+
+| The file | The entry says |
+| --- | --- |
+| Absent | The path, and to copy `lab-slots.example.json` there. The slot check prints `SKIP no lab settings on this computer` and exits 0. |
+| Not JSON, a required key absent, an ID that is not a GUID, a slot number two times | The key or the slot, and the path |
+| A different `host_id` | Both computer names. The slot check skips with exit 0. |
+| The example values | `These are the example values` |
+| A free-space value below the lowest permitted value | The lowest permitted value |
+| Not the file that passed the slot check | To run the slot check |
+
+### Fixed names of the engine
+
+The guest run folder `C:\ProgramData\NaryaTestRuns`, the lock `Global\NaryaTestVm-<VMId>` and the lease folder `%ProgramData%\NaryaTestVm` are fixed names of the engine with a historical origin. They are not settings.
+The default VM name and name prefix of the run entry, `narya-test-windows11` and `narya-test-`, are parameters. Give the values of your lab.
 
 ### Which entry to use
 
@@ -12,8 +95,8 @@ Each cycle entry has a maximum artifacts path length: 138 characters for a sessi
 | Cycle | Entry | Verifier |
 | --- | --- | --- |
 | Product scenario run with a protected, independently approved plan | `Invoke-TestVmSession.ps1` (see One finite host session) | Private hash-pinned `VerifierPath` script |
-| Attended Vilya baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for slots 01 and 02 |
-| Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot 01` or `-Slot 02` (see Operator reset) | Standard baseline verifier for slots 01 and 02 |
+| Attended baseline or maintenance cycle | The canonical entries below, in one elevated session | Standard baseline verifier for each slot of the lab settings |
+| Operator reset of a slot that is `Blocked`, stuck in `Reserved` or holds leftover checkpoints (operator only, never a worker) | `Reset-LabSlot.ps1 -Slot <slot>` (see Operator reset) | Standard baseline verifier for each slot of the lab settings |
 
 ### Artifacts path limit
 
@@ -44,14 +127,14 @@ $grant = & "$engine/Reserve-TestVm.ps1" -VmId $vmId -BaselineCheckpointId $basel
 & "$engine/Get-TestVmReservation.ps1" -VmId $vmId
 # Keep grant.Token local. Do not paste it in chat, board fields or command transcripts.
 . "$engine/TestVm.Common.ps1"; . "$engine/TestVm.Transport.ps1"; . "$engine/TestVm.Runner.ps1"; . "$engine/TestVm.BaselineVerifier.ps1"
-$approvedVerifier = New-TestVmStandardBaselineVerifier -VmId $vmId   # slots 01 and 02; see Standard baseline verifier
+$approvedVerifier = New-TestVmStandardBaselineVerifier -VmId $vmId   # a slot of the lab settings; see Standard baseline verifier
 & "$engine/Checkpoint-TestVm.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -RunCheckpointName $runCheckpoint
 # Start the guest under the grant. Invoke refuses a guest that is not Running at its credential preflight.
 $credential = Get-TestVmCredentialFile (Join-Path $env:LOCALAPPDATA "Vilya\Lab\credentials\$env:COMPUTERNAME-$vmId.bin") 'lab-admin' $vmId
 $startContext = @{ VmId=$vmId; VmName=$vmName; CheckpointId=$baselineId; CheckpointName=$baselineName; Credential=$credential; ReservationPath=$grant.ReservationPath; Token=$grant.Token; Generation=$grant.Generation }
 Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 | Out-Null
-# Lab slot names start with narya-lab-. The default prefix narya-test- refuses them.
-& "$engine/Invoke-TestVm.ps1" @scenarioParameters -NamePrefix 'narya-lab-' -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -VerifyBaseline $approvedVerifier
+# $namePrefix is the name prefix of your lab VMs. The default prefix narya-test- refuses a different name.
+& "$engine/Invoke-TestVm.ps1" @scenarioParameters -NamePrefix $namePrefix -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -VerifyBaseline $approvedVerifier
 & "$engine/Complete-TestVmReservation.ps1" -VmId $vmId -BaselineCheckpointId $baselineId -ReservationPath $grant.ReservationPath -Token $grant.Token -Generation $grant.Generation -Context $returnContext -VerifyBaseline $approvedVerifier
 ```
 
@@ -66,7 +149,7 @@ ArtifactsPath can have 148 characters at most. Invoke and Complete refuse a long
 Preserve GuestRoot and context with the owning run, not in public board output.
 The approved verifier is a trusted product/fixture scriptblock accepting Context and returning exactly one Boolean.
 It must independently check restored guest inventory, readiness and disk-chain/baseline identity. A constant true verifier is only a fake-test fixture.
-For slots 01 and 02, the standard verifier below is the default. Export, restore or false/uncertain verifier leaves ownership blocked.
+For each slot of the lab settings, the standard verifier below is the default. Export, restore or false/uncertain verifier leaves ownership blocked.
 The engine runs the verifier in a bounded child job. Retain its independent evidence; source tests do not establish live restoration.
 Reconcile is read-only: it reports current ownership without force release or takeover.
 
@@ -102,22 +185,22 @@ A run checkpoint and a full run each need space. Reserve and each checked return
 - Each return refuses below the return minimum, before it writes `Returning`. The lease keeps its state, so the caller can free space and call again. This covers `Complete-TestVmReservation.ps1`, `Resume-TestVmReturn.ps1` (before the renewal, so the recovery record is not consumed) and both session returns.
 - A refusal names the volume, the measured free space and the minimum. A passed gate returns the measured value, and the lease records it in `free_space_at_reserve` and `free_space_at_return`.
 
-`lab-slots.json` holds the host minimums in `free_space_minimum_gb` (`reserve`, `return`), in GB of 2^30 bytes. Without a value the code defaults apply: 40 GB for Reserve and 10 GB for a return.
-An invalid value or an unknown key refuses the call. Do not lower a minimum to pass a gate.
+The lab settings can hold higher minimums in `free_space_minimum_gb` (`reserve`, `return`), in GB of 2^30 bytes. Without a value the code defaults apply: 40 GB for Reserve and 10 GB for a return.
+The defaults are also the lowest permitted values. A lower or invalid value, or an unknown key, refuses the call.
 The measurement is one function, `Get-TestVmFreeSpace`, which the fake-boundary tests replace. A measurement that fails also refuses the call.
 
 ### Guest clock
 
-The slot 02 guest clock was about 1 hour ahead of the host on 2026-12-20 (#402 comment 7880632020).
+A guest clock can differ from the host clock. A difference of about 1 hour was seen (#402 comment 7880632020).
 Engine ordering, lease expiry and evidence chronology use host times only. Do not use guest time to order scenario evidence.
 A repair needs a VM setting or guest change, which changes the slot or its baseline. It is not authorized (#410 item 8).
 
 ### Standard baseline verifier
 
-`TestVm.BaselineVerifier.ps1` supplies the standard verifier for the slots in `lab-slots.json`.
+`TestVm.BaselineVerifier.ps1` supplies the standard verifier for the slots of the lab settings.
 A project supplies only its scenario and its run's `ArtifactsPath`. It does not write a verifier.
 `New-TestVmStandardBaselineVerifier -VmId <slot VM ID>` returns the scriptblock for `-VerifyBaseline`.
-It refuses a VM that is not in `lab-slots.json`.
+It refuses a VM that is not in the lab settings.
 The engine sends the scriptblock to its job as text, so the expected values are frozen into it as checked literals.
 
 The verifier returns `$true` only when all of these checks pass, in this order:
@@ -138,12 +221,10 @@ A failed check, an exception or a missing evidence folder returns `$false`. The 
 The verifier writes `baseline-verification-<UTC>.json` into Context.ArtifactsPath. It records each check, its result, the failed check and the exception class.
 It records no password, token or exception text.
 
-`lab-slots.json` is the reviewed source of the expected values: host, guest user, VM ID and name, approved baseline checkpoint ID and name, and guest computer name.
-Change it only with a reviewed PR after a new approved baseline. `Test-TestVmLabSlots.ps1` checks it read-only against the host with `Get-VM` and `Get-VMSnapshot`.
-Both slots are pinned to `WINDEV2407EVAL`. Slot 02 is pinned from its first approved run evidence (#402 comment 7880632020).
-Slot 01 is pinned from the `ObservedComputerName` in its checked recovery return evidence (#402 comment 7881657012, #412).
+The lab settings hold the expected values: host, guest user, VM ID and name, approved baseline checkpoint ID and name, and guest computer name.
+Change them only after a new approved baseline, as [Who changes the file](#who-changes-the-file) says. Then run the slot check.
 Slot identity does not depend on the computer name. The verifier binds VmId, VmName and BaselineCheckpointId (checks VmIdentity and BaselineParent).
-The computer name check proves the expected guest image only. Both slots can have the same name.
+The computer name check proves the expected guest image only. Two slots can have the same name.
 
 A product that needs more checks can still pass its own reviewed verifier. It must meet the same contract.
 Its verifier can dot-source `TestVm.BaselineVerifier.ps1`, call `Test-TestVmStandardBaseline` first and then add its own checks.
@@ -167,7 +248,7 @@ Forwarders must stop if the canonical folder or capability is missing. They must
 Local fake tests: powershell -NoProfile -File Test-TestVmRunner.ps1 and Test-TestVmLease.ps1.
 Test-TestVmRunCheckpoint.ps1 checks the run checkpoint record, the removal at the checked return (order, checks, wait, retained and absent checkpoints, recovery) and the free-space gate with fake Hyper-V commands. It uses no VM. Each suite that reserves or returns replaces `Get-TestVmFreeSpace` with an ample fake value.
 Test-TestVmScenarioEntry.ps1 checks that the scenario step passes the selected entry (scenario.ps1 or continuation.ps1) to the guest. It runs locally and uses no VM.
-Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of lab-slots.json.
+Test-TestVmBaselineVerifier.ps1 checks the standard verifier with fake Hyper-V and guest calls. Test-TestVmLabSlots.ps1 is the read-only host check of the lab settings. Test-TestVmLabSettings.ps1 checks the settings messages, the compare, the record output and the return with fake Hyper-V commands and a temporary folder.
 They never load Hyper-V transport for the fake lifecycle. Live two-slot acceptance remains #402, #224 parked, #360 deferred.
 
 Normal Invoke-TestVm reads the per-VM CurrentUser DPAPI file without prompting when Credential is omitted. Use guest-local lab-admin; Cyg setup owns pair-unique password and 1Password recovery. Missing/unreadable or mismatched data fails with an explicit enrollment recovery step. The vault is outside normal runs. Both VM IDs require their own bound enrollment file under the actual runner identity.
@@ -198,8 +279,8 @@ The operator being at the keyboard and approving UAC is the approval. No recover
 
 ```powershell
 # Operator only, at an interactive elevated Windows PowerShell console (powershell.exe, not ISE):
-& "$engine/Reset-LabSlot.ps1" -Slot 01
-& "$engine/Reset-LabSlot.ps1" -Slot 01 -Force   # only for an unexpired Reserved lease or an unreadable lease file
+& "$engine/Reset-LabSlot.ps1" -Slot <slot>
+& "$engine/Reset-LabSlot.ps1" -Slot <slot> -Force   # only for an unexpired Reserved lease or an unreadable lease file
 ```
 
 **Who runs it.** Only the operator runs it, directly at the prompt. A session plan, a scenario and a worker script never call it. A worker never runs it or puts it in a brief.
@@ -209,7 +290,8 @@ Before any read of the lease or the VM, the command refuses in each of these cas
 - A script calls it: a script frame other than `Reset-LabSlot.ps1` and `TestVm.SlotReset.ps1` is on the PowerShell call stack.
 
 **Checks before the first change.** Each refusal changes nothing:
-- The slot is in `lab-slots.json`, and its `host_id` is this host.
+- The lab settings pass the checks of [Messages](#messages), and they are the file that last passed the slot check on this computer.
+- The slot is in the lab settings.
 - The protected guest credential of the VM loads. The reset asks for no password.
 - No live process holds the VM lock (`Global\NaryaTestVm-<VMId>`). `-Force` does not override a live holder. An abandoned lock, left by a process that ended, is accepted and recorded.
 - An unexpired `Reserved` lease needs `-Force`. The refusal prints the owner, the issue and the expiry. `-Force` ends that cycle: its next engine call fails at the grant check.
@@ -461,11 +543,11 @@ That API has no suspended-create support. The fixed worker instead waits on exac
 
 Version1 plan fields:
 - HostId, VmId, VmName, BaselineCheckpointId, BaselineCheckpointName, OwnerRepo, Issue, SessionId, RunId.
-- NamePrefix is required. It is the literal approved VM name prefix, for example `narya-lab-` for lab slots. Admission applies the runner name guard to VmName and NamePrefix before any elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
+- NamePrefix is required. It is the literal approved VM name prefix, the name prefix of your lab VMs. Admission applies the runner name guard to VmName and NamePrefix before any elevation request. The controller passes the same prefix to `Invoke-TestVmRun` unchanged. A version 1 plan without NamePrefix is refused.
 - AuthorityRef, ReturnAuthorityRef and GuestConsentAuthorityRef identify separately approved finite actions; host elevation grants no guest approval.
 - ArtifactsPath is a new private per-run directory outside PayloadPath. It can have 138 characters at most; admission refuses a longer path before the reservation (see Artifacts path limit). DeadlineUtc is the whole-cycle UTC deadline; ExpiresUtc is the independently approved finite lease expiry after that deadline.
 - PreflightTimeoutSeconds, ScenarioTimeoutSeconds, OperationTimeoutSeconds, BootTimeoutSeconds, ReturnTimeoutSeconds and ScenarioPhaseTimeoutSeconds are positive finite ceilings. Native admission rejects an infeasible phase sum. ReturnTimeoutSeconds must exceed four operation ceilings; scenario phase must enclose its runner substeps. A return with a recorded run checkpoint adds one bounded removal step per checkpoint and a second verification, each up to one operation ceiling; admission does not check that sum, so set ReturnTimeoutSeconds above six operation ceilings for one checkpoint (#424).
-- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256. The set includes TestVm.RetainedExport.ps1, TestVm.FreeSpace.ps1 and TestVm.RunCheckpoint.ps1. Re-pin and re-approve every plan after an engine change.
+- SourcePins maps canonical TestVm.*.ps1, TestVm.Session.Native.cs, Invoke-TestVmSession.ps1 and Checkpoint-TestVm.ps1 filenames to SHA256. The set includes TestVm.LabSettings.ps1, TestVm.RetainedExport.ps1, TestVm.FreeSpace.ps1 and TestVm.RunCheckpoint.ps1. Re-pin and re-approve every plan after an engine change.
 - PreflightPath/PreflightHash, ScenarioPath/ScenarioHash, VerifierPath/VerifierHash are exact protected role pins. Context-only roles accept solely Context; scenario accepts the existing PayloadPath/ResultsPath/SecretsPath ABI.
 - PayloadPath is a private directory. PayloadFiles is the complete array of {Path: relative member, Hash: SHA256}; duplicates, extras and reparse entries are rejected.
 - CheckpointName is the unique run checkpoint name; BuildId identifies the frozen build. Optional CredentialPath selects an existing per-VM DPAPI binding; normal reads never enroll or prompt.
