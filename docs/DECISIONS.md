@@ -17,7 +17,7 @@ Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic 
 
 **In the implementation:** The expected list holds at most one entry of a user account, because a caller that did not create the folder cannot know that account. Cost: an extra account entry that a person added by hand stays when it is the only one.
 
-**Not verified:** no real second account has written a lease or opened a lock. The probe lines P8 and P11 of the runbook show it.
+**Not verified:** no real second account has written a lease or opened a lock. The probe lines P8 and P11 of the engine README show it.
 
 ## 2027-01-02 — A lab cycle needs Hyper-V Administrators and no elevation (#414)
 

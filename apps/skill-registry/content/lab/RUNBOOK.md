@@ -217,7 +217,9 @@ Logon is by public key only, on the private network only. No agent session, AI l
 
 The rules of the section "Agent runs" apply. Only the operator makes a host change.
 
-The account shares the lease folder and the VM locks with the operator. Each member of Hyper-V Administrators on a lab computer can read and write each lease, and thus can read its token. No worker reads, copies or prints a lease token.
+Each member of Hyper-V Administrators on a lab computer can read and write each lease, and thus can read its token. No worker reads, copies or prints a lease token.
+
+Do the visit below one time. Then copy the engine folder and run the probe, as the engine README says in its section [Remote route](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#remote-route).
 
 In the commands, replace each value in `< >`. Do not put a computer name, an address or an ID in an issue or in Git.
 
@@ -372,48 +374,18 @@ $account = "$env:SystemDrive\Users\vilya-lab\AppData\Local\Vilya"; New-Item -Ite
 In the window of the account:
 
 ```powershell
-$engine = "$env:LOCALAPPDATA\Vilya\LabEngine\visit"; powershell -NoProfile -File "$engine\Test-TestVmLabSlots.ps1"
+$lab = "$env:LOCALAPPDATA\Vilya\LabEngine\visit"
+```
+
+```powershell
+powershell -NoProfile -File "$lab\Test-TestVmLabSlots.ps1"
 ```
 
 Check: each slot passes, and the check writes its record.
 
 There are now two copies of the settings file. A later change of a slot goes in both, and then each account runs the slot check.
 
-**9. Enroll the guest credential of each VM.** Each prompt asks for the guest password. In the window of the account:
-
-```powershell
-. "$engine\TestVm.Common.ps1"; . "$engine\TestVm.Credential.ps1"; $settings = Get-Content "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" -Raw | ConvertFrom-Json; foreach ($slot in $settings.slots) { $null = Register-TestVmCredential -Path "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" -ExpectedUserName $settings.guest_user -VmId $slot.vm_id }
-```
-
-Check: one login to one guest passes. The VM must be `Running`.
-
-```powershell
-$slot = $settings.slots[0]; Invoke-Command -VMId $slot.vm_id -Credential (Get-TestVmCredentialFile "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" $settings.guest_user $slot.vm_id) -ScriptBlock { 'guest login passed' }
-```
-
-**Probe line P8, while the two windows are open.** In a normal window of your account, take the lock of a VM ID that no VM has:
-
-```powershell
-. "$HOME\.claude\skills\vl-lab\resources\test-vm\TestVm.Runner.ps1"; $lock = Enter-TestVmLock '00000000-0000-4000-8000-0000000000ff'
-```
-
-In the window of the account:
-
-```powershell
-. "$engine\TestVm.Runner.ps1"; Enter-TestVmLock '00000000-0000-4000-8000-0000000000ff'
-```
-
-Pass: `VM is reserved by another process`. Fail: an `access denied` error. Then release the lock in your window:
-
-```powershell
-$lock.ReleaseMutex(); $lock.Dispose()
-```
-
-**Probe line P11, first part.** In the same window of your account, write a lease with no token in a separate probe folder:
-
-```powershell
-Write-TestVmLease "$env:ProgramData\VilyaLabProbe\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 1; state = 'Available' }
-```
+**9. Enroll the guest credential of each VM, and do two probe lines.** Keep both windows open. Do the commands of the engine README, section [Commands of the visit that use the engine](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#commands-of-the-visit-that-use-the-engine).
 
 **10. Close the window of the account.** Remove the password from the elevated window:
 
@@ -421,73 +393,13 @@ Write-TestVmLease "$env:ProgramData\VilyaLabProbe\probe.lease.json" @{ version =
 Remove-Variable password
 ```
 
-### Copy the engine to the lab computer
-
-The client computer copies its own engine folder at a commit that it names. The account needs no Git and no internet.
-In the main clone of Vilya on the client computer, with no local change in the engine folder:
-
-```powershell
-$labHost = "<address of the lab computer>"
-```
-
-```powershell
-$commit = git rev-parse HEAD; $source = "skills\vl-lab\resources\test-vm"; git status --porcelain $source
-```
-
-Copy to a new folder for each commit. Do not copy to a folder that exists.
-
-```powershell
-scp -r $source "vilya-lab@${labHost}:AppData/Local/Vilya/LabEngine/$commit"
-```
-
-Compare the two sides. The command prints nothing when the file lists are equal.
-
-```powershell
-$root = (Resolve-Path $source).Path; $here = Get-ChildItem $root -Recurse -File | ForEach-Object { "$((Get-FileHash $_.FullName).Hash) $($_.FullName.Substring($root.Length + 1))" }
-```
-
-```powershell
-$there = "`$root = `"`$env:LOCALAPPDATA\Vilya\LabEngine\$commit`"; Get-ChildItem `$root -Recurse -File | ForEach-Object { `"`$((Get-FileHash `$_.FullName).Hash) `$(`$_.FullName.Substring(`$root.Length + 1))`" }" | ssh "vilya-lab@$labHost" powershell -NoProfile -Command -
-```
-
-```powershell
-Compare-Object $here $there
-```
-
-### The probe
-
-Run the probe from the client computer before a real cycle. It starts no VM and uses no lease token. Report each line as pass or fail, with the exact error of each failure.
-
-A line with a command in the column runs on the lab computer. Send it through SSH in this form, where `$engine` is the engine folder of the commit:
-
-```powershell
-'$engine = "$env:LOCALAPPDATA\Vilya\LabEngine\<commit>"; <command of the line>' | ssh "vilya-lab@$labHost" powershell -NoProfile -Command -
-```
-
-| # | Command | Pass means |
-| --- | --- | --- |
-| P0 | From the client: `ssh "vilya-lab@$labHost" whoami`; the same with `-o PubkeyAuthentication=no`; the same for a different account (one attempt each) | The first succeeds. The two others are refused. |
-| P1 | `whoami /groups` | No `S-1-5-32-544` line. `S-1-5-32-578` is an enabled group. The integrity level is `Medium`. |
-| P2 | `$env:LOCALAPPDATA; $env:ProgramData`, and the compare of "Copy the engine" | Both have values. The file lists are equal. |
-| P3 | `Get-VM -Id <VM ID>`; `Get-VHD -Path (Get-VMHardDiskDrive -VM (Get-VM -Id <VM ID>))[0].Path` | Both return. |
-| P4 | `powershell -NoProfile -File "$engine\Test-TestVmLabSlots.ps1"` | Each slot passes. |
-| P5 | `Add-Type -AssemblyName System.Security; $b = [Security.Cryptography.ProtectedData]::Protect([byte[]](1,2,3), $null, 'CurrentUser'); [Security.Cryptography.ProtectedData]::Unprotect($b, $null, 'CurrentUser') -join ','` | `1,2,3` |
-| P6 | The login command of step 9, with `$engine` of the commit, for a slot that is `Running` | The command returns. With no slot that is `Running`, do this line as the first line of the attended cycle. |
-| P7 | `powershell -NoProfile -File "$engine\Test-TestVmLease.ps1"` | `PASS` |
-| P8 | Done in the visit, with the two accounts | `in use`, not `access denied` |
-| P9 | `powershell -NoProfile -File "$engine\Get-TestVmReservation.ps1" -VmId <VM ID>`, after a lease write by the operator | The lease is read. |
-| P10 | `powershell -NoProfile -File "$engine\Invoke-LabTest.ps1" -Slot <slot> -CheckOnly` | No problem |
-| P11 | `. "$engine\TestVm.Runner.ps1"; $f = "$env:ProgramData\VilyaLabProbe"; $before = (Get-Acl $f).Sddl; Write-TestVmLease "$f\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 2; state = 'Available' }; (Get-Acl $f).Sddl -eq $before` | `True`: the write passes, and the access list does not change. |
-
-If P8 or P11 fails, stop and report on the issue. If P5 or P6 fails because of the credential, or P3 or P6 fails for a reason that is not a code gate, stop and report. Add no agent login and no password logon.
-After P11 passes, the operator removes the probe folder: `Remove-Item -Recurse "$env:ProgramData\VilyaLabProbe"`.
-
 ### A cycle through the route
 
-Copy the scenario and the payload to a run folder of the account, such as `AppData/Local/Vilya/LabRuns/<run>`. Then send one command:
+`$labHost` and `$commit` are the values of the copy step in the engine README.
+Copy the payload to a run folder of the account, such as `AppData/Local/Vilya/LabRuns/<run>`. Then send one command. It runs the example installer scenario of the engine. For your own scenario, copy it to the run folder too, and give its full path in `-ScenarioPath`.
 
 ```powershell
-ssh "vilya-lab@$labHost" "powershell -NoProfile -File %LOCALAPPDATA%\Vilya\LabEngine\$commit\Invoke-LabTest.ps1 -Slot <slot> -ScenarioPath %LOCALAPPDATA%\Vilya\LabRuns\<run>\scenario.ps1 -PayloadPath %LOCALAPPDATA%\Vilya\LabRuns\<run>\payload -ArtifactsRoot %LOCALAPPDATA%\Vilya\LabRuns\<run>\out -OwnerRepo <owner/repository> -Issue <issue number>"
+ssh "vilya-lab@$labHost" "cd /d %LOCALAPPDATA%\Vilya\LabEngine\$commit && powershell -NoProfile -File Invoke-LabTest.ps1 -Slot <slot> -ScenarioPath examples\installer\scenario.ps1 -PayloadPath %LOCALAPPDATA%\Vilya\LabRuns\<run>\payload -ArtifactsRoot %LOCALAPPDATA%\Vilya\LabRuns\<run>\out -OwnerRepo <owner/repository> -Issue <issue number>"
 ```
 
 Then copy the `out` folder back to `local\lab\<run>` of the main clone with `scp -r`.

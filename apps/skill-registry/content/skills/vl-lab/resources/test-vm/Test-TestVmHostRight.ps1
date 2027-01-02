@@ -37,7 +37,8 @@ Write-Host 'PASS R1 the group or an elevated Administrator passes; each other ca
 $root=Join-Path $env:TEMP ('vilya-host-right-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root|Out-Null
 try{
- function Get-TestVmStateRoot {$root}
+ # Apart from the session inputs below: they are private, and the state folder admits the lab group (#441).
+ function Get-TestVmStateRoot {Join-Path $root 'state'}
  function Get-TestVmFreeSpace($VmId){[pscustomobject]@{Volume='C:\';FreeBytes=[long]500GB}}
  $vmId=[guid]::NewGuid();$baseline=[guid]::NewGuid()
  $script:snaps=@();$script:jobs=0
@@ -73,7 +74,7 @@ try{
  Write-Host 'PASS R3 the Inspect step uses the host right and names the group'
 
  # R4 Session admission: no elevation for the host right, the elevated child only for an Administrator who can elevate.
- Write-TestVmJournal (Join-Path $root "$vmId.json") @{State='Clean';CheckpointId=[string]$baseline}
+ Write-TestVmJournal (Join-Path (Get-TestVmStateRoot) "$vmId.json") @{State='Clean';CheckpointId=[string]$baseline}
  Remove-Item -LiteralPath (Get-TestVmLeasePath $vmId) -Force
  $plan=[pscustomobject]@{VmId=[string]$vmId;VmName='narya-test-fixture';BaselineCheckpointName='fixture';BaselineCheckpointId=[string]$baseline;OperationTimeoutSeconds=20;SessionId='fixture'}
  foreach($case in 'Group','Elevated'){
