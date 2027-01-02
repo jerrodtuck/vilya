@@ -25,7 +25,7 @@ Rules for this route:
 
 - Do not create a checkpoint. If you created one, delete it after the rollback.
 - Do not edit a lease file.
-- Finish within about 55 minutes of the VM start. The guest shuts itself down about 60 minutes after it boots.
+- Finish within about 55 minutes of the VM start. A guest with a Windows evaluation image shuts itself down about 60 minutes after it boots.
 
 The lease does not show a manual test. It stays `Available`, so a lab run can reserve the slot while you test. That is why step 2 is necessary.
 
@@ -125,8 +125,8 @@ The example scenario is `examples\installer\scenario.ps1` in the engine folder. 
 
 Options:
 
-- `-Slot` selects the slot. The slot settings give the numbers.
-- `-ScenarioTimeoutSeconds` is the time limit for the scenario. The default is 1800. The script refuses more than 3000, because the guest shuts down about 60 minutes after boot.
+- `-Slot` selects the slot. It is required. The lab settings give the numbers.
+- `-ScenarioTimeoutSeconds` is the time limit for the scenario. The default is 1800. The script refuses more than 3000, because a guest with an evaluation image shuts down about 60 minutes after boot.
 - `-Issue` puts an issue number in the lease. The default is `manual`.
 - `-OwnerRepo` puts the repository in the lease. The default is `jerrodtuck/vilya`.
 - `-ArtifactsRoot` puts the run folders somewhere else. Without it, they go in `local\lab` of the main clone.
@@ -193,6 +193,8 @@ The fix is the operator reset. Only the operator runs it, at an interactive elev
 & "$lab\Reset-LabSlot.ps1" -Slot $slot
 ```
 
+A new slot has no lease file yet, so the check of that slot cannot read its lease. Run the operator reset on it one time first.
+
 The reset refuses a settings file that did not pass the slot check. Run the check in the section "Lab settings" first.
 
 Add `-Force` only for an unexpired `Reserved` lease or an unreadable lease file. `-Force` does not override a live process that holds the VM lock.
@@ -205,7 +207,7 @@ The reset writes its log to `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC time>`.
 
 ## Known limits
 
-- **60-minute guest shutdown.** Each guest shuts itself down about 60 minutes after it boots. Keep a scenario and its return under about 55 minutes after the last boot.
+- **Guest shutdown on an evaluation image.** A guest with a Windows evaluation image shuts itself down about 60 minutes after it boots. Keep a scenario and its return under about 55 minutes after the last boot.
 - **Do not click inside the elevated window.** A click can pause the window output, and with it the run. The script tries to turn off QuickEdit for that window.
 - **Path length.** The engine refuses an artifacts path of more than 148 characters. With the default folder, the main clone path can have 108 characters. The script checks this before the reservation.
 - **Free space.** Reserve and each return refuse when the VM volume has less free space than their minimum in the slot settings.

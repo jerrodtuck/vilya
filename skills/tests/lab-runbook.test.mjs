@@ -66,7 +66,7 @@ test('R3 the runbook holds no lab value and names the settings place', () => {
 });
 
 test('R11 the lab example and scripts hold no ID and read no settings file of the repository', () => {
-  for (const file of ['Invoke-LabTest.ps1', 'LabTest.Cycle.ps1', 'Test-TestVmLabTest.ps1', 'examples/installer/scenario.ps1']) {
+  for (const file of ['Invoke-LabTest.ps1', 'LabTest.Cycle.ps1', 'Test-TestVmLabTest.ps1', 'Test-TestVmInstallerExample.ps1', 'examples/installer/scenario.ps1']) {
     const text = readFileSync(join(engine, file), 'utf8');
     assert.doesNotMatch(text, guid, file);
     assert.doesNotMatch(text, /PSScriptRoot\s+'lab-slots\.json'/, file);

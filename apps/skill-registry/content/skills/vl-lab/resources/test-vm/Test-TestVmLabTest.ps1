@@ -1,13 +1,11 @@
-# Focused checks for Invoke-LabTest.ps1, LabTest.Cycle.ps1 and the installer example (#430), tests L1-L18.
+# Focused checks for Invoke-LabTest.ps1 and LabTest.Cycle.ps1 (#430), tests L1-L9 and L11-L18.
 # Fake engine entries, fake Hyper-V reads and a temporary folder. No VM, no lease file and no elevation.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $script:passed = 0
 function Assert($condition, $message) { if (-not $condition) { Write-Host "FAIL $message"; throw $message }; $script:passed++ }
 $entryPath = Join-Path $PSScriptRoot 'Invoke-LabTest.ps1'
-$examplePath = Join-Path $PSScriptRoot 'examples\installer\scenario.ps1'
 Assert (Test-Path -LiteralPath $entryPath -PathType Leaf) 'Invoke-LabTest.ps1 exists in the engine folder'
-Assert (Test-Path -LiteralPath $examplePath -PathType Leaf) 'examples\installer\scenario.ps1 exists in the engine folder'
 
 $root = Join-Path $env:TEMP ('vilya-lab-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $root | Out-Null
@@ -45,18 +43,18 @@ try {
             Calls = New-Object System.Collections.Generic.List[string]; Elevations = New-Object System.Collections.Generic.List[object]
             Admin = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
             Checkpoints = @([pscustomobject]@{ Name = 'example-parent'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
-            FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0
+            FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0; SameNameVms = 1; SameNameBaselines = 1
         }
         $script:runs = Join-Path $root ('runs-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     }
     function Test-LabAdmin { $script:F.Admin }
     function Start-LabElevated([string[]]$ArgumentList) { $script:F.Elevations.Add($ArgumentList); $script:F.ElevatedCode }
     function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
-        [pscustomobject]@{ Name = [string]$slot01.vm_name; State = 'Running'; ParentId = $baselineId; BaselineName = [string]$slot01.baseline_checkpoint_name; ChainDescendsFromBaseline = $true; Checkpoints = @($script:F.Checkpoints) }
+        [pscustomobject]@{ Name = [string]$slot01.vm_name; State = 'Running'; ParentId = $baselineId; BaselineName = [string]$slot01.baseline_checkpoint_name; ChainDescendsFromBaseline = $true; Checkpoints = @($script:F.Checkpoints); SameNameVms = $script:F.SameNameVms; SameNameBaselines = $script:F.SameNameBaselines }
     }
     function Get-TestVmFreeSpace([guid]$VmId) { @([pscustomobject]@{ Volume = 'C:\'; FreeBytes = [long]$script:F.FreeBytes }) }
     function New-TestVmStandardBaselineVerifier([guid]$VmId) { [scriptblock]::Create("# '$(Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')' Slot='01'`r`n`$true") }
-    function Get-TestVmCredentialFile($Path, $ExpectedUserName, $VmId) { Assert ($ExpectedUserName -ceq 'example-user') 'the guest user comes from the slot settings'; [pscredential]::new($ExpectedUserName, (ConvertTo-SecureString 'fixture' -AsPlainText -Force)) }
+    function Get-TestVmCredentialFile($Path, $ExpectedUserName, $VmId) { if (-not (Test-Path -LiteralPath $Path) -or "$(Get-Content -LiteralPath $Path -Raw)" -notmatch 'fake') { throw 'Stored guest credential is unavailable or mismatched.' }; Assert ($ExpectedUserName -ceq 'example-user') 'the guest user comes from the slot settings'; [pscredential]::new($ExpectedUserName, (ConvertTo-SecureString 'fixture' -AsPlainText -Force)) }
     function Invoke-TestVmOperation($Action, $Context, $TimeoutSeconds) {
         Assert ($Context.Token -ceq $script:F.Token) 'Ready receives the grant token'
         $script:F.Calls.Add([string]$Action)
@@ -152,7 +150,10 @@ try {
     # L5 Each start-check failure stops before Reserve, with its own message.
     $cases = @(
         @{ Name = 'lease not Available'; Setup = { $script:F.State = 'Blocked' }; Message = 'Lease is Blocked; it must be Available\.' },
-        @{ Name = 'absent credential file'; Setup = { Remove-Item -LiteralPath $credentialPath }; Message = 'The slot credential file is missing\.' }
+        @{ Name = 'absent credential file'; Setup = { Remove-Item -LiteralPath $credentialPath }; Message = 'Stored guest credential is unavailable or mismatched\.' },
+        @{ Name = 'unusable credential file'; Setup = { Set-Content -LiteralPath $credentialPath -Value 'stale' }; Message = 'Stored guest credential is unavailable or mismatched\.' },
+        @{ Name = 'second VM of that name'; Setup = { $script:F.SameNameVms = 2 }; Message = 'Another VM has the same name' },
+        @{ Name = 'second checkpoint of the baseline name'; Setup = { $script:F.SameNameBaselines = 2 }; Message = 'Another checkpoint of the VM has the baseline name' }
     )
     foreach ($case in $cases) {
         Reset-Fixture; & $case.Setup
@@ -162,6 +163,15 @@ try {
         Assert ($script:out -match $case.Message) "L5 $($case.Name): its own message"
         Assert ($script:out -match 'Start check failed\. Nothing was changed\.') "L5 $($case.Name): nothing was changed"
     }
+    # A verifier that names another engine stops before Reserve too, and no -Slot stops before anything.
+    Reset-Fixture
+    function New-TestVmStandardBaselineVerifier([guid]$VmId) { [scriptblock]::Create('$true') }
+    $code = Invoke-Lab
+    Assert ($code -eq 1 -and $script:out -match 'The verifier does not name this engine and slot\.' -and -not ((Get-Mutations) -contains 'Reserve-TestVm')) "L5 another verifier: no Reserve (got $code)"
+    function New-TestVmStandardBaselineVerifier([guid]$VmId) { [scriptblock]::Create("# '$(Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')' Slot='01'`r`n`$true") }
+    Reset-Fixture
+    $refused = $null; try { $null = Invoke-Lab @{ Slot = '' } } catch { $refused = $_.Exception.Message }
+    Assert ($refused -match '^Give -Slot' -and $script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) "L5 no -Slot: nothing runs (got '$refused')"
     Write-Host 'PASS L5 each start-check failure stops before Reserve'
 
     # L6 -CheckOnly calls no entry that changes state and asks for no elevation. It writes no evidence folder.
@@ -352,44 +362,6 @@ try {
         }
     }
     Write-Host 'PASS L18 two engine folders read the same settings file and check record'
-
-    # L10 The example scenario with fake installers: exit code, files, and the silent switches by detected installer type (#430 live run 1).
-    # Marker = text compiled into the fake (a .NET string constant, stored as UTF-16); Tail = ASCII bytes appended after the program.
-    $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $cases = @(
-        @{ Name = 'plain-0'; Exit = 0; Marker = ''; Tail = ''; ArgsTxt = $null; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
-        @{ Name = 'plain-5'; Exit = 5; Marker = ''; Tail = ''; ArgsTxt = $null; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
-        @{ Name = 'inno'; Exit = 0; Marker = 'Inno Setup Setup Data (6.2.0)'; Tail = ''; ArgsTxt = $null; Type = 'Inno Setup'; Arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'; Source = 'default for Inno Setup' }
-        @{ Name = 'nsis'; Exit = 0; Marker = ''; Tail = 'Nullsoft Install System v3.08'; ArgsTxt = $null; Type = 'NSIS'; Arguments = '/S'; Source = 'default for NSIS' }
-        @{ Name = 'empty-args'; Exit = 0; Marker = ''; Tail = ''; ArgsTxt = ''; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
-        @{ Name = 'inno-args'; Exit = 0; Marker = 'Inno Setup Setup Data (6.2.0)'; Tail = ''; ArgsTxt = '/SILENT /DIR=C:\Example'; Type = 'Inno Setup'; Arguments = '/SILENT /DIR=C:\Example'; Source = 'args.txt' }
-    )
-    foreach ($c in $cases) {
-        $case = Join-Path $root "example-$($c.Name)"
-        $casePayload = Join-Path $case 'payload'; $caseResults = Join-Path $case 'results'
-        New-Item -ItemType Directory -Path $casePayload, $caseResults | Out-Null
-        $fake = Join-Path $casePayload 'fake-setup.exe'
-        $class = 'FakeInstaller' + ($c.Name -replace '\W', '')
-        Add-Type -TypeDefinition "public static class $class { public const string Marker = `"$($c.Marker)`"; public static int Main(string[] a) { return $($c.Exit); } }" -OutputAssembly $fake -OutputType ConsoleApplication
-        if ($c.Tail) { $tail = [Text.Encoding]::ASCII.GetBytes($c.Tail); $s = [IO.File]::Open($fake, 'Append'); try { $s.Write($tail, 0, $tail.Length) } finally { $s.Dispose() } }
-        if ($null -ne $c.ArgsTxt) { [IO.File]::WriteAllText((Join-Path $casePayload 'args.txt'), $c.ArgsTxt) }
-        & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $examplePath -PayloadPath $casePayload -ResultsPath $caseResults -SecretsPath (Join-Path $case 'none.clixml')
-        $scenarioExit = $LASTEXITCODE
-        Assert ($scenarioExit -eq $c.Exit) "L10 $($c.Name): the scenario exits with the installer exit code $($c.Exit) (got $scenarioExit)"
-        $resultJson = Get-Content -LiteralPath (Join-Path $caseResults 'result.json') -Raw | ConvertFrom-Json
-        Assert ($resultJson.Installer -eq 'fake-setup.exe' -and $resultJson.ExitCode -eq $c.Exit) "L10 $($c.Name): result.json records the installer and exit code"
-        Assert ($resultJson.InstallerType -eq $c.Type -and $resultJson.Arguments -eq $c.Arguments -and $resultJson.ArgumentsSource -eq $c.Source) "L10 $($c.Name): result.json records type '$($c.Type)', switches '$($c.Arguments)' from '$($c.Source)' (got '$($resultJson.InstallerType)', '$($resultJson.Arguments)', '$($resultJson.ArgumentsSource)')"
-        Assert (Test-Path -LiteralPath (Join-Path $caseResults 'installed-programs.json') -PathType Leaf) "L10 $($c.Name): installed-programs.json is written"
-        $null = Get-Content -LiteralPath (Join-Path $caseResults 'installed-programs.json') -Raw | ConvertFrom-Json
-    }
-    $empty = Join-Path $root 'example-empty'; New-Item -ItemType Directory -Path (Join-Path $empty 'payload'), (Join-Path $empty 'results') | Out-Null
-    # Windows PowerShell 5.1 turns child stderr into an error record; with Stop that would end this test instead of the check.
-    $ErrorActionPreference = 'Continue'
-    $errorText = & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $examplePath -PayloadPath (Join-Path $empty 'payload') -ResultsPath (Join-Path $empty 'results') -SecretsPath 'none' 2>&1 | Out-String -Width 8192
-    $emptyExit = $LASTEXITCODE
-    $ErrorActionPreference = 'Stop'
-    Assert ($emptyExit -ne 0 -and $errorText -match 'Put exactly one \.msi or \.exe in the payload folder \(found 0\)\.') 'L10 an empty payload folder fails with its own message'
-    Write-Host 'PASS L10 the example scenario picks silent switches by installer type and records the result and exit code'
 
     Write-Host "Test-TestVmLabTest: all checks passed ($script:passed assertions)."
 } finally {

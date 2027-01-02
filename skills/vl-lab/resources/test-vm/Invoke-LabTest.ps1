@@ -16,7 +16,7 @@
    Exit codes: 0 passed, 2 returned with a failed scenario, 1 stopped. #>
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9]{2}$')][string]$Slot = '01',
+    [ValidatePattern('^[0-9]{2}$')][string]$Slot,
     [string]$ScenarioPath,
     [string]$PayloadPath,
     [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')][string]$OwnerRepo = 'jerrodtuck/vilya',
@@ -66,6 +66,9 @@ function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
     [pscustomobject]@{
         Name = [string]$vm.Name; State = [string]$vm.State; ParentId = [string]$vm.ParentSnapshotId
         BaselineName = $(if ($base.Count -eq 1) { [string]$base[0].Name } else { $null }); ChainDescendsFromBaseline = $chain
+        # Invoke selects the VM and the baseline by name and needs one of each.
+        SameNameVms = @(Get-VM -ErrorAction Stop | Where-Object { $_.Name -ceq $vm.Name }).Count
+        SameNameBaselines = $(if ($base.Count -eq 1) { @($all | Where-Object { $_.Name -ceq $base[0].Name }).Count } else { 0 })
         Checkpoints = @($all | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; Id = [string]$_.Id } })
     }
 }
@@ -114,14 +117,17 @@ function Test-LabStartState($SlotInfo, [string]$Run) {
     if ($facts) {
         if ($facts.Name -cne $SlotInfo.VmName) { $problems.Add('VM name differs from the lab settings.') }
         if ($facts.BaselineName -cne $SlotInfo.BaselineName) { $problems.Add('Baseline checkpoint ID or name differs from the lab settings.') }
+        if ($facts.SameNameVms -ne 1) { $problems.Add('Another VM has the same name; the VM name must be unique.') }
+        if ($facts.SameNameBaselines -gt 1) { $problems.Add('Another checkpoint of the VM has the baseline name; that name must be unique.') }
         if ($facts.ParentId -ne [string]$SlotInfo.BaselineId) { $problems.Add('The current checkpoint is not the baseline.') }
         if (-not $facts.ChainDescendsFromBaseline) { $problems.Add('The current disk does not descend from the baseline disk.') }
         if (@($facts.Checkpoints | Where-Object { $_.Name -ceq $Run }).Count) { $problems.Add('A checkpoint with this run name exists.') }
     }
     $lease = $null
     try { $lease = Get-LabLease $SlotInfo.VmId; if ($lease.State -ne 'Available') { $problems.Add("Lease is $($lease.State); it must be Available.") } }
-    catch { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check in an elevated window; it still changes nothing.") }
-    if (-not (Test-Path -LiteralPath (Get-LabCredentialPath $SlotInfo.VmId) -PathType Leaf)) { $problems.Add('The slot credential file is missing.') }
+    catch { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check in an elevated window; it still changes nothing. A slot that was never reserved has no lease file: the operator runs the operator reset on it one time first.") }
+    # The engine reads the credential only after Reserve, so the same read is made here. It changes nothing.
+    try { $null = Get-TestVmCredentialFile (Get-LabCredentialPath $SlotInfo.VmId) $SlotInfo.GuestUser $SlotInfo.VmId } catch { $problems.Add($_.Exception.Message) }
     # The engine's own gate: the same measurement and the same minimum as Reserve (the lab settings, #424).
     $free = $null
     try { $free = Assert-TestVmFreeSpace -VmId $SlotInfo.VmId -Stage Reserve } catch { $problems.Add($_.Exception.Message) }
@@ -212,6 +218,7 @@ function Assert-LabInputs([string]$ScenarioPath, [string]$PayloadPath, [string]$
 function Invoke-LabTest {
     param([string]$Slot, [string]$ScenarioPath, [string]$PayloadPath, [string]$OwnerRepo, [string]$Issue, [string]$ArtifactsRoot, [string]$BuildId,
         [int]$ScenarioTimeoutSeconds, [int]$ExpiresHours, [switch]$CheckOnly, [switch]$Elevated, [string]$RunStamp)
+    if (-not $Slot) { throw 'Give -Slot with the number of the slot. The lab settings give the numbers.' }
     # New work stops here, before Reserve and before the UAC prompt. -CheckOnly reads on and reports it as a problem.
     $settings = if ($CheckOnly) { Read-TestVmLabSettings } else { Assert-TestVmLabSettingsChecked }
     $slotInfo = Get-LabSlot $settings $Slot

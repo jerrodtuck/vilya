@@ -27,6 +27,11 @@ function Test-LabCycleStart($Cycle) {
     if (-not $check.Passed) { foreach ($p in $check.Problems) { Write-Host "  - $p" }; throw 'Start check failed. Nothing was changed.' }
     $Cycle.LeaseBefore = $check.Lease
     $Cycle.CheckpointsBefore = @($check.Detail.Checkpoints)
+    # Made before Reserve: a refusal here leaves the slot Available.
+    $Cycle.Verifier = New-TestVmStandardBaselineVerifier -VmId $slot.VmId
+    $verifierText = $Cycle.Verifier.ToString()
+    if (-not $verifierText.Contains((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1').Replace("'", "''")) -or -not $verifierText.Contains("Slot='$($slot.Slot)'")) { throw 'The verifier does not name this engine and slot.' }
+    $Cycle.Credential = Get-TestVmCredentialFile (Get-LabCredentialPath $slot.VmId) $slot.GuestUser $slot.VmId
 }
 
 # Reservation with read-back, then this run's own checkpoint.
@@ -53,14 +58,10 @@ function New-LabCycleReservation($Cycle) {
     Write-LabStage $Cycle.State 'Checkpoint' 'pass' @{ Id = $runCheckpoint[0].Id }
 }
 
-# The standard verifier, then the guarded Ready that starts the guest.
+# The guarded Ready that starts the guest.
 function Start-LabCycleVm($Cycle) {
     $slot = $Cycle.Slot
     $Cycle.Stage = 'StartVm'
-    $Cycle.Verifier = New-TestVmStandardBaselineVerifier -VmId $slot.VmId
-    $verifierText = $Cycle.Verifier.ToString()
-    if (-not $verifierText.Contains((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1').Replace("'", "''")) -or -not $verifierText.Contains("Slot='$($slot.Slot)'")) { throw 'The verifier does not name this engine and slot.' }
-    $Cycle.Credential = Get-TestVmCredentialFile (Get-LabCredentialPath $slot.VmId) $slot.GuestUser $slot.VmId
     Write-LabStage $Cycle.State 'StartVm' 'start'
     $startContext = @{ VmId = $slot.VmId; VmName = $slot.VmName; CheckpointId = $slot.BaselineId; CheckpointName = $slot.BaselineName; Credential = $Cycle.Credential } + $Cycle.GrantParameters
     Invoke-TestVmOperation -Action Ready -Context $startContext -TimeoutSeconds 600 | Out-Null
