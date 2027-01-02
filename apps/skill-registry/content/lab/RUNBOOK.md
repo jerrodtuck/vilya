@@ -2,14 +2,9 @@
 
 How to test something on a shared lab VM and roll the VM back. The worked example is an installer.
 
-There are two lab slots on the operator's machine:
+A slot is one lab VM with a baseline checkpoint. The baseline checkpoint is the clean state. A rollback returns the VM to it.
 
-| Slot | VM | Baseline checkpoint |
-| --- | --- | --- |
-| 01 | `narya-lab-win11-01` | `clean-windows-lab-admin-20261219` |
-| 02 | `narya-lab-win11-02` | `clean-windows-lab-admin-20261219` |
-
-The baseline checkpoint is the clean state. A rollback returns the VM to it.
+The slot settings, `lab-slots.json` in the engine folder, give the slot numbers, and the VM name and the baseline checkpoint of each slot. The read-only check of a slot prints them.
 
 ## Quick manual test (operator only)
 
@@ -18,10 +13,10 @@ Use this route to try something by hand. An agent never uses it.
 1. Run the read-only check in the section "Check a slot". Continue only if it passes.
 2. Tell the orchestrator which slot you use. It then asks for no lab run on that slot.
 3. Open Hyper-V Manager.
-4. If the VM is `Off`, start it.
+4. Find the VM that the check names. If it is `Off`, start it.
 5. Connect to the VM and log in.
 6. Test by hand. For example, run your installer.
-7. To roll back, right-click the baseline checkpoint `clean-windows-lab-admin-20261219` and select **Apply**. Do not select **Take Checkpoint and Apply**.
+7. To roll back, right-click the baseline checkpoint that the slot settings name and select **Apply**. Do not select **Take Checkpoint and Apply**.
 8. If the VM is not `Running` after Apply, start it.
 9. Leave the VM running.
 10. Tell the orchestrator that the slot is free again.
@@ -40,10 +35,14 @@ Apply runs no check of the result. For a checked rollback, run the operator rese
 
 Run each command of this page from the main clone of the repository that the run is for. A run puts its files in `local\lab` of that clone.
 
-Set the engine folder and go to the main clone once in each Windows PowerShell window:
+Set the engine folder and the slot, and go to the main clone, once in each Windows PowerShell window:
 
 ```powershell
 $lab = "$HOME\.claude\skills\vl-lab\resources\test-vm"
+```
+
+```powershell
+$slot = "<slot number>"
 ```
 
 ```powershell
@@ -59,10 +58,10 @@ This check changes nothing and asks for no elevation.
 Run the check:
 
 ```powershell
-powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot 01 -CheckOnly
+powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -CheckOnly
 ```
 
-It prints the lease state and generation, the VM state, whether the current checkpoint is the baseline, the checkpoint list and the free space. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
+It prints the VM name, the lease state and generation, the VM state, the name of the baseline checkpoint, whether the current checkpoint is the baseline, the checkpoint list, and the free space with its minimum. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
 
 If it reports that it cannot read the VM or the lease, run the same command in an elevated window. It still changes nothing.
 
@@ -85,7 +84,7 @@ If it reports that it cannot read the VM or the lease, run the same command in a
 5. In a normal Windows PowerShell window (not elevated), run:
 
 ```powershell
-powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot 01 -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "local\lab\payload"
+powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -ScenarioPath "$lab\examples\installer\scenario.ps1" -PayloadPath "local\lab\payload"
 ```
 
 6. Approve the UAC prompt. A second window opens with elevation and does the run.
@@ -98,7 +97,7 @@ The example scenario is `examples\installer\scenario.ps1` in the engine folder. 
 
 Options:
 
-- `-Slot 02` uses slot 02.
+- `-Slot` selects the slot. The slot settings give the numbers.
 - `-ScenarioTimeoutSeconds` is the time limit for the scenario. The default is 1800. The script refuses more than 3000, because the guest shuts down about 60 minutes after boot.
 - `-Issue` puts an issue number in the lease. The default is `manual`.
 - `-OwnerRepo` puts the repository in the lease. The default is `jerrodtuck/vilya`.
@@ -163,7 +162,7 @@ A slot is stuck when its lease is `Blocked`, when it stays `Reserved` after a br
 The fix is the operator reset. Only the operator runs it, at an interactive elevated Windows PowerShell console (`powershell.exe`, not ISE):
 
 ```powershell
-& "$lab\Reset-LabSlot.ps1" -Slot 01
+& "$lab\Reset-LabSlot.ps1" -Slot $slot
 ```
 
 Add `-Force` only for an unexpired `Reserved` lease or an unreadable lease file. `-Force` does not override a live process that holds the VM lock.
@@ -179,7 +178,7 @@ The reset writes its log to `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC time>`.
 - **60-minute guest shutdown.** Each guest shuts itself down about 60 minutes after it boots. Keep a scenario and its return under about 55 minutes after the last boot.
 - **Do not click inside the elevated window.** A click can pause the window output, and with it the run. The script tries to turn off QuickEdit for that window.
 - **Path length.** The engine refuses an artifacts path of more than 148 characters. With the default folder, the main clone path can have 108 characters. The script checks this before the reservation.
-- **Free space.** Reserve refuses when the VM volume has less than 40 GB free. Each return refuses when it has less than 10 GB free.
+- **Free space.** Reserve and each return refuse when the VM volume has less free space than their minimum in the slot settings.
 - **One user at a time.** A manual test does not reserve the slot. Tell the orchestrator before and after it.
 
 ## Where the detail is

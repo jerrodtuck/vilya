@@ -17,12 +17,13 @@ try {
     . $entryPath
     . (Join-Path $PSScriptRoot 'TestVm.FreeSpace.ps1')
     . (Join-Path $PSScriptRoot 'TestVm.ArtifactsPath.ps1')
+    . (Join-Path $PSScriptRoot 'TestVm.Common.ps1')
     $realSlots = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.json') -Raw | ConvertFrom-Json
-    $slot01 = @($realSlots.slots | Where-Object { $_.slot -eq '01' })[0]
-    $baselineId = [string]$slot01.baseline_checkpoint_id
+    # Placeholder slot settings: the checks name no real lab value.
+    $slot01 = [pscustomobject]@{ slot = '01'; vm_id = [guid]::NewGuid().ToString(); vm_name = 'example-vm'; baseline_checkpoint_id = [guid]::NewGuid().ToString(); baseline_checkpoint_name = 'example-baseline'; guest_computer_name = $null }
+    $baselineId = $slot01.baseline_checkpoint_id
     function Write-Slots([string]$HostId) {
-        $copy = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.json') -Raw | ConvertFrom-Json
-        $copy.host_id = $HostId
+        $copy = [ordered]@{ version = 1; host_id = $HostId; guest_user = 'example-user'; slots = @($slot01) }
         $path = Join-Path $root 'lab-slots.json'
         $copy | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding UTF8
         $script:LabSlotsPath = $path
@@ -40,7 +41,7 @@ try {
         $script:F = @{
             Calls = New-Object System.Collections.Generic.List[string]; Elevations = New-Object System.Collections.Generic.List[object]
             Admin = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
-            Checkpoints = @([pscustomobject]@{ Name = 'clean-windows'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
+            Checkpoints = @([pscustomobject]@{ Name = 'example-parent'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
             FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0
         }
         $script:runs = Join-Path $root ('runs-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -52,7 +53,7 @@ try {
     }
     function Get-TestVmFreeSpace([guid]$VmId) { @([pscustomobject]@{ Volume = 'C:\'; FreeBytes = [long]$script:F.FreeBytes }) }
     function New-TestVmStandardBaselineVerifier([guid]$VmId) { [scriptblock]::Create("# '$(Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')' Slot='01'`r`n`$true") }
-    function Get-TestVmCredentialFile($Path, $ExpectedUserName, $VmId) { [pscredential]::new($ExpectedUserName, (ConvertTo-SecureString 'fixture' -AsPlainText -Force)) }
+    function Get-TestVmCredentialFile($Path, $ExpectedUserName, $VmId) { Assert ($ExpectedUserName -ceq 'example-user') 'the guest user comes from the slot settings'; [pscredential]::new($ExpectedUserName, (ConvertTo-SecureString 'fixture' -AsPlainText -Force)) }
     function Invoke-TestVmOperation($Action, $Context, $TimeoutSeconds) {
         Assert ($Context.Token -ceq $script:F.Token) 'Ready receives the grant token'
         $script:F.Calls.Add([string]$Action)
@@ -67,7 +68,8 @@ try {
                 $F.Checkpoints = @($F.Checkpoints) + [pscustomobject]@{ Name = $Parameters.RunCheckpointName; Id = [guid]::NewGuid().ToString() }
             }
             'Invoke-TestVm' {
-                Assert ($Parameters.NamePrefix -ceq 'narya-lab-' -and $Parameters.GuestOnly -and $Parameters.ResetPolicy -eq 'Before') 'Invoke uses the lab prefix, GuestOnly and ResetPolicy Before'
+                Assert ($Parameters.NamePrefix -ceq $slot01.vm_name -and $Parameters.GuestOnly -and $Parameters.ResetPolicy -eq 'Before') 'Invoke takes the name guard from the slot settings, with GuestOnly and ResetPolicy Before'
+                Assert-TestVmNameAllowed $Parameters.VmName $Parameters.NamePrefix
                 New-Item -ItemType Directory -Path (Join-Path $Parameters.ArtifactsPath 'results') -Force | Out-Null
                 [pscustomobject]@{ RunId = 'fixturerun'; TestExitCode = $F.TestExitCode; ExitCode = $(if ($F.TestExitCode) { 1 } else { 0 }); Export = $F.Export; Cleanup = 'Succeeded'; Clean = $true }
             }
@@ -165,7 +167,7 @@ try {
     Assert ($code -eq 0 -and $script:out -match 'Start check passed\. The next run would be generation 14\.') "L6 check passes (got $code)"
     Assert (@(Get-Mutations).Count -eq 0 -and $script:F.Elevations.Count -eq 0) "L6 no state change and no elevation (calls: $($script:F.Calls -join ','))"
     Assert (-not (Test-Path -LiteralPath $script:runs)) 'L6 no evidence folder'
-    Assert ($script:out -match 'Lease: Available, generation 13\.' -and $script:out -match 'checkpoint: clean-windows-lab-admin-20261219') 'L6 prints the lease state and the checkpoint list'
+    Assert ($script:out -match 'Lease: Available, generation 13\.' -and $script:out -match 'checkpoint: example-baseline' -and $script:out -match 'Baseline checkpoint that the slot settings name: example-baseline\.') 'L6 prints the lease state, the checkpoint list and the baseline name'
     Reset-Fixture; $script:F.Admin = $false; $script:F.State = 'Reserved'
     $code = Invoke-Lab @{ CheckOnly = $true }
     Assert ($code -eq 1 -and $script:out -match 'Lease is Reserved; it must be Available\.') 'L6 a failed check exits 1 with its message'
@@ -196,16 +198,19 @@ try {
     Assert ($text -notmatch '[A-Za-z]:\\Users\\') 'L8 no user drive path'
     Assert ($text -notmatch 'NaryaTestVm' -and $text -notmatch '\.lease\.json' -and $text -notmatch 'Get-TestVmStateRoot') 'L8 no direct read of the state folder or a lease file'
     Assert ($text -match '\$PSScriptRoot' -and $text -notmatch 'Vilya\\Lab\\runs') 'L8 the engine comes from $PSScriptRoot; no run folder in the user profile'
-    Write-Host 'PASS L8 no user path and no direct state read'
+    $labValues = @($realSlots.host_id, $realSlots.guest_user) + @($realSlots.slots | ForEach-Object { $_.vm_id, $_.vm_name, $_.baseline_checkpoint_id, $_.baseline_checkpoint_name, $_.guest_computer_name }) | Where-Object { $_ }
+    foreach ($value in $labValues) { Assert ($text.IndexOf([string]$value, [StringComparison]::OrdinalIgnoreCase) -lt 0) 'L8 the entry holds no value of lab-slots.json' }
+    Write-Host 'PASS L8 no user path, no lab value and no direct state read'
 
-    # L9 The start check uses the engine free-space minimum (40 GB from lab-slots.json), not a number of its own.
-    Assert ([double]$realSlots.free_space_minimum_gb.reserve -eq 40) 'L9 prior: lab-slots.json reserve minimum is 40'
-    Reset-Fixture; $script:F.FreeBytes = [long](35GB)
+    # L9 The start check uses the engine free-space minimum from lab-slots.json, not a number of its own.
+    $minimum = [double]$realSlots.free_space_minimum_gb.reserve
+    Reset-Fixture; $script:F.FreeBytes = [long](($minimum - 5) * 1GB)
     $code = Invoke-Lab
-    Assert ($code -eq 1 -and -not ((Get-Mutations) -contains 'Reserve-TestVm')) 'L9 35 GB free stops before Reserve'
-    Assert ($script:out -match 'Free-space gate \(Reserve\) refused: volume C:\\ has 35\.00 GB free; the minimum is 40\.00 GB \(lab-slots\.json\)\.') 'L9 the refusal is the engine message with the lab-slots.json minimum'
-    Reset-Fixture; $script:F.FreeBytes = [long](41GB)
-    Assert ((Invoke-Lab) -eq 0) 'L9 41 GB free passes'
+    Assert ($code -eq 1 -and -not ((Get-Mutations) -contains 'Reserve-TestVm')) 'L9 free space under the minimum stops before Reserve'
+    $expectedRefusal = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Free-space gate (Reserve) refused: volume C:\ has {0:0.00} GB free; the minimum is {1:0.00} GB (lab-slots.json).', ($minimum - 5), $minimum)
+    Assert ($script:out.Contains($expectedRefusal)) 'L9 the refusal is the engine message with the lab-slots.json minimum'
+    Reset-Fixture; $script:F.FreeBytes = [long](($minimum + 1) * 1GB)
+    Assert ((Invoke-Lab) -eq 0) 'L9 free space over the minimum passes'
     Assert ($text -match 'Assert-TestVmFreeSpace -VmId' -and $text -notmatch '(?i)minFree|\d+\s*GB\b') 'L9 the script calls the engine gate and holds no GB number'
     Write-Host 'PASS L9 the engine free-space minimum applies'
 
