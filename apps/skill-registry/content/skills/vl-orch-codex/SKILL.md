@@ -184,6 +184,8 @@ priority:low`, then oldest first; exclude epics, blocked dependencies and unreso
 `needs:decision` issues. An operator-named exception wins. A marked peer handoff
 adds a candidate, never new authority or a priority override.
 Preserve phase, security, lab, financial, resource and merge gates and explicit holds.
+A separate session in the main clone, which the operator opens, starts each run on the shared lab VM.
+A worker and this orchestrator do not start it. Not exercised on Cursor or Codex.
 At a fork, record options and needs:decision on the issue, then register its parked answer obligation.
 Apply [Forks and Blocked](references/board-intake.md#forks-and-blocked) and [Record a ruling](references/board-intake.md#record-a-ruling).
 Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Codex desktop, no session identity source is verified, so a timed grant also ends when you cannot quote it from your own chat. Without a valid record or a current grant, each merge keeps its operator turn.

@@ -15,7 +15,7 @@ import { CursorDispatchPath } from "./cursor-dispatch-path";
 import { DEFAULT_DRAWER, FLOWS, FLOW_COLORS, NODES } from "./data";
 import { EDGES, EDGE_LABELS, LENS_CONNECTOR, LENSES, NODE_GEOMS } from "./map-geometry";
 import { filterPromptsForHost } from "./orch-host";
-import { LAB_RUNS_ARE_CHIPS_ASIDE, PROMPTS } from "./prompts";
+import { LIVE_CHECKS_ASIDE, PROMPTS } from "./prompts";
 
 export function OrchHostPanel() {
   const { host, selectHost } = useDesktopHost();
@@ -58,7 +58,7 @@ export function OrchHostPanel() {
             <div className="kicker">How you multitask</div>
             <h3>Orch modes</h3>
             <p className="muted" style={{ margin: "8px 0 0", lineHeight: 1.5 }}>
-              {LAB_RUNS_ARE_CHIPS_ASIDE}
+              {LIVE_CHECKS_ASIDE}
             </p>
             <div className="modes" style={{ marginTop: 12 }}>
               <div className="mode" style={{ ["--m" as string]: "var(--start)" }}>

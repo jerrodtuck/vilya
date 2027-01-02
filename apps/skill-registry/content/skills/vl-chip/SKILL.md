@@ -83,6 +83,7 @@ Apply the [worker rule of the operator question rules](../vl-handoff/references/
 ## Shared disposable lab runs
 
 Read [vl-lab](../vl-lab/SKILL.md) before allocating or mutating a shared Windows lab VM. Preserve its integration stop and host reservation; board status alone grants no ownership.
+A worker does not start a run on the shared lab VM. It states the necessary run and the evidence on the issue.
 
 ## Fresh issue-state gate — every dispatch path
 
