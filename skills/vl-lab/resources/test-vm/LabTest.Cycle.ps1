@@ -59,7 +59,7 @@ function Start-LabCycleVm($Cycle) {
     $Cycle.Stage = 'StartVm'
     $Cycle.Verifier = New-TestVmStandardBaselineVerifier -VmId $slot.VmId
     $verifierText = $Cycle.Verifier.ToString()
-    if (-not $verifierText.Contains((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1')) -or -not $verifierText.Contains("Slot='$($slot.Slot)'")) { throw 'The verifier does not name this engine and slot.' }
+    if (-not $verifierText.Contains((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1').Replace("'", "''")) -or -not $verifierText.Contains("Slot='$($slot.Slot)'")) { throw 'The verifier does not name this engine and slot.' }
     $Cycle.Credential = Get-TestVmCredentialFile (Get-LabCredentialPath $slot.VmId) $slot.GuestUser $slot.VmId
     Write-LabStage $Cycle.State 'StartVm' 'start'
     $startContext = @{ VmId = $slot.VmId; VmName = $slot.VmName; CheckpointId = $slot.BaselineId; CheckpointName = $slot.BaselineName; Credential = $Cycle.Credential } + $Cycle.GrantParameters
@@ -81,7 +81,7 @@ function Invoke-LabCycleScenario($Cycle) {
     Write-LabStage $Cycle.State 'Invoke' 'result' $result
     # A failed scenario is a test result and still gets the checked return. A run without an exported result does not:
     # Complete would export again, which is a retry. Stop and keep the evidence.
-    if (-not $result.RunId -or $result.Export -ne 'Succeeded') { throw "Invoke did not export its result (Export=$($result.Export)). The lease stays Reserved." }
+    if (-not $result.RunId -or $result.Export -ne 'Succeeded') { throw "Invoke did not export its result (Export=$($result.Export))." }
     $Cycle.Result = $result
 }
 
@@ -100,6 +100,8 @@ function Complete-LabCycleReturn($Cycle) {
     $summary.VerifierPassed = $readBack.Record.VerifierPassed; $summary.RunCheckpoint = $readBack.Record.RunCheckpoint; $summary.FinalLeaseState = $readBack.Record.Lease.State
     Write-LabStage $Cycle.State 'ReadBack' 'info' $readBack.Record
     if ($readBack.Problems.Count) { throw ('Read-back after the return is not the expected state: ' + ($readBack.Problems -join ' ')) }
+    # No scenario exit code means that the engine failed, not that the scenario failed.
+    if ($null -eq $Cycle.Result.TestExitCode) { $Cycle.Stage = 'Invoke'; throw 'The scenario gave no exit code. The slot was returned. Read FailureStage and FailureCode in run.json in the artifacts folder.' }
     if ($Cycle.Result.TestExitCode -eq 0) { $summary.Outcome = 'passed'; $Cycle.ExitCode = 0 } else { $summary.Outcome = 'returned-scenario-failed'; $Cycle.ExitCode = 2 }
 }
 

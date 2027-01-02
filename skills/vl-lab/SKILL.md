@@ -90,6 +90,7 @@ Guest rollback does not undo external CygNet/database/service writes. Product ow
 
 `Reset-LabSlot.ps1 -Slot 01` (or `-Slot 02`) is the operator's reset path for a lab slot on this host ([#429](https://github.com/jerrodtuck/vilya/issues/429)). Read the execution contract section "Operator reset".
 Only the operator runs it, directly at an interactive elevated Windows PowerShell console. A session plan, a scenario and a worker script never call it. A worker never runs it or asks for it in a brief.
+The operator can also test by hand in Hyper-V Manager ([lab runbook](https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md), "Quick manual test"). That test has no reservation. An agent never does it.
 The command refuses without elevation, in a non-interactive host and when a script calls it. A refusal changes nothing.
 It restores the recorded baseline and removes only the checkpoints below it. The baseline and its ancestors, such as `clean-windows`, stay.
 Then it starts the VM and runs the standard verifier. It releases the lease `Available` with a new generation and no token only when each step passes.

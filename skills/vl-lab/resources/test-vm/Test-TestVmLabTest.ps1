@@ -1,4 +1,4 @@
-# Focused checks for Invoke-LabTest.ps1, LabTest.Cycle.ps1 and the installer example (#430), tests L1-L13.
+# Focused checks for Invoke-LabTest.ps1, LabTest.Cycle.ps1 and the installer example (#430), tests L1-L16.
 # Fake engine entries, fake Hyper-V reads and a temporary folder. No VM, no lease file and no elevation.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -141,7 +141,7 @@ try {
     Assert ($code -eq 1) "L4 exit code 1 (got $code)"
     Assert (-not ((Get-Mutations) -contains 'Complete-TestVmReservation')) 'L4 Complete does not run without an export'
     Assert ($script:out -match 'Stopped at Invoke: Invoke did not export its result \(Export=Failed\)') 'L4 output names the stage and the reason'
-    Assert ($script:out -match 'Lease: Reserved' -and $script:out -match 'section "A stuck slot"') 'L4 output prints the lease state and the runbook section'
+    Assert ($script:out -match 'Lease: Reserved' -and $script:out -match 'https://github\.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK\.md, section "A stuck slot"') 'L4 output prints the lease state and the full runbook address'
     Save-TokenEvidence
     Write-Host 'PASS L4 no export stops before Complete, exit code 1'
 
@@ -246,6 +246,11 @@ try {
     Push-Location -LiteralPath $tree
     try { $null = Invoke-Lab @{ ArtifactsRoot = $null } } finally { Pop-Location }
     Assert (($script:F.Elevations[0] -join ' ').Contains("-ArtifactsRoot `"$expected`"")) 'L12 the relaunch passes the main clone folder'
+    # A relative -ArtifactsRoot is under the PowerShell location.
+    Reset-Fixture
+    Push-Location -LiteralPath $plain
+    try { $code = Invoke-Lab @{ ArtifactsRoot = 'rel' } } finally { Pop-Location }
+    Assert ($code -eq 0 -and (Test-Path -LiteralPath (Join-Path $plain 'rel\01-20261222T000000Z\summary.json'))) "L12 a relative root is under the current location (got $code)"
     # The Repo config row "Local folder" names another folder.
     $configDir = Join-Path $main 'docs\project-tracking'; New-Item -ItemType Directory -Path $configDir -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $configDir 'GITHUB-PROJECTS.md') -Value '| **Local folder** | `keep/` | optional |' -Encoding UTF8
@@ -272,6 +277,40 @@ try {
     }
     Write-Host 'PASS L13 a too-long run folder is refused before the reservation'
 
+    # L14 The engine's input refusals happen before Reserve and before the UAC prompt.
+    $textScenario = Join-Path $root 'scenario.txt'; Set-Content -LiteralPath $textScenario -Value 'x'
+    $linked = Join-Path $root 'linked'; New-Item -ItemType Directory -Path $linked | Out-Null
+    New-Item -ItemType Junction -Path (Join-Path $linked 'j') -Target $payload | Out-Null
+    $inputCases = @(
+        @{ Name = 'not a script'; Extra = @{ ScenarioPath = $textScenario }; Message = 'Scenario must be a PowerShell script\.' },
+        @{ Name = 'reparse point'; Extra = @{ PayloadPath = $linked }; Message = 'Reparse points are not accepted in scenario/payload\.' },
+        @{ Name = 'run folder in the payload'; Extra = @{ PayloadPath = $root }; Message = 'The run folder must be outside the payload folder\.' }
+    )
+    foreach ($case in $inputCases) {
+        Reset-Fixture; $script:F.Admin = $false
+        if ($case.Name -eq 'run folder in the payload') { Remove-Item -LiteralPath (Join-Path $linked 'j') -Force -Recurse -ErrorAction SilentlyContinue }
+        $refused = $null; try { $null = Invoke-Lab $case.Extra } catch { $refused = $_.Exception.Message }
+        Assert ($refused -match $case.Message) "L14 $($case.Name): its own message (got '$refused')"
+        Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) "L14 $($case.Name): nothing runs"
+    }
+    Write-Host 'PASS L14 a refused input stops before the reservation'
+
+    # L15 No scenario exit code is an engine failure: the slot is returned and the run stops, exit code 1.
+    Reset-Fixture; $script:F.TestExitCode = $null
+    $code = Invoke-Lab
+    Assert ($code -eq 1 -and (Get-Mutations) -contains 'Complete-TestVmReservation') "L15 the checked return runs, exit code 1 (got $code)"
+    Assert ((Get-Summary).Outcome -eq 'stopped' -and (Get-Summary).StoppedAt -eq 'Invoke' -and (Get-Summary).FinalLeaseState -eq 'Available') 'L15 summary: stopped at Invoke, lease Available'
+    Assert ($script:out -match 'The scenario gave no exit code\.' -and $script:out -notmatch 'section "A stuck slot"') 'L15 its own message, and no stuck-slot help'
+    Write-Host 'PASS L15 a run without a scenario exit code is not a failed scenario'
+
+    # L16 An engine folder with an apostrophe: the verifier text doubles it, and the check still matches.
+    Reset-Fixture
+    $savedEngine = $script:LabEngineRoot; $script:LabEngineRoot = Join-Path $root "o'neil"
+    function New-TestVmStandardBaselineVerifier([guid]$VmId) { [scriptblock]::Create("# '$((Join-Path $script:LabEngineRoot 'TestVm.BaselineVerifier.ps1').Replace("'", "''"))' Slot='01'`r`n`$true") }
+    try { $code = Invoke-Lab } finally { $script:LabEngineRoot = $savedEngine }
+    Assert ($code -eq 0) "L16 exit code 0 (got $code)"
+    Write-Host 'PASS L16 an apostrophe in the engine folder does not stop the run'
+
     # L10 The example scenario with fake installers: exit code, files, and the silent switches by detected installer type (#430 live run 1).
     # Marker = text compiled into the fake (a .NET string constant, stored as UTF-16); Tail = ASCII bytes appended after the program.
     $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -280,6 +319,7 @@ try {
         @{ Name = 'plain-5'; Exit = 5; Marker = ''; Tail = ''; ArgsTxt = $null; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
         @{ Name = 'inno'; Exit = 0; Marker = 'Inno Setup Setup Data (6.2.0)'; Tail = ''; ArgsTxt = $null; Type = 'Inno Setup'; Arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'; Source = 'default for Inno Setup' }
         @{ Name = 'nsis'; Exit = 0; Marker = ''; Tail = 'Nullsoft Install System v3.08'; ArgsTxt = $null; Type = 'NSIS'; Arguments = '/S'; Source = 'default for NSIS' }
+        @{ Name = 'empty-args'; Exit = 0; Marker = ''; Tail = ''; ArgsTxt = ''; Type = 'Other EXE'; Arguments = '/quiet'; Source = 'default for Other EXE' }
         @{ Name = 'inno-args'; Exit = 0; Marker = 'Inno Setup Setup Data (6.2.0)'; Tail = ''; ArgsTxt = '/SILENT /DIR=C:\Example'; Type = 'Inno Setup'; Arguments = '/SILENT /DIR=C:\Example'; Source = 'args.txt' }
     )
     foreach ($c in $cases) {
@@ -290,7 +330,7 @@ try {
         $class = 'FakeInstaller' + ($c.Name -replace '\W', '')
         Add-Type -TypeDefinition "public static class $class { public const string Marker = `"$($c.Marker)`"; public static int Main(string[] a) { return $($c.Exit); } }" -OutputAssembly $fake -OutputType ConsoleApplication
         if ($c.Tail) { $tail = [Text.Encoding]::ASCII.GetBytes($c.Tail); $s = [IO.File]::Open($fake, 'Append'); try { $s.Write($tail, 0, $tail.Length) } finally { $s.Dispose() } }
-        if ($null -ne $c.ArgsTxt) { Set-Content -LiteralPath (Join-Path $casePayload 'args.txt') -Value $c.ArgsTxt -Encoding ASCII }
+        if ($null -ne $c.ArgsTxt) { [IO.File]::WriteAllText((Join-Path $casePayload 'args.txt'), $c.ArgsTxt) }
         & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $examplePath -PayloadPath $casePayload -ResultsPath $caseResults -SecretsPath (Join-Path $case 'none.clixml')
         $scenarioExit = $LASTEXITCODE
         Assert ($scenarioExit -eq $c.Exit) "L10 $($c.Name): the scenario exits with the installer exit code $($c.Exit) (got $scenarioExit)"
