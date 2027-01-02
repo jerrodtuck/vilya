@@ -277,8 +277,7 @@ Include each item in the actual dispatch prompt, even with inherited history:
 - For behavior work, require the plan's starting state, actual UI/API/CLI action and observable result.
   Exercise the smallest complete workflow early, before isolated test expansion. Verify affected persistence
   and integration boundaries. A failing workflow returns to implementation despite green isolated tests.
-  Add tests only for distinct acceptance behavior or credible failure. Avoid redundant permutations,
-  implementation-mirroring assertions and coverage/test-count targets. Broader coverage needs a concrete risk.
+  Require the worker to read and apply the [test rule](../vl-handoff/references/test-rule.md).
   Tests-only requires automation at the appropriate product boundary; pure functions need no invented UI smoke.
   Source/packaging checks cannot prove interaction, rendering, persistence or integration. If blocked, report
   workflow not verified, the exact blocker and remaining obligation. Keep acceptance pending.

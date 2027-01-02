@@ -64,7 +64,6 @@ describe("CI runner labels row (#460)", () => {
   it("has an optional field whose entry and clearing reach the output", () => {
     const html = renderToStaticMarkup(<GithubProjectsTool canonMarkdown={null} />);
     expect(html).toContain('aria-label="CI runner labels"');
-    expect(html).toContain("CI runner labels are optional.");
 
     const parsed = parseConfig(repoConfig(labelsRow("`self-hosted, windows`")));
     const entered = mergeConfig(parsed, overridesToPartial({ ciRunnerLabels: "hosted (public repository)" }));

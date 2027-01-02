@@ -41,9 +41,8 @@ describe("merge authorization config (#379)", () => {
     expect(output).toMatch(/^\| \*\*Merge authorization\*\* \| {2}\|/m);
   });
 
-  it("T2c: shows the field in the Setup tool and says that it is never a default", () => {
+  it("T2c: shows the field in the Setup tool", () => {
     const html = renderToStaticMarkup(<GithubProjectsTool canonMarkdown={null} />);
     expect(html).toContain('aria-label="Merge authorization"');
-    expect(html).toContain("Merge authorization is an operator decision, never a default.");
   });
 });

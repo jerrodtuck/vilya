@@ -281,8 +281,7 @@ unavailable usage is not zero. Token saving is a goal, not a guarantee or measur
 Require the Planner's starting state, actual UI/API/CLI action and observable result.
 Workers exercise the smallest complete workflow early, before isolated test expansion.
 Verify affected persistence and integration boundaries. A failing workflow returns to
-implementation even when isolated tests pass. Add tests only for distinct acceptance
-behavior or a credible regression/failure. Broader coverage needs a concrete unresolved risk.
+implementation even when isolated tests pass. Apply the [test rule](../vl-handoff/references/test-rule.md).
 Source/metadata/packaging assertions cannot prove rendering, interaction, persistence or integration.
 Tests-only requires automation at the appropriate behavior boundary. A pure function
 needs no invented UI smoke. If runtime is blocked, record workflow not verified,

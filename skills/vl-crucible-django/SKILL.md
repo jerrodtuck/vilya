@@ -70,6 +70,8 @@ Close with a **merge-readiness signal**: one result from the [result table](../v
 the **top 1–3 refactors by leverage** (biggest complexity delete first). The deliverable is the
 *direction of the refactor*, not a stamp.
 
+**Tests:** apply the [test rule](../vl-handoff/references/test-rule.md) to each test that the change adds or that a finding asks for.
+
 ### SOLID — outcome-oriented (reinforces VSA, does not fight it)
 
 Judge SOLID by outcomes, not ceremony. Do **not** reward wrappers or one-implementation abstractions

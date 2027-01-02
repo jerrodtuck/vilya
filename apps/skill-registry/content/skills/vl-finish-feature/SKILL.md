@@ -77,7 +77,7 @@ Confirm the actual impact map. Report selected/excluded checks, provenance, outc
 First record the smallest complete workflow result from early implementation.
 If blocked, report **workflow not verified**, the exact blocker and remaining action.
 Keep acceptance pending even when isolated tests pass. A pure-function change needs
-only its appropriate functional boundary. Add tests for distinct behavior or credible failures.
+only its appropriate functional boundary. Apply the [test rule](../vl-handoff/references/test-rule.md) to each new test.
 Then run this repo's **Test command** from the `GITHUB-PROJECTS.md` config block — for example:
 
 ```bash

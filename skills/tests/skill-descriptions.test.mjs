@@ -1,4 +1,5 @@
 // #466: each skill description must reach the slash menu as it is written.
+// Text check kept for a known break (#506): the app cannot read a skill description.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

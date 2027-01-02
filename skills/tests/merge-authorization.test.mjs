@@ -1,4 +1,5 @@
 // #379 request 3: one shared standing merge authorization rule in vl-merge-pr.
+// Text check kept for safety (#506): the limits on who merges and when.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +10,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replaceAll('\r\n', '\n');
 const mergeSkill = read('skills/vl-merge-pr/SKILL.md');
 const section = mergeSkill.split('\n## Standing merge authorization\n')[1]?.split('\n## ')[0] ?? '';
-const anchor = 'vl-merge-pr/SKILL.md#standing-merge-authorization';
 
 test('T1a: the section keeps every minimum gate, the class limit and fail closed', () => {
   assert.ok(section, 'section "Standing merge authorization" exists');
@@ -28,18 +28,6 @@ test('T1a: the section keeps every minimum gate, the class limit and fail closed
   }
 });
 
-test('T1c: every old statement links the one rule instead of calling it unresolved', () => {
-  for (const file of ['skills/vl-orch-claude/SKILL.md', 'skills/vl-orch-codex/SKILL.md',
-    'skills/vl-orch-cursor/SKILL.md', 'skills/vl-orch-codex/references/board-intake.md']) {
-    const text = read(file);
-    assert.ok(!text.includes('remains separate and unresolved'), file);
-    const link = [...text.matchAll(/\]\(([^)]*vl-merge-pr\/SKILL\.md)#standing-merge-authorization\)/g)][0]?.[1];
-    assert.ok(link, `${file} links ${anchor}`);
-    assert.equal(path.resolve(root, path.dirname(file), link), path.join(root, 'skills/vl-merge-pr/SKILL.md'), file);
-  }
-  assert.match(mergeSkill, /nothing merges without the operator's turn\*\*, with two exceptions: a valid\n> \[standing merge authorization\]\(#standing-merge-authorization\)/);
-});
-
 test('T1d: the scenario table keeps each required result', () => {
   const rows = new Map(section.split('\n').filter(l => l.startsWith('| ')).slice(2)
     .map(l => l.split('|').slice(1, 3).map(s => s.trim())));
@@ -56,7 +44,6 @@ test('T1d: the scenario table keeps each required result', () => {
 // #422, #451: a temporary operator grant is a second exception. The merge limits stay in
 // vl-merge-pr; every other item of the grant rule is in one shared file.
 const grant = mergeSkill.split('\n## Temporary operator grant\n')[1]?.split('\n## ')[0] ?? '';
-const grantAnchor = 'vl-merge-pr/SKILL.md#temporary-operator-grant';
 const rulePath = 'skills/vl-orch-codex/references/operator-grant.md';
 const rule = read(rulePath);
 const flat = text => text.replace(/\s+/g, ' ');
@@ -64,8 +51,6 @@ const part = heading => rule.split(`\n## ${heading}\n`)[1]?.split('\n## ')[0] ??
 const has = (text, phrases) => {
   for (const phrase of phrases) assert.ok(flat(text).includes(phrase), phrase);
 };
-const entries = ['skills/vl-orch-claude/SKILL.md', 'skills/vl-orch-codex/SKILL.md',
-  'skills/vl-orch-cursor/SKILL.md'];
 
 test('T3a: the grant section keeps gates, never covered, pin and fail closed (failure: a grant merges past its limits)', () => {
   assert.ok(grant, 'section "Temporary operator grant" exists');
@@ -148,15 +133,6 @@ test('T3b: the grant scenario table keeps each required result (failure: a secon
   ]) assert.equal(rows.get(scenario), result, scenario);
 });
 
-test('T3c: every statement of the merge exception also links the grant', () => {
-  assert.match(mergeSkill, /with two exceptions: a valid\n> \[standing merge authorization\][^]*?\n> \[temporary operator grant\]\(#temporary-operator-grant\)/);
-  for (const file of [...entries, 'skills/vl-orch-codex/references/board-intake.md']) {
-    const link = [...read(file).matchAll(/\]\(([^)]*vl-merge-pr\/SKILL\.md)#temporary-operator-grant\)/g)][0]?.[1];
-    assert.ok(link, `${file} links ${grantAnchor}`);
-    assert.equal(path.resolve(root, path.dirname(file), link), path.join(root, 'skills/vl-merge-pr/SKILL.md'), file);
-  }
-});
-
 test('T4a: the rule names four parts and each must be named (failure: words about dispatch give a merge grant)', () => {
   for (const name of ['Dispatch', 'PR acceptance', 'Merge', 'Decisions']) {
     assert.ok(part('Source and parts').includes(`\n   | ${name} |`), name);
@@ -189,27 +165,14 @@ test('T4d: the record and the identity check fail closed (failure: the record gi
     'It never gives a grant or makes one wider']);
 });
 
-test('T4e: decisions, dispatch and report keep the amendment (failure: a fork waits for the operator, or has no record)', () => {
-  has(part('Decisions'), ['No decision waits for the operator', 'goes to the Architect',
-    'within 30 minutes', 'with the options, the choice, the reason, who decided']);
-  has(part('Dispatch'), ['same ranking and the same eligibility as attended daytime work',
-    'Only an issue with `plan:ready` is eligible']);
-  has(part('Report and after the end'), ['last comment on the grant issue', 'Then close the grant issue',
-    'each merge and each fork has its operator turn again']);
+
+test('a worker gets no way to merge', () => {
+  const finish = read('skills/vl-finish-feature/SKILL.md');
+  assert.doesNotMatch(finish, /unless the operator asks/);
+  assert.match(finish, /A worker never merges\./);
 });
 
-test('T4f: each entry links the one rule and nothing copies it (failure: two copies differ after a later edit)', () => {
-  const linkTo = (file, text) => {
-    const link = text.match(/\]\(([^)#]*operator-grant\.md)\)/)?.[1];
-    assert.ok(link, `${file} links the grant rule`);
-    assert.equal(path.resolve(root, path.dirname(file), link), path.join(root, rulePath), file);
-  };
-  for (const file of entries) linkTo(file, read(file));
-  linkTo('skills/vl-merge-pr/SKILL.md', grant);
-  const sentences = flat(rule.replace(/^\s*(\||#).*$/gm, '')).split(/(?<=\.)\s+/)
-    .map(s => s.replace(/^(\d+\.|-)\s+/, '')).filter(s => s.length >= 50);
-  assert.ok(sentences.length > 30, 'the rule yields sentences to compare');
-  for (const [file, text] of [['vl-merge-pr section', grant], ...entries.map(f => [f, read(f)])]) {
-    for (const sentence of sentences) assert.ok(!flat(text).includes(sentence), `${file} copies: ${sentence}`);
-  }
+test('no model can start a grant', () => {
+  assert.match(read('skills/vl-grant/SKILL.md').match(/^---\n([^]*?)\n---\n/)[1], /^disable-model-invocation: true$/m);
+  assert.match(read('skills/vl-grant/agents/openai.yaml'), /^policy:\n {2}allow_implicit_invocation: false$/m);
 });

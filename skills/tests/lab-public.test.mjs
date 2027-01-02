@@ -1,4 +1,5 @@
 // #500: the published vl-lab skill holds no value of one lab.
+// Text check kept for safety (#506): no value of one lab in a public file.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -39,19 +40,6 @@ test("the example file holds example values only", () => {
   }
 });
 
-// #436: the network of a slot is a setting of one lab, so the example holds example values only.
-test("the example file shows one slot with a network and one without", () => {
-  const data = JSON.parse(read(example));
-  assert.deepEqual(data.slots.map((slot) => slot.network?.switch_name), ["example-lab-switch", undefined]);
-  assert.deepEqual(data.internet_probe_targets, ["1.1.1.1:443", "8.8.8.8:443"]);
-});
-
-test("the skill says that a networked run writes outside the guest and needs an approval", () => {
-  const text = read(`${skill}/SKILL.md`).replace(/\s+/g, " ");
-  assert.ok(text.includes("The rollback does not undo those writes: the product cleans up."));
-  assert.ok(text.includes("Each networked run needs the operator's approval."));
-});
-
 test("each ID in the skill text and the example has the example form", () => {
   for (const file of [...prose(), join(root, example)]) {
     for (const id of readFileSync(file, "utf8").match(guid) ?? []) {
@@ -69,25 +57,19 @@ test("the skill text names no slot set and no name prefix of one lab", () => {
   }
 });
 
-test("the skill and the guide say who changes the settings file", () => {
-  const rule =
-    "Only the operator changes the settings file, or a lab session in a turn where the operator is present and named the change.";
-  for (const path of [`${skill}/SKILL.md`, `${engine}/README.md`]) {
-    const text = read(path);
-    assert.ok(text.includes(rule), path);
-    assert.ok(text.includes("A worker or a chip never writes it."), path);
-  }
+
+test("the runbook holds no lab value", () => {
+  const runbook = read("docs/lab/RUNBOOK.md");
+  assert.doesNotMatch(runbook, new RegExp(guid.source, "i"));
+  assert.doesNotMatch(runbook, /\d\s*GB\b/, "no free-space number of one host");
+  assert.doesNotMatch(runbook, /-Slot \d/, "no slot number of one lab");
 });
 
-test("the GitHub limit sentence of both orchestrators names no product", () => {
-  for (const name of ["vl-orch-claude", "vl-orch-cursor"]) {
-    const text = read(`skills/${name}/SKILL.md`).replace(/\r/g, "");
-    const line = text.split("\n").find((entry) => entry.includes("share its GraphQL limit"));
-    assert.equal(
-      line,
-      "All orchestrators that use one GitHub account share its GraphQL limit: board Status moves are",
-      name,
-    );
-    assert.doesNotMatch(text, /Anduin \+ Vilya/, name);
+test("the lab example and scripts hold no ID, and the engine holds no settings file", () => {
+  for (const file of ["Invoke-LabTest.ps1", "LabTest.Cycle.ps1", "Test-TestVmLabTest.ps1", "Test-TestVmInstallerExample.ps1", "examples/installer/scenario.ps1"]) {
+    const text = read(`${engine}/${file}`);
+    assert.doesNotMatch(text, new RegExp(guid.source, "i"), file);
+    assert.doesNotMatch(text, /PSScriptRoot\s+'lab-slots\.json'/, file);
   }
+  assert.equal(existsSync(join(root, engine, "lab-slots.json")), false);
 });

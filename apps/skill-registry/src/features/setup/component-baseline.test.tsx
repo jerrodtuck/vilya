@@ -77,12 +77,10 @@ describe("component baseline config", () => {
     expect(mergeConfig(parsed, overridesToPartial({})).componentBaseline).toBe("shadcn");
   });
 
-  it("shows explicit editable policy fields and explains unknown values in the Setup form", () => {
+  it("shows explicit editable policy fields in the Setup form", () => {
     const html = renderToStaticMarkup(<GithubProjectsTool canonMarkdown={null} />);
     expect(html).toContain('aria-label="Component baseline"');
     expect(html).toContain('aria-label="Custom component policy"');
-    expect(html).toContain("Blank means unknown");
-    expect(html).toContain("authoritative");
     expect(emptyConfig().componentBaseline).toBe("");
   });
 });

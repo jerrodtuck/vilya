@@ -186,27 +186,9 @@ test('runs through a linked skill folder', t => {
   assert.ok(run.stdout.includes('LEFTOVER | worktree | untracked | ' + path.join(tree, 'result.txt')), 'no report: ' + JSON.stringify(run.stdout));
 });
 
-test('known build output has one definition, and both skills use the same check', () => {
+test('known build output is recognized, and another folder is not', () => {
   for (const name of ['node_modules', '.next', 'next-env.d.ts']) assert.ok(KNOWN_BUILD_OUTPUT.names.includes(name), name);
   assert.ok(isKnownBuildOutput('apps/site/node_modules/'));
   assert.ok(isKnownBuildOutput('apps/site/tsconfig.tsbuildinfo'));
   assert.ok(!isKnownBuildOutput('apps/site/results/'));
-
-  const finish = read('skills/vl-finish-feature/SKILL.md');
-  const prune = read('skills/vl-prune/SKILL.md');
-  assert.ok(finish.includes('](scripts/local-leftovers.mjs)'));
-  assert.ok(prune.includes('](../vl-finish-feature/scripts/local-leftovers.mjs)'));
-  for (const [name, text] of [['vl-finish-feature', finish], ['vl-prune', prune]]) {
-    assert.ok(text.includes('](../vl-handoff/references/local-files.md)'), name + ' links the rule');
-    assert.ok(text.includes('scripts/local-leftovers.mjs "<'), name + ' gives the command');
-    assert.ok(text.includes('NOT CHECKED'), name + ' requires the coverage limit in the report');
-    // A second list in a skill would drift from the script.
-    for (const entry of [...KNOWN_BUILD_OUTPUT.names, ...KNOWN_BUILD_OUTPUT.suffixes]) {
-      assert.ok(!text.includes('`' + entry + '`'), name + ' repeats the build output entry ' + entry);
-    }
-  }
-  // vl-prune reports only: the decision on #437 keeps its removal behavior.
-  const section = prune.split('## 4a.')[1].split('\n## ')[0];
-  assert.ok(section.includes('copies nothing'));
-  assert.ok(section.includes('changes no verdict'));
 });

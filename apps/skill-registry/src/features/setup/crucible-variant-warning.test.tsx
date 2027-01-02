@@ -13,7 +13,6 @@ describe("Crucible variant warning (#481)", () => {
   ])("warns for %s", (value) => {
     const html = render(value);
     expect(html).toContain('role="status"');
-    expect(html).toContain("holds the variant name only");
   });
 
   it("stays silent for one variant, a blank row and another field", () => {

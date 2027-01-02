@@ -12,6 +12,5 @@ describe("setup copy-mode recipe follows the desktop", () => {
     const wrong = host === "codex" ? "~/.claude/skills" : "~/.agents/skills";
     expect(html).toContain("curl -fLo " + root + "/&lt;name&gt;/SKILL.md --create-dirs");
     expect(html).not.toContain("curl -fLo " + wrong);
-    expect(html).toContain("referenced scripts or other resources");
   });
 });

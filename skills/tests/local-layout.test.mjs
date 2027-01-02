@@ -158,11 +158,3 @@ test('stops on a layout row that it cannot read, and on a file in place of a fol
   assert.equal(result.status, 1);
   assert.match(result.lines.at(-1), /^STOP \| local-layout \| not a folder: /);
 });
-
-// Prevents: the procedure or the seat start loses the step.
-test('the adoption procedure and vl-start-feature name the step', () => {
-  const adoption = read('skills/vl-handoff/references/local-files-adoption.md');
-  assert.ok(adoption.includes('\n## Step 3: create the folder set\n'));
-  assert.ok(adoption.includes('](../scripts/local-layout.mjs)'));
-  assert.ok(read('skills/vl-start-feature/SKILL.md').includes('local-files-adoption.md#step-3-create-the-folder-set'));
-});

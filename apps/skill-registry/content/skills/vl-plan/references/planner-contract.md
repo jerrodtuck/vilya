@@ -181,9 +181,7 @@ Verify affected persistence and integration boundaries. Exercise the smallest co
 before isolated unit-test expansion. If the workflow fails, return to implementation.
 Green isolated tests cannot satisfy missing product evidence.
 
-Add tests only for distinct acceptance behavior or credible regression/failure.
-Use the smallest sufficient set. Avoid implementation-mirroring assertions, redundant permutations,
-arbitrary coverage targets and test-count goals. Broader coverage needs a concrete failure or unresolved risk.
+Apply the [test rule](../../vl-handoff/references/test-rule.md) to each test that a plan asks for.
 
 Accept tests-only when automation proves affected product behavior at the appropriate boundary.
 Source/metadata/packaging checks cannot prove rendering, interaction, persistence or integration.

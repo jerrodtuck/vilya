@@ -1,11 +1,36 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 
 // This is Vilya's bounded path policy, not a function-level test selector.
 const started = performance.now();
 const [base, head, mode = 'pull_request'] = process.argv.slice(2);
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+}
+// A default-branch push repeats no job only when a successful PR run tested the same tree.
+// The workflow collects the facts. Each doubt returns a reason to run every job.
+function testedByPullRequest(head, { pulls, runs }) {
+  if (pulls.length !== 1) return { doubt: `GitHub names ${pulls.length} pull requests for this commit` };
+  const [pr] = pulls;
+  if (!pr.merged_at || pr.merge_commit_sha !== head || pr.base.ref !== 'master') {
+    return { doubt: `#${pr.number} is not the merged pull request for this commit` };
+  }
+  if (!/^[a-f0-9]{40}$/.test(pr.head.sha)) throw new Error('Malformed pull request head SHA');
+  const tree = sha => git('rev-parse', '--verify', `${sha}^{tree}`).trim();
+  if (tree(head) !== tree(pr.head.sha)) return { doubt: `content differs from the head of #${pr.number}` };
+  const [latest] = runs.filter(run => run.head_sha === pr.head.sha && run.event === 'pull_request')
+    .sort((a, b) => b.run_number - a.run_number);
+  if (latest?.status !== 'completed' || latest.conclusion !== 'success') {
+    return { doubt: `the latest PR run for the head of #${pr.number} did not end with success` };
+  }
+  return { reuse: `same content as the PR run: #${pr.number} ${latest.html_url}` };
+}
+function defaultBranchRun(head) {
+  try {
+    return testedByPullRequest(head, JSON.parse(readFileSync(process.env.PR_RUN_FACTS, 'utf8')));
+  } catch (error) {
+    return { doubt: `the pull request lookup failed (${error.message.split('\n')[0]})` };
+  }
 }
 try {
   if (!['pull_request', 'push'].includes(mode)) throw new Error('Expected pull_request or push mode');
@@ -31,11 +56,17 @@ try {
     for (const key of Object.keys(selected)) selected[key] = true;
     reasons.push(reason);
   }
-  if (mode === 'push') all('default-branch regression');
+  if (mode === 'push') {
+    const { reuse, doubt } = defaultBranchRun(head);
+    if (reuse) reasons.push(reuse);
+    else all(`default-branch regression: ${doubt}`);
+  }
   for (const file of paths) {
     if (file.startsWith('scripts/evaluation/') || file.startsWith('scripts/tests/')) {
       unverified.push(`Owner-specific campaign verification required: ${file}; historical suites need exact private-origin artifacts and are excluded from these CI gates`);
     }
+    // A push selects all jobs or none; only a pull request selects by path.
+    if (mode === 'push') continue;
     if (file.startsWith('apps/skill-registry/content/') || file.startsWith('skills/') ||
         file === 'docs/project-tracking/GITHUB-PROJECTS.md' || file.startsWith('docs/project-tracking/templates/') ||
         file === 'docs/lab/RUNBOOK.md') {
