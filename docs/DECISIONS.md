@@ -2,6 +2,23 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-02 — The lease folder and the VM lock accept Hyper-V Administrators (#441)
+
+**Decision:** Option A. The shared lab state folder and each VM lock accept the group Hyper-V Administrators. The group gets read and change on the folder, not full control. The engine sets the access list when it creates the folder. At a later write it compares, and it sets the list only when the list differs. A caller that finds a different list and cannot set it stops before the write. The line "The lease, the reservation and the checked return are unchanged" of #441 is about their behavior, not about these rights. The Architect ruled ([comment 8313592977](https://github.com/jerrodtuck/vilya/issues/441#issuecomment-8313592977)).
+
+**Options considered:**
+1. **A. Add the group Hyper-V Administrators** ← chosen. Cost: each member of the group can write a lease and read its token.
+2. B. Add only the one account — cost: a new setting and a lab value in each write path, and a wrong name locks the account out.
+3. C. No change — cost: the two accounts lock each other out, so the SSH route does not work together with the operator's own runs.
+
+**Why:** The engine gates accept the group since #414. A member can already change each VM through Hyper-V, with no lease. So the lease, the journal and the lock order the work of trusted accounts. They are not a barrier between members of the group, and no person gets a new right over a VM.
+
+**Two corrections to the plan, from the ruling:** The engine does not replace the list at each write, because an account with read and change cannot set it. Rejected: full control for the group with the present write — each member could then change the rights of the folder. The token prevents an error between runs, not an act by a member of the group. No worker reads, copies or prints a lease token.
+
+**In the implementation:** The expected list holds at most one entry of a user account, because a caller that did not create the folder cannot know that account. Cost: an extra account entry that a person added by hand stays when it is the only one.
+
+**Not verified:** no real second account has written a lease or opened a lock. The probe lines P8 and P11 of the engine README show it.
+
 ## 2027-01-02 — A lab cycle needs Hyper-V Administrators and no elevation (#414)
 
 **Decision:** Option (a). A lab cycle runs in one Windows PowerShell 5.1 session of a member of Hyper-V Administrators, with no elevation and no UAC prompt. An elevated Administrator is still accepted. Each other caller is refused. In a session run, an Administrator that is not elevated and is not in the group still gets the elevated child. `Reset-LabSlot.ps1` does not change: only the operator runs it, elevated, at an interactive console. The operator set option (a) as the target, conditional on a measurement ([comment 8122946989](https://github.com/jerrodtuck/vilya/issues/414#issuecomment-8122946989), operator-direct in the `vilya-arch` chat, 2026-12-27). The Architect ruled that the condition is met.

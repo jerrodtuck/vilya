@@ -6,15 +6,44 @@ function Read-TestVmLease([string]$Path) {
     if ($v.version -ne 1 -or $v.host_id -cne $env:COMPUTERNAME -or $v.state -notin @('Reserved','Returning','Blocked','Available')) { throw 'Invalid lease; reconcile.' }
     $v
 }
+# The rights on the shared state folder (#441, docs/DECISIONS.md). Hyper-V Administrators reads and changes; only
+# the creating account, SYSTEM and Administrators have full control. Its files inherit these rights.
+$script:TestVmHyperVAdministrators='S-1-5-32-578'
+function Test-TestVmStateAccess($Acl) {
+    if(-not $Acl.AreAccessRulesProtected){return $false}
+    $found=@{};$accounts=0
+    foreach($rule in $Acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){
+        if($rule.AccessControlType -ne 'Allow' -or $rule.InheritanceFlags -ne 'ContainerInherit,ObjectInherit' -or $rule.PropagationFlags -ne 'None'){return $false}
+        $sid=$rule.IdentityReference.Value
+        $rights=if($sid -eq $script:TestVmHyperVAdministrators){'Modify,Synchronize'}else{'FullControl'}
+        if($rule.FileSystemRights -ne [Security.AccessControl.FileSystemRights]$rights){return $false}
+        # One account entry: the account that created the folder, which is not always the caller.
+        if($sid -match '^S-1-(5-21|12-1)-'){$accounts++}
+        elseif($sid -notin @('S-1-5-18','S-1-5-32-544',$script:TestVmHyperVAdministrators)){return $false}
+        $found[$sid]=$true
+    }
+    $accounts -le 1 -and $found.ContainsKey('S-1-5-18') -and $found.ContainsKey('S-1-5-32-544') -and $found.ContainsKey($script:TestVmHyperVAdministrators)
+}
+# Sets the list only when it differs. An account without the right to set it stops here, before the write.
+function Set-TestVmStateAccess([string]$Directory) {
+    try {
+        if(Test-TestVmStateAccess ([IO.Directory]::GetAccessControl($Directory))){return}
+        $acl=[Security.AccessControl.DirectorySecurity]::new(); $acl.SetAccessRuleProtection($true,$false)
+        $full=@([Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544')
+        foreach($sid in $full+$script:TestVmHyperVAdministrators) {
+            $rights=if($sid -eq $script:TestVmHyperVAdministrators){'Modify'}else{'FullControl'}
+            $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new($sid),$rights,'ContainerInherit,ObjectInherit','None','Allow'))
+        }
+        [IO.Directory]::SetAccessControl($Directory,$acl)
+    } catch [UnauthorizedAccessException] {
+        throw "TestVm: the access list of the state folder '$Directory' is not the expected list, and this account cannot set it. Nothing was written. Repair: run one lease write (one reserve and one return) with this engine version, as the account that created the folder or as an elevated administrator."
+    }
+}
 function Write-TestVmLease([string]$Path,$Value) {
     $directory=Split-Path $Path
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
     if ((Get-Item -LiteralPath $directory).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unsafe state directory.' }
-    $acl=[Security.AccessControl.DirectorySecurity]::new(); $acl.SetAccessRuleProtection($true,$false)
-    foreach($sid in @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544')) {
-        $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new($sid),'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
-    }
-    [IO.Directory]::SetAccessControl($directory,$acl)
+    Set-TestVmStateAccess $directory
     $record=[ordered]@{}
     if($Value -is [System.Collections.IDictionary]){foreach($key in $Value.Keys){$record[$key]=$Value[$key]}}
     else{foreach($property in $Value.PSObject.Properties){$record[$property.Name]=$property.Value}}

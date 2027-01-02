@@ -209,6 +209,257 @@ The reset discards guest results that no one exported. If those results are impo
 
 The reset writes its log to `%LOCALAPPDATA%\Vilya\Lab\resets\<slot>-<UTC time>`.
 
+## Remote route
+
+A lab session on a different computer of the operator can run a cycle through SSH. No person is at the lab computer.
+The account is `vilya-lab`: a local standard account in Hyper-V Administrators, not in Administrators.
+Logon is by public key only, on the private network only. No agent session, AI login or GitHub login exists under the account.
+
+The rules of the section "Agent runs" apply. Only the operator makes a host change.
+
+Each member of Hyper-V Administrators on a lab computer can read and write each lease, and thus can read its token. No worker reads, copies or prints a lease token.
+
+Do the visit below one time. Then copy the engine folder and run the probe, as the engine README says in its section [Remote route](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#remote-route).
+
+In the commands, replace each value in `< >`. Do not put a computer name, an address or an ID in an issue or in Git.
+
+### Before the visit: the key, on the client computer (operator only)
+
+In an elevated Windows PowerShell:
+
+```powershell
+Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent
+```
+
+In a normal window:
+
+```powershell
+ssh-keygen -t ed25519 -f "$HOME\.ssh\vilya-lab"
+```
+
+```powershell
+ssh-add "$HOME\.ssh\vilya-lab"
+```
+
+```powershell
+Get-Content "$HOME\.ssh\vilya-lab.pub"
+```
+
+Keep that public key line for step 7. A public key is not a secret. Then delete the private key file. The agent keeps the key. If the agent loses it, make a new key.
+
+```powershell
+Remove-Item "$HOME\.ssh\vilya-lab"
+```
+
+### The visit, on the lab computer (operator only)
+
+Do each step in one elevated Windows PowerShell window, except where a step names a different window. If a step fails, stop and report the step number on the issue.
+
+**1. Update the skills and write one lease.** Update the Vilya skills. Then run one lab cycle, or one reserve and return, as usual. Read the rights of the lease folder:
+
+```powershell
+(Get-Acl "$env:ProgramData\NaryaTestVm").GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]) | Format-Table IdentityReference,FileSystemRights
+```
+
+Check (R1): four entries. They are your account, `S-1-5-18` and `S-1-5-32-544` with `FullControl`, and `S-1-5-32-578` with `Modify, Synchronize`.
+
+**2. Create the account.** The password is necessary for step 6 only. Do not store it.
+
+```powershell
+Add-Type -AssemblyName System.Web; $password = [Web.Security.Membership]::GeneratePassword(32, 6); New-LocalUser -Name vilya-lab -Password (ConvertTo-SecureString $password -AsPlainText -Force) -PasswordNeverExpires; $password
+```
+
+Check: `Get-LocalUser vilya-lab` shows `Enabled` as `True`.
+
+**3. Add the account to Hyper-V Administrators only.**
+
+```powershell
+Add-LocalGroupMember -SID S-1-5-32-578 -Member vilya-lab
+```
+
+Check: the first list names `vilya-lab`, and the second list does not.
+
+```powershell
+Get-LocalGroupMember -SID S-1-5-32-578
+```
+
+```powershell
+Get-LocalGroupMember -SID S-1-5-32-544
+```
+
+**4. Install the OpenSSH server.** The install adds a firewall rule for each network. Disable that rule before the first start. The first start writes the default settings file.
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+```
+
+```powershell
+Disable-NetFirewallRule -Name OpenSSH-Server-In-TCP
+```
+
+```powershell
+Set-Service sshd -StartupType Automatic; Start-Service sshd
+```
+
+Check: `Get-Service sshd` shows `Running`.
+
+**5. Set the server settings.** Public-key logon only, one account, the private network only. The new lines go at the top, because the first value of a setting counts.
+
+```powershell
+$address = "<address of the lab computer on the private network>"
+```
+
+```powershell
+$network = "<address range of the private network>"
+```
+
+```powershell
+$config = "$env:ProgramData\ssh\sshd_config"; Set-Content $config -Encoding ascii -Value (@('PubkeyAuthentication yes', 'PasswordAuthentication no', 'KbdInteractiveAuthentication no', 'AllowUsers vilya-lab', "ListenAddress $address") + (Get-Content $config))
+```
+
+```powershell
+New-NetFirewallRule -Name Vilya-Lab-SSH -DisplayName 'Vilya lab SSH' -Direction Inbound -Protocol TCP -LocalPort 22 -LocalAddress $address -RemoteAddress $network -Action Allow
+```
+
+```powershell
+Restart-Service sshd
+```
+
+Check: the four settings and the address, then the rule.
+
+```powershell
+& "$env:WINDIR\System32\OpenSSH\sshd.exe" -T | Select-String '^(pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|allowusers|listenaddress) '
+```
+
+```powershell
+Get-NetFirewallRule -Name Vilya-Lab-SSH, OpenSSH-Server-In-TCP | Format-Table Name,Enabled
+```
+
+Also record the fingerprint of the server key. The first connection from the client computer must show the same value.
+
+```powershell
+ssh-keygen -lf "$env:ProgramData\ssh\ssh_host_ed25519_key.pub"
+```
+
+**6. Open a window as the account.** Enter the password of step 2. This makes the profile.
+
+```powershell
+runas /user:vilya-lab powershell.exe
+```
+
+Check, in the new window: `$env:USERPROFILE` ends with `vilya-lab`. Let scripts run for this account:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force
+```
+
+**7. Put the public key in the account.** In the window of the account:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.ssh" | Out-Null; Set-Content "$HOME\.ssh\authorized_keys" -Encoding ascii -Value "<public key line of the client computer>"
+```
+
+```powershell
+icacls "$HOME\.ssh\authorized_keys" /inheritance:r /grant "$($env:USERNAME):F" /grant "*S-1-5-18:F"
+```
+
+Check: `icacls "$HOME\.ssh\authorized_keys"` names the account and SYSTEM only.
+
+**8. Copy the engine and the settings file, then run the slot check.** In the elevated window:
+
+```powershell
+$account = "$env:SystemDrive\Users\vilya-lab\AppData\Local\Vilya"; New-Item -ItemType Directory -Force "$account\Lab", "$account\LabEngine" | Out-Null; Copy-Item "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" "$account\Lab"; Copy-Item -Recurse "$HOME\.claude\skills\vl-lab\resources\test-vm" "$account\LabEngine\visit"
+```
+
+In the window of the account:
+
+```powershell
+$lab = "$env:LOCALAPPDATA\Vilya\LabEngine\visit"
+```
+
+```powershell
+powershell -NoProfile -File "$lab\Test-TestVmLabSlots.ps1"
+```
+
+Check: each slot passes, and the check writes its record.
+
+There are now two copies of the settings file. A later change of a slot goes in both, and then each account runs the slot check.
+
+**9. Enroll the guest credential of each VM.** Each prompt asks for the guest password. In the window of the account:
+
+```powershell
+. "$lab\TestVm.Common.ps1"
+```
+
+```powershell
+. "$lab\TestVm.Credential.ps1"
+```
+
+```powershell
+$settings = Get-Content "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" -Raw | ConvertFrom-Json; foreach ($slot in $settings.slots) { $null = Register-TestVmCredential -Path "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" -ExpectedUserName $settings.guest_user -VmId $slot.vm_id }
+```
+
+Check: one login to one guest passes. The VM must be `Running`.
+
+```powershell
+$slot = $settings.slots[0]; Invoke-Command -VMId $slot.vm_id -Credential (Get-TestVmCredentialFile "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot.vm_id).bin" $settings.guest_user $slot.vm_id) -ScriptBlock { 'guest login passed' }
+```
+
+**Probe line P8, with the two windows open.** In a normal window of your account, take the lock of the empty ID, which no VM has:
+
+```powershell
+$lab = "$HOME\.claude\skills\vl-lab\resources\test-vm"
+```
+
+```powershell
+. "$lab\TestVm.Runner.ps1"; $lock = Enter-TestVmLock ([guid]::Empty)
+```
+
+In the window of the account:
+
+```powershell
+. "$lab\TestVm.Runner.ps1"; Enter-TestVmLock ([guid]::Empty)
+```
+
+Pass: `VM is reserved by another process`. Fail: an `access denied` error. Then release the lock in your window:
+
+```powershell
+$lock.ReleaseMutex(); $lock.Dispose()
+```
+
+**Probe line P11, first part.** In the same window of your account, write a lease with no token in a separate probe folder:
+
+```powershell
+Write-TestVmLease "$env:ProgramData\VilyaLabProbe\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 1; state = 'Available' }
+```
+
+**10. Close the window of the account.** Remove the password from the elevated window:
+
+```powershell
+Remove-Variable password
+```
+
+### A cycle through the route
+
+`$labHost` and `$commit` are the values of the copy step in the engine README.
+Copy the payload to a run folder of the account, such as `AppData/Local/Vilya/LabRuns/<run>`. Then send one command. It runs the example installer scenario of the engine. For your own scenario, copy it to the run folder too, and give its full path in `-ScenarioPath`.
+
+```powershell
+ssh "vilya-lab@$labHost" "cd /d %LOCALAPPDATA%\Vilya\LabEngine\$commit && powershell -NoProfile -File Invoke-LabTest.ps1 -Slot <slot> -ScenarioPath examples\installer\scenario.ps1 -PayloadPath %LOCALAPPDATA%\Vilya\LabRuns\<run>\payload -ArtifactsRoot %LOCALAPPDATA%\Vilya\LabRuns\<run>\out -OwnerRepo <owner/repository> -Issue <issue number>"
+```
+
+Then copy the `out` folder back to `local\lab\<run>` of the main clone with `scp -r`.
+A failed step stops the run. Use no retry, no force, no Reconcile and no Resume.
+`Reset-LabSlot.ps1` does not run through this route: it needs the operator at a console.
+
+### Remove the route
+
+The operator can do each of these at any time, in an elevated window:
+
+- Stop the server: `Stop-Service sshd; Set-Service sshd -StartupType Disabled`.
+- Remove one client key: delete its line in `C:\Users\vilya-lab\.ssh\authorized_keys`.
+- Remove the rights of the account: `Remove-LocalGroupMember -SID S-1-5-32-578 -Member vilya-lab`, then `Disable-LocalUser vilya-lab`.
+
 ## Known limits
 
 - **Guest shutdown on an evaluation image.** A guest with a Windows evaluation image shuts itself down about 60 minutes after it boots. Keep a scenario and its return under about 55 minutes after the last boot.

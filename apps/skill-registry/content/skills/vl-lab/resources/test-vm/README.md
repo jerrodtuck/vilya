@@ -12,6 +12,83 @@ A deny-only group entry does not pass. The engine refuses each other caller, wit
 An Administrator who is not elevated and is not in the group gets one elevated child, and thus one UAC prompt, from `Invoke-TestVmSession.ps1` and `Invoke-LabTest.ps1`.
 The operator reset is different: it needs an elevated console (see Operator reset).
 
+## Remote route
+
+A second account can run cycles on the lab computer through SSH: a local standard account in Hyper-V Administrators (#441).
+The key, the operator visit, a cycle through the route and the removal of the route are in the lab runbook `docs/lab/RUNBOOK.md`, section "Remote route".
+In the commands below, replace each value in `< >`. Do not put a computer name, an address or an ID in an issue or in Git.
+
+**Shared rights.** The lease folder `%ProgramData%\NaryaTestVm` and each VM lock accept the group Hyper-V Administrators.
+Each member of that group on a lab computer can read and write each lease, and thus can read its token. The token prevents an error between runs, not an act by a member of the group.
+
+- The folder: inheritance off; the account that created it, SYSTEM and Administrators have full control; Hyper-V Administrators has read and change. The lease, the journal and their temporary files inherit these rights.
+- A lease write reads the list first. It sets the list only when it differs.
+- A caller that finds a different list and cannot set it stops before the write. The message names the folder and the repair: one lease write by the account that created the folder, or by an elevated administrator.
+- The first lease write after an engine update repairs an earlier folder.
+
+The credentials, the settings file and its check record, the session plans, the pre-staging evidence and the exports stay for one user.
+
+### Copy the engine to the lab computer
+
+The client computer copies its own engine folder at a commit that it names. The account needs no Git and no internet.
+In the main clone of Vilya on the client computer, with no local change in the engine folder:
+
+```powershell
+$labHost = "<address of the lab computer>"
+```
+
+```powershell
+$commit = git rev-parse HEAD; $source = "skills\vl-lab\resources\test-vm"; git status --porcelain $source
+```
+
+Copy to a new folder for each commit. Do not copy to a folder that exists.
+
+```powershell
+scp -r $source "vilya-lab@${labHost}:AppData/Local/Vilya/LabEngine/$commit"
+```
+
+Compare the two sides. The command prints nothing when the file lists are equal.
+
+```powershell
+$root = (Resolve-Path $source).Path; $here = Get-ChildItem $root -Recurse -File | ForEach-Object { "$((Get-FileHash $_.FullName).Hash) $($_.FullName.Substring($root.Length + 1))" }
+```
+
+```powershell
+$there = "`$root = `"`$env:LOCALAPPDATA\Vilya\LabEngine\$commit`"; Get-ChildItem `$root -Recurse -File | ForEach-Object { `"`$((Get-FileHash `$_.FullName).Hash) `$(`$_.FullName.Substring(`$root.Length + 1))`" }" | ssh "vilya-lab@$labHost" powershell -NoProfile -Command -
+```
+
+```powershell
+Compare-Object $here $there
+```
+
+### The probe
+
+Run the probe from the client computer before a real cycle. It starts no VM and uses no lease token. Report each line as pass or fail, with the exact error of each failure.
+
+A line with a command in the column runs on the lab computer. Send it through SSH in this form, where `$engine` is the engine folder of the commit:
+
+```powershell
+'$engine = "$env:LOCALAPPDATA\Vilya\LabEngine\<commit>"; <command of the line>' | ssh "vilya-lab@$labHost" powershell -NoProfile -Command -
+```
+
+| # | Command | Pass means |
+| --- | --- | --- |
+| P0 | From the client: `ssh "vilya-lab@$labHost" whoami`; the same with `-o PubkeyAuthentication=no`; the same for a different account (one attempt each) | The first succeeds. The two others are refused. |
+| P1 | `whoami /groups` | No `S-1-5-32-544` line. `S-1-5-32-578` is an enabled group. The integrity level is `Medium`. |
+| P2 | `$env:LOCALAPPDATA; $env:ProgramData`, and the compare of "Copy the engine" | Both have values. The file lists are equal. |
+| P3 | `Get-VM -Id <VM ID>`; `Get-VHD -Path (Get-VMHardDiskDrive -VM (Get-VM -Id <VM ID>))[0].Path` | Both return. |
+| P4 | `powershell -NoProfile -File "$engine\Test-TestVmLabSlots.ps1"` | Each slot passes. |
+| P5 | `Add-Type -AssemblyName System.Security; $b = [Security.Cryptography.ProtectedData]::Protect([byte[]](1,2,3), $null, 'CurrentUser'); [Security.Cryptography.ProtectedData]::Unprotect($b, $null, 'CurrentUser') -join ','` | `1,2,3` |
+| P6 | `. "$engine\TestVm.Common.ps1"; . "$engine\TestVm.Credential.ps1"; $s = ConvertFrom-Json -InputObject (Get-Content "$env:LOCALAPPDATA\Vilya\Lab\lab-slots.json" -Raw); $v = $s.slots[<index of a slot that is Running>]; Invoke-Command -VMId $v.vm_id -Credential (Get-TestVmCredentialFile "$env:LOCALAPPDATA\Vilya\Lab\credentials\$env:COMPUTERNAME-$($v.vm_id).bin" $s.guest_user $v.vm_id) -ScriptBlock { 'guest login passed' }` | The command returns. With no slot that is `Running`, do this line as the first line of the attended cycle. |
+| P7 | `powershell -NoProfile -File "$engine\Test-TestVmLease.ps1"` | `PASS` |
+| P8 | Done in step 9 of the visit, with the two accounts | `in use`, not `access denied` |
+| P9 | `powershell -NoProfile -File "$engine\Get-TestVmReservation.ps1" -VmId <VM ID>`, after a lease write by the operator | The lease is read. |
+| P10 | `powershell -NoProfile -File "$engine\Invoke-LabTest.ps1" -Slot <slot> -CheckOnly` | No problem |
+| P11 | `. "$engine\TestVm.Runner.ps1"; $f = "$env:ProgramData\VilyaLabProbe"; $before = (Get-Acl $f).Sddl; Write-TestVmLease "$f\probe.lease.json" @{ version = 1; host_id = $env:COMPUTERNAME; generation = 2; state = 'Available' }; (Get-Acl $f).Sddl -eq $before` | `True`: the write passes, and the access list does not change. |
+
+If P8 or P11 fails, stop and report on the issue. If P5 or P6 fails because of the credential, or P3 or P6 fails for a reason that is not a code gate, stop and report. Add no agent login and no password logon.
+After P11 passes, the operator removes the probe folder: `Remove-Item -Recurse "$env:ProgramData\VilyaLabProbe"`.
+
 ## Settings of your lab
 
 The engine reads one file on the lab computer, next to the guest credentials:
