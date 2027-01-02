@@ -6,6 +6,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\TestVm.Common.ps1"
 . "$PSScriptRoot\TestVm.Runner.ps1"
 . "$PSScriptRoot\TestVm.Transport.ps1"
+. "$PSScriptRoot\TestVm.SessionEngine.ps1"
 $root=Join-Path $env:TEMP ('vilya-runcheckpoint-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root -Force|Out-Null
 function Get-TestVmStateRoot {$root}
@@ -95,6 +96,15 @@ function New-ResumeParameters($Slot){
 function Set-LeaseState($Slot,[string]$State){$v=Get-Lease $Slot;$v.state=$State;Write-TestVmLease $Slot.Grant.ReservationPath $v}
 
 $cases=[ordered]@{
+ SessionCheckpointStep={
+  # #500: the session compared before Reserve, so a later change of the file does not stop its checkpoint step.
+  $s=New-Slot;Reset-Hv $s.Baseline
+  Write-TestVmFixtureSettings -Unchecked
+  try {
+   New-TestVmSessionCheckpoint ([pscustomobject]@{VmId=[string]$s.Id;BaselineCheckpointId=[string]$s.Baseline;CheckpointName='session-run'}) $s.Grant
+   Assert (((Get-Lease $s).run_checkpoints|ForEach-Object {$_.name}) -join ',' -ceq 'session-run') 'The session step creates and records its run checkpoint'
+  } finally {Write-TestVmFixtureSettings}
+ }
  T1RecordInOrder={
   $s=New-Slot;Reset-Hv $s.Baseline
   $first=New-TestVmRunCheckpointLocked -VmId $s.Id -BaselineCheckpointId $s.Baseline -ReservationPath $s.Grant.ReservationPath -Token $s.Grant.Token -Generation $s.Grant.Generation -RunCheckpointName 'run-a'
