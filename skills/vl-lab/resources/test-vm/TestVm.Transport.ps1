@@ -27,9 +27,7 @@ function Invoke-TestVmOperationLocked {
     # The removal job runs the same reviewed function that the tests exercise (TestVm.RunCheckpoint.ps1).
     $removalSource=if($Action -eq 'RemoveRunCheckpoint'){'function Invoke-TestVmRunCheckpointRemovalCore {'+${function:Invoke-TestVmRunCheckpointRemovalCore}.ToString()+'}'}else{''}
     $networkSource=if($Action -like '*Network'){@('Invoke-TestVmNetworkCore','Get-TestVmNetworkProbe'|ForEach-Object {"function $_ {"+(Get-Command $_ -CommandType Function).ScriptBlock.ToString()+'}'}) -join "`n"}else{''}
-    # Inspect is the read-only start of a cycle. The check is before the job: the job has the same token, and its
-    # failures reach the caller as a code only, which would hide the group name (#414).
-    if($Action -eq 'Inspect'){Assert-TestVmHostRight}
+    if($Action -eq 'Inspect'){Assert-TestVmHostRight} # Before the job: a job failure reaches the caller as a code only (#414).
     $job = Start-Job -ArgumentList $Action,$Context,$TimeoutSeconds,$removalSource,$networkSource -ScriptBlock {
         param($action, $c, $timeoutSeconds, $removalSource, $networkSource)
         $ErrorActionPreference = 'Stop'
