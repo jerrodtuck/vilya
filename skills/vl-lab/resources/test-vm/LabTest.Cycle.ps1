@@ -73,7 +73,7 @@ function Invoke-LabCycleScenario($Cycle) {
     Write-LabStage $Cycle.State 'Invoke' 'start'
     $invoke = Invoke-LabEntry 'Invoke-TestVm' (@{ ScenarioPath = $options.ScenarioPath; PayloadPath = $options.PayloadPath; CheckpointName = $slot.BaselineName; VmName = $slot.VmName; VmId = $slot.VmId
             NamePrefix = $slot.VmName; ResetPolicy = 'Before'; ArtifactsPath = $Cycle.Artifacts; BuildId = $options.BuildId; BootTimeoutSeconds = 600; ScenarioTimeoutSeconds = $options.ScenarioTimeoutSeconds
-            OperationTimeoutSeconds = 600; VerifyBaseline = $Cycle.Verifier; GuestOnly = $true } + $Cycle.GrantParameters)
+            OperationTimeoutSeconds = 600; VerifyBaseline = $Cycle.Verifier; GuestOnly = $true; Credential = $Cycle.Credential } + $Cycle.GrantParameters)
     $result = @($invoke | Where-Object { $_ -and $_.PSObject.Properties['RunId'] }) | Select-Object -Last 1
     if (-not $result) { throw 'Invoke returned no result.' }
     $result = $result | Select-Object RunId, TestExitCode, ExitCode, Export, Cleanup, Clean

@@ -70,6 +70,7 @@ try {
             'Invoke-TestVm' {
                 Assert ($Parameters.NamePrefix -ceq $slot01.vm_name -and $Parameters.GuestOnly -and $Parameters.ResetPolicy -eq 'Before') 'Invoke takes the name guard from the slot settings, with GuestOnly and ResetPolicy Before'
                 Assert-TestVmNameAllowed $Parameters.VmName $Parameters.NamePrefix
+                Assert ($Parameters.Credential.UserName -ceq 'example-user') 'Invoke receives the credential of the slot settings user'
                 New-Item -ItemType Directory -Path (Join-Path $Parameters.ArtifactsPath 'results') -Force | Out-Null
                 [pscustomobject]@{ RunId = 'fixturerun'; TestExitCode = $F.TestExitCode; ExitCode = $(if ($F.TestExitCode) { 1 } else { 0 }); Export = $F.Export; Cleanup = 'Succeeded'; Clean = $true }
             }
