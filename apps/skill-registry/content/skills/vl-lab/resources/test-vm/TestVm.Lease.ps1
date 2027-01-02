@@ -80,6 +80,9 @@ function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpoi
   Write-TestVmLabSettingsEvidence $labSettings $Context.ArtifactsPath $(if($ValidatedRetainedExport){$ValidatedRetainedExport.Root})
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
   try {
+   # A slot is not connected outside a run (#436): before any guest work, and again after Restore.
+   $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
+   Disconnect-TestVmNetwork $Context $TimeoutSeconds
    if($ValidatedExistingGuestReturn){
     $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId -ReturnOperation
     Invoke-TestVmOperationLocked Ready $Context $TimeoutSeconds | Out-Null
@@ -89,6 +92,7 @@ function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpoi
     if($action -eq 'Export' -and $ValidatedRetainedExport){$null=Confirm-TestVmRetainedExport $ValidatedRetainedExport}
     elseif($action -eq 'Export' -and $ValidatedPreStagingEvidence){Export-TestVmPreStagingEvidence $ValidatedPreStagingEvidence $Context}
     else{Invoke-TestVmOperationLocked $action $Context $TimeoutSeconds | Out-Null}
+    if($action -eq 'Restore'){Disconnect-TestVmNetwork $Context $TimeoutSeconds}
    }
    Invoke-TestVmBaselineVerification $VerifyBaseline $Context $TimeoutSeconds
    # Only after the baseline is proven: remove this run's recorded checkpoints, then verify the chain again (#424).

@@ -1,5 +1,5 @@
 # Read-only host check (#402, #500): each slot of the lab settings exists on this host with its approved baseline.
-# It calls only Get-VM and Get-VMSnapshot. It does not start, stop, restore or change any VM, lease or credential.
+# It calls only Get-VM, Get-VMSnapshot and Get-VMNetworkAdapter. It does not start, stop, restore or change any VM, lease or credential.
 # When each slot passes, it writes one state record next to the settings file (lab-slots.checked.json).
 # -Record prints slot numbers only, with no ID and no name, for the owning issue.
 param([string]$SlotsPath,[switch]$Record)
@@ -20,6 +20,8 @@ foreach($entry in $data.slots){
  $baseline=@(if($vm.Count -eq 1){Get-VMSnapshot -VM $vm[0]|Where-Object {[string]$_.Id -eq [string]$slot.BaselineCheckpointId}})
  $ok=$vm.Count -eq 1 -and $vm[0].Name -ceq $slot.VmName -and $baseline.Count -eq 1 -and $baseline[0].Name -ceq $slot.BaselineCheckpointName
  $parent=if($vm.Count -eq 1 -and [string]$vm[0].ParentSnapshotId -eq [string]$slot.BaselineCheckpointId){'at baseline'}else{'not at baseline (informational)'}
+ # A restore of a baseline with a connected adapter connects the slot again (#436).
+ if($baseline.Count -eq 1 -and @(Get-VMNetworkAdapter -VMSnapshot $baseline[0]|Where-Object {$_.SwitchName}).Count){$ok=$false;$parent+='; FAIL: the baseline has a connected network adapter'}
  $label=if($Record){"slot $($slot.Slot):"}else{"slot $($slot.Slot) $($slot.VmName) $($slot.VmId):"}
  Write-Host ('{0} {1} VM {2}, baseline {3}; current parent {4}' -f $(if($ok){'PASS'}else{'FAIL'}),$label,$(if($vm.Count -eq 1){'found'}else{'missing'}),$(if($baseline.Count -eq 1){'found'}else{'missing'}),$parent)
  if(-not $ok){$failed++}

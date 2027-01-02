@@ -9,8 +9,8 @@ function Get-TestVmOffReturnDescriptor($Record,$Lease,[hashtable]$Context,[int]$
  if($proof.host_id -cne $Lease.host_id -or $proof.vm_id -ne $Lease.vm_id -or $proof.baseline_checkpoint_id -ne $Lease.baseline_checkpoint_id -or $proof.generation -ne $Lease.generation -or $proof.run -cne $Lease.run -or $proof.guest_root -cne $Context.GuestRoot -or $proof.authority_ref -cne $Record.authority_ref -or $proof.disposition -cne 'ApprovedEvidenceRetrievalOnly' -or -not $proof.observations_ref){throw 'Trusted startup-safety evidence binding missing.'}
  foreach($field in @('no_interactive_logon','no_boot_triggered_task_replay','no_scenario_execution')){if($proof.$field -isnot [bool] -or $proof.$field -ne $true){throw 'Startup safety unknown or incompatible.'}}
  if([datetime]::Parse($proof.observed_utc).ToUniversalTime() -gt [datetime]::UtcNow -or [datetime]::Parse($proof.observed_utc).ToUniversalTime() -lt $HolderBoundary){throw 'Startup observations stale or invalid.'}
- # A caller-approved enclosing supervisor must include all five waits and overhead.
+ # A caller-approved enclosing supervisor must include all seven waits and overhead.
  $outer=[long]$Record.outer_timeout_seconds
- if($outer -le (5L*$TimeoutSeconds) -or $outer -ge 3600 -or $ExpiresUtc.ToUniversalTime() -lt [datetime]::UtcNow.AddSeconds($outer)){throw 'Explicit outer/lease budget cannot enclose evidence-only return.'}
+ if($outer -le (7L*$TimeoutSeconds) -or $outer -ge 3600 -or $ExpiresUtc.ToUniversalTime() -lt [datetime]::UtcNow.AddSeconds($outer)){throw 'Explicit outer/lease budget cannot enclose evidence-only return.'}
  [pscustomobject]@{GuestRoot=$Context.GuestRoot;StartupSafetyPath=$safety.Path;StartupSafetyHash=$safety.Hash;AuthorityRef=$Record.authority_ref;OuterTimeoutSeconds=$outer}
 }

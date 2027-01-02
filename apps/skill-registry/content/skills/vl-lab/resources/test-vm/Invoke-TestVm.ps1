@@ -21,7 +21,8 @@ param(
     [Parameter(Mandatory)][string]$Token,
     [Parameter(Mandatory)][long]$Generation,
     [Parameter(Mandatory)][scriptblock]$VerifyBaseline,
-    [Parameter(Mandatory)][switch]$GuestOnly
+    [Parameter(Mandatory)][switch]$GuestOnly,
+    [string]$NetworkRequest
 )
 . "$PSScriptRoot\TestVm.Common.ps1"
 . "$PSScriptRoot\TestVm.Transport.ps1"
@@ -34,6 +35,8 @@ try {
 } catch {
     # The path refusal holds only the measured length and the limit, so the caller gets it as it is (#427).
     if (([string]$_.Exception.Message).StartsWith('Artifacts path refused:')) { Write-Error -Message $_.Exception.Message -ErrorId TestVmArtifactsPathRefused; exit 1 }
+    # The same for a network refusal: a fixed engine text with no value of the lab (#436).
+    if (([string]$_.Exception.Message).StartsWith('Network request refused:')) { Write-Error -Message $_.Exception.Message -ErrorId TestVmNetworkRequestRefused; exit 1 }
     $class=$_.Exception.GetType().Name
     if($class -notin @('RuntimeException','MethodInvocationException','ParameterBindingException','CommandNotFoundException','InvalidOperationException')){$class='Other'}
     $code=Get-TestVmFailureCode $_.Exception

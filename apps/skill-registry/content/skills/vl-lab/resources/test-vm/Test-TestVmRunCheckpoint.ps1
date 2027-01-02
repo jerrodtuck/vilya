@@ -136,7 +136,7 @@ $cases=[ordered]@{
  }
  T2ReturnOrder={
   $s=New-Slot @('run-a');Complete-Slot $s
-  Assert ((Get-Calls $s) -ceq 'Export,Restore,Ready,Verify,Remove:run-a,Verify') "Removal only after the first verification, then a second one; observed $(Get-Calls $s)"
+  Assert ((Get-Calls $s) -ceq 'DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready,Verify,Remove:run-a,Verify') "Removal only after the first verification, then a second one; observed $(Get-Calls $s)"
   $v=Get-Lease $s
   Assert ($v.state -eq 'Available' -and @($v.run_checkpoint_outcomes).Count -eq 1 -and $v.run_checkpoint_outcomes[0].disposition -eq 'Removed') 'Removed and released'
   $receipt=@(Get-Receipt $s)
@@ -145,19 +145,19 @@ $cases=[ordered]@{
  }
  T3NoRecordNoRemoval={
   $s=New-Slot;Complete-Slot $s
-  Assert ((Get-Calls $s) -ceq 'Export,Restore,Ready,Verify') "An old lease without a record has no removal; observed $(Get-Calls $s)"
+  Assert ((Get-Calls $s) -ceq 'DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready,Verify') "An old lease without a record has no removal; observed $(Get-Calls $s)"
   Assert ((Get-Lease $s).state -eq 'Available') 'Old lease still releases'
  }
  T4FirstVerifyFails={
   $s=New-Slot @('run-a');$s.Context.FailVerify=1
   DeniedFor {Complete-Slot $s} 'ownership remains blocked'
-  Assert ((Get-Calls $s) -ceq 'Export,Restore,Ready,Verify') "No removal when the baseline is not proven; observed $(Get-Calls $s)"
+  Assert ((Get-Calls $s) -ceq 'DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready,Verify') "No removal when the baseline is not proven; observed $(Get-Calls $s)"
   Assert ((Get-Lease $s).state -eq 'Blocked') 'Lease Blocked'
  }
  T5SecondVerifyFails={
   $s=New-Slot @('run-a');$s.Context.FailVerify=2
   DeniedFor {Complete-Slot $s} 'ownership remains blocked'
-  Assert ((Get-Calls $s) -ceq 'Export,Restore,Ready,Verify,Remove:run-a,Verify') "Second verification ran; observed $(Get-Calls $s)"
+  Assert ((Get-Calls $s) -ceq 'DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready,Verify,Remove:run-a,Verify') "Second verification ran; observed $(Get-Calls $s)"
   Assert ((Get-Lease $s).state -eq 'Blocked') 'A damaged chain after removal stays Blocked'
  }
  T6RemovalErrorAndTimeout={
@@ -244,7 +244,7 @@ $cases=[ordered]@{
  }
  T10NewestFirst={
   $s=New-Slot @('run-a','run-b');Complete-Slot $s
-  Assert ((Get-Calls $s) -ceq 'Export,Restore,Ready,Verify,Remove:run-b,Remove:run-a,Verify') "Newest recorded checkpoint first; observed $(Get-Calls $s)"
+  Assert ((Get-Calls $s) -ceq 'DisconnectNetwork,Export,Restore,DisconnectNetwork,Ready,Verify,Remove:run-b,Remove:run-a,Verify') "Newest recorded checkpoint first; observed $(Get-Calls $s)"
  }
  T11ReserveBelowMinimum={
   $script:freeBytes=[long]10GB

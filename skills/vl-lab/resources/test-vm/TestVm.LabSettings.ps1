@@ -20,7 +20,7 @@ function Assert-TestVmLabShape($Data,[string]$Path) {
  Assert-TestVmLabKeys $Data @('version','host_id','guest_user','slots') $at
  if($Data.version -ne 1){throw "${at}: unsupported value of key 'version'."}
  foreach($key in @('host_id','guest_user')){if([string]$Data.$key -notmatch $name){throw "${at}: invalid value of key '$key'."}}
- $entries=@($Data.slots);$slots=@{};$ids=@{}
+ $entries=@($Data.slots);$slots=@{};$ids=@{};$networked=0
  if(-not $entries.Count){throw "${at}: key 'slots' holds no slot."}
  for($i=0;$i -lt $entries.Count;$i++){
   $s=$entries[$i]
@@ -32,8 +32,22 @@ function Assert-TestVmLabShape($Data,[string]$Path) {
   foreach($key in @('vm_name','baseline_checkpoint_name')){if([string]$s.$key -notmatch $name){throw "$here, key '$key' is not a valid name."}}
   if($null -ne $s.guest_computer_name -and [string]$s.guest_computer_name -notmatch $name){throw "$here, key 'guest_computer_name' is not a valid name."}
   if($ids.ContainsKey([string][guid]$s.vm_id)){throw "$here, key 'vm_id' names the VM of a different slot."}
+  # Optional (#436). A slot without the key has no network.
+  if($s.PSObject.Properties['network']){
+   $n=$s.network
+   if($n -isnot [pscustomobject] -or @($n.PSObject.Properties).Count -ne 1 -or -not $n.PSObject.Properties['switch_name'] -or $n.switch_name -isnot [string] -or -not $n.switch_name.Trim() -or $n.switch_name -match '[\x00-\x1f]'){throw "$here, key 'network' is not an object with one text value, 'switch_name'."}
+   $networked++
+  }
   $slots[[string]$s.slot]=$true;$ids[[string][guid]$s.vm_id]=$true
  }
+ if($Data.PSObject.Properties['internet_probe_targets']){
+  $targets=$Data.internet_probe_targets;$octet='(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])'
+  $bad=$targets -isnot [array] -or -not @($targets).Count -or @($targets|Where-Object {$_ -isnot [string] -or $_ -notmatch "^($octet\.){3}${octet}:[1-9][0-9]{0,4}$" -or [int]($_ -split ':')[1] -gt 65535}).Count
+  if($bad){throw "${at}: key 'internet_probe_targets' is not a list of 'IPv4 address:port' values."}
+  # A target that no route to the internet reaches would pass the probe on a lab with internet access.
+  $local=@($targets|Where-Object {$_ -match '^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2[0-9]|3[01])|22[4-9]|2[3-5][0-9])\.'}).Count
+  if($local){throw "${at}: key 'internet_probe_targets' holds a private, loopback, link-local or multicast address."}
+ }elseif($networked){throw "${at}: a slot has the key 'network', so the file needs the key 'internet_probe_targets'."}
 }
 
 # The values of lab-slots.example.json: the host name, or an ID of the example form.
