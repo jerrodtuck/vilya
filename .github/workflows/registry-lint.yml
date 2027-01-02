@@ -17,6 +17,10 @@ jobs:
   select:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     outputs:
       lint: ${{ steps.select.outputs.lint }}
       registry: ${{ steps.select.outputs.registry }}
@@ -31,9 +35,28 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
+      # Facts only; the selector decides. A failed lookup writes no file, so every job runs.
+      - name: Look up the PR run for a default-branch push
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          lookup() {
+            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq '[.[] | {number, merged_at, merge_commit_sha, head: {sha: .head.sha}, base: {ref: .base.ref}}]') || return 1
+            head=$(jq -r 'if length == 1 then .[0].head.sha else "" end' <<<"$pulls") || return 1
+            runs='[]'
+            if [ -n "$head" ]; then
+              runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/registry-lint.yml/runs?head_sha=$head&event=pull_request&per_page=30" --jq '[.workflow_runs[] | {head_sha, event, run_number, status, conclusion, html_url}]') || return 1
+              git fetch --no-tags --quiet origin "$head" || return 1
+            fi
+            jq -n --argjson pulls "$pulls" --argjson runs "$runs" '{pulls: $pulls, runs: $runs}' > "$RUNNER_TEMP/pr-run-facts.json"
+          }
+          lookup || { rm -f "$RUNNER_TEMP/pr-run-facts.json"; echo 'Pull request lookup failed; every job runs.'; }
       - name: Select checks from exact event commits
         id: select
         env:
+          PR_RUN_FACTS: ${{ runner.temp }}/pr-run-facts.json
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
