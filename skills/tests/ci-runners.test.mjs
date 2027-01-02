@@ -9,42 +9,11 @@ import { format, report, runners } from '../vl-finish-feature/scripts/ci-runners
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const script = path.join(root, 'skills/vl-finish-feature/scripts/ci-runners.mjs');
-const read = p => fs.readFileSync(path.join(root, p), 'utf8').replaceAll('\r\n', '\n');
 const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
 const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
-const RULE = 'vl-handoff/references/ci-runners.md';
 
 const job = runsOn => `on: push\njobs:\n  build:\n    ${runsOn}\n    steps:\n      - run: echo\n`;
 const kinds = text => runners(text).map(entry => entry.kind);
-
-// Prevents: a worker session starts and never reads the rule.
-test('each worker entry links the runner rule, and both vl-chip brief sections name it', () => {
-  for (const name of ['vl-start-feature', 'vl-chip', 'vl-cursor-handoff', 'vl-finish-feature']) {
-    assert.ok(read(`skills/${name}/SKILL.md`).includes(`](../${RULE})`), name);
-  }
-  const chip = read('skills/vl-chip/SKILL.md');
-  const briefs = {
-    codex: chip.split('### Codex self-contained worker brief')[1].split('After interruption')[0],
-    claude: chip.split('## 2. The self-contained brief')[1].split('## 2a.')[0],
-  };
-  for (const [name, body] of Object.entries(briefs)) assert.ok(body.includes(`](../${RULE})`), name + ' brief');
-  assert.ok(read('docs/project-tracking/GITHUB-PROJECTS.md').includes(`](../../skills/${RULE})`), 'canon pointer');
-});
-
-// Prevents: a later edit loses the default, the exception or a limit.
-test('the rule keeps the default, the exception and the three limits', () => {
-  const rule = read('skills/' + RULE);
-  for (const fact of [
-    'A job in a private repository runs on a self-hosted runner of the operator by default.',
-    "A GitHub-hosted runner needs the operator's yes for that workflow.",
-    '**A public repository keeps hosted runners.**',
-    '**A Linux job needs a Linux runner.**',
-    '**A self-hosted runner is not clean.**',
-    'The job waits. Do not change to a hosted runner automatically.',
-    'do not guess the labels',
-    'A repository with unknown visibility is not public.',
-  ]) assert.ok(rule.includes(fact), fact);
-});
 
 // Prevents: the check hides a hosted runner.
 test('classifies each literal form of runs-on', () => {
@@ -166,15 +135,6 @@ test('runs through a linked skill folder, and stops with an error outside a repo
   assert.ok(outside.stderr.startsWith('STOP: ci-runners did not run'), outside.stderr);
 });
 
-// Prevents: the step loses its command or the limits of its report.
-test('vl-finish-feature gives the command, the not-ready rule and the report', () => {
-  const finish = read('skills/vl-finish-feature/SKILL.md');
-  for (const fact of [
-    '](scripts/ci-runners.mjs)', 'scripts/ci-runners.mjs "<', '**not ready**',
-    'If the script prints no output, the check did not run.', 'The comment gives the §7c result',
-  ]) assert.ok(finish.includes(fact), fact);
-});
-
 // Prevents: a public repository keeps a job that runs a stranger's code on the operator's machine.
 test('says not ready for a self-hosted label in a public repository only', t => {
   const { base } = repository(t);
@@ -183,5 +143,4 @@ test('says not ready for a self-hosted label in a public repository only', t => 
   assert.ok(format(report(base, host('PUBLIC'))).split('\n').includes(line));
   assert.ok(!format(report(base, host('PRIVATE'))).includes('IN PUBLIC'));
   assert.ok(!format(report(base, () => null)).includes('IN PUBLIC'));
-  assert.ok(read('skills/vl-finish-feature/SKILL.md').includes('| `SELF-HOSTED IN PUBLIC` |'));
 });

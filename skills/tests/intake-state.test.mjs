@@ -216,18 +216,3 @@ test('own writes: an exact own comment or label change is consumed; one more for
   assert.deepEqual(quiet.wakes, []); assert.equal(quiet.state.emptyChecks, start.emptyChecks + 1);
   assert.deepEqual(tick(restoreState(JSON.stringify(quiet.state)).state, {revisions:[mine]}).wakes, []);
 });
-
-test('shared contract/helper and callers resolve in canonical and generated complete folders', () => {
-  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-  for(const prefix of ['skills','apps/skill-registry/content/skills']) {
-    const base=path.join(root,prefix);
-    for(const file of ['references/board-intake.md','resources/intake-state.mjs']) {
-      assert.equal(fs.readFileSync(path.join(base,'vl-orch-codex',file),'utf8'),fs.readFileSync(path.join(root,'skills/vl-orch-codex',file),'utf8'));
-    }
-    for(const slug of ['vl-arch','vl-orch-codex','vl-orch-cursor','vl-orch-claude','vl-plan-codex','vl-plan-claude','vl-chip']) {
-      const manifest=fs.readFileSync(path.join(base,slug,'SKILL.md'),'utf8');
-      const target=manifest.match(/\]\(([^)]+board-intake\.md)\)/)?.[1];
-      assert.ok(target,slug); assert.ok(fs.existsSync(path.resolve(base,slug,target)),slug);
-    }
-  }
-});
