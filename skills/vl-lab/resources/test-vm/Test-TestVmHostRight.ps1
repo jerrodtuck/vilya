@@ -103,6 +103,30 @@ try{
   else{Assert ($named -and $output -notmatch 'absent\.json') "R5 $case is refused with the group name; observed '$output'"}
  }
  Write-Host 'PASS R5 the session worker uses the host right'
+
+ # R6 The two direct entries of the attended cycle name the group to a refused caller and write no state.
+ . "$PSScriptRoot\Test-Fixture.LabSettings.ps1"
+ $savedAppData=$env:LOCALAPPDATA;$savedProgramData=$env:ProgramData
+ try{
+  Use-TestVmFixtureAppData $root;Write-TestVmFixtureSettings
+  $env:ProgramData=Join-Path $root 'programdata'
+  $id=[guid]::NewGuid()
+  $entries=[ordered]@{
+   'Reserve-TestVm.ps1'="-VmId $id -BaselineCheckpointId $id -OwnerRepo fixture/repo -Issue 414 -Session fixture -Run fixture -ExpiresUtc ([datetime]::UtcNow.AddHours(1))"
+   'Invoke-TestVm.ps1'="-ScenarioPath unused -PayloadPath unused -CheckpointName fixture -ArtifactsPath unused -ReservationPath unused -Token unused -Generation 1 -VerifyBaseline {`$true} -GuestOnly"
+  }
+  foreach($name in $entries.Keys){
+   foreach($case in 'DenyAdmin','None'){
+    $facts=($tokens[$case].GetEnumerator()|ForEach-Object {"$($_.Key)=`$$($_.Value.ToString().ToLowerInvariant())"}) -join ';'
+    $command="function Get-FixtureHostToken {[pscustomobject]@{$facts}};Set-Alias Get-TestVmHostToken Get-FixtureHostToken;& '$((Join-Path $PSScriptRoot $name).Replace("'","''"))' $($entries[$name])"
+    $ErrorActionPreference='Continue'
+    $output=(@(& powershell.exe -NoProfile -NonInteractive -Command $command 2>&1)|Out-String) -replace '\s+',''
+    $ErrorActionPreference='Stop'
+    Assert ($output -match 'memberoftheHyper-VAdministratorsgroup' -and -not (Test-Path -LiteralPath $env:ProgramData)) "R6 $name refuses $case with the group name and writes nothing; observed '$output'"
+   }
+  }
+ }finally{$env:LOCALAPPDATA=$savedAppData;$env:ProgramData=$savedProgramData}
+ Write-Host 'PASS R6 the direct cycle entries name the group'
  Write-Host "Test-TestVmHostRight: all checks passed ($script:passed assertions)."
 }finally{
  $full=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'

@@ -46,6 +46,7 @@ $script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file.
 . (Join-Path $PSScriptRoot 'LabTest.Cycle.ps1')
 
 # ---------- Seams: each one is the only place that touches the host, Hyper-V or an engine entry. Tests replace them. ----------
+function Get-LabPsEdition { [string]$PSVersionTable.PSEdition }
 function Start-LabElevated([string[]]$ArgumentList) {
     $psExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
     (Start-Process -FilePath $psExe -Verb RunAs -Wait -PassThru -ArgumentList $ArgumentList).ExitCode
@@ -272,6 +273,8 @@ function Invoke-LabTest {
         Write-Host "Exit code $code. Evidence: $runDir"
         return $code
     }
+    # The engine runs in Windows PowerShell only. Refuse here, before Reserve.
+    if ((Get-LabPsEdition) -ne 'Desktop') { throw 'Run this command in Windows PowerShell 5.1 (powershell.exe). The engine does not run in PowerShell 7.' }
     $options = @{ OwnerRepo = $OwnerRepo; Issue = $Issue; ScenarioPath = $ScenarioPath; PayloadPath = $PayloadPath; BuildId = $BuildId; ScenarioTimeoutSeconds = $ScenarioTimeoutSeconds; ExpiresHours = $ExpiresHours }
     Invoke-LabCycle $slotInfo $run $runDir $options
 }

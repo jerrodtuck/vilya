@@ -219,6 +219,13 @@ try {
     Assert ($code -eq 1 -and $script:out -match 'The lease status could not be read \(fixture read failure\)') 'L20 another failure keeps its message'
     Write-Host 'PASS L20 a check during a run says that a run is in progress'
 
+    # L21 A caller with the right in PowerShell 7 is refused before Reserve: the engine runs in Windows PowerShell only.
+    Reset-Fixture
+    function Get-LabPsEdition { 'Core' }
+    try { $refused = $null; try { $null = Invoke-Lab } catch { $refused = $_.Exception.Message } } finally { function Get-LabPsEdition { 'Desktop' } }
+    Assert ($refused -match '^Run this command in Windows PowerShell 5\.1' -and $script:F.Calls.Count -eq 0) "L21 refusal before any engine call (got '$refused')"
+    Write-Host 'PASS L21 PowerShell 7 is refused before the reservation'
+
     # L7 A unique token from the fake Reserve is in no evidence file and not in the output, also when an error message holds it.
     Reset-Fixture; $script:F.CompleteError = "fixture failure $($script:F.Token)"
     $code = Invoke-Lab
