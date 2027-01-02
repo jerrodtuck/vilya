@@ -186,12 +186,19 @@ drain rate before blaming either orchestrator. Never kill the main-clone
 `cursor-agent-worker` as a leftover board-watch script — that PID is the live
 orchestrator worker.
 
-## Lab runs are chips
+## Live checks are chips; a lab run is not
 
-Live verification (e2e smokes, lab rollout steps, probe runs) is dispatched as a
-chip like any other unit of work: the brief states the target system, the isolation
-strategy (env overrides vs config edits), and the evidence the completion
-comment must carry (log lines + data-store proof).
+Live verification other than a lab run (end-to-end smokes, probe runs) is
+dispatched as a chip like any other unit of work: the brief states the target
+system, the isolation strategy and the evidence that the completion comment must
+carry.
+
+A run on the shared lab VM is not a chip. The worker prepares the change, and
+states on the issue the run that is necessary and the evidence to collect. A
+separate session in the main clone, which the operator opens, starts the run. The
+orchestrator does not start it. The orchestrator asks the operator for that
+session with an operator ask on the issue. Not exercised on Cursor or Codex.
+
 A chip stops only a process that it started. A chip never stops, kills or restarts a shared host, and a brief can name no exception. Your role stays
 dispatch → monitor → verify-the-claim. Exception: single-command state checks
 (health curl, key existence) stay orchestrator-side. Corollary: post-merge docs

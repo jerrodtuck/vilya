@@ -42,6 +42,41 @@ test('the three files have the same two process sentences, and none permits an e
   }
 });
 
+// #494: a session in the main clone starts a lab run. Other live checks stay chips.
+const liveChecks = slug => {
+  const text = read(`skills/${slug}/SKILL.md`);
+  const section = text.split('\n## Live checks are chips; a lab run is not\n')[1] ?? '';
+  return section.split('\n\n').slice(0, 2).map(one => one.replace(/\s+/g, ' ').trim());
+};
+
+test('no orchestrator skill or vl-chip sends a run on the shared lab VM to a chip or a worker', () => {
+  for (const file of markdown) assert.doesNotMatch(read(file).replace(/\s+/g, ' '), /lab rollout steps|Lab runs are chips/i, file);
+  const rules = {
+    'vl-orch-claude': 'A run on the shared lab VM is not a chip.',
+    'vl-orch-cursor': 'A run on the shared lab VM is not a chip.',
+    'vl-orch-codex': 'A separate session in the main clone, which the operator opens, starts each run on the shared lab VM. A worker and this orchestrator do not start it.',
+    'vl-chip': 'A worker does not start a run on the shared lab VM. It states the necessary run and the evidence on the issue.',
+  };
+  for (const [slug, rule] of Object.entries(rules)) {
+    assert.ok(read(`skills/${slug}/SKILL.md`).replace(/\s+/g, ' ').includes(rule), slug);
+  }
+  for (const slug of ['vl-orch-claude', 'vl-orch-cursor']) {
+    assert.ok(liveChecks(slug)[1]?.includes('A separate session in the main clone, which the operator opens, starts the run. The orchestrator does not start it.'), slug);
+  }
+});
+
+test('vl-orch-claude and vl-orch-cursor have the same live check paragraphs, other than brief and kickoff', () => {
+  const claude = liveChecks('vl-orch-claude');
+  assert.equal(claude.length, 2);
+  assert.deepEqual(liveChecks('vl-orch-cursor'), claude.map(one => one.replace('the brief states', 'the kickoff states')));
+});
+
+test('end-to-end smokes and probe runs are still chips', () => {
+  for (const slug of ['vl-orch-claude', 'vl-orch-cursor']) {
+    assert.ok(liveChecks(slug)[0]?.startsWith('Live verification other than a lab run (end-to-end smokes, probe runs) is dispatched as a chip'), slug);
+  }
+});
+
 test('the Cursor kickoff list has the local files line and the CI runner line of vl-chip', () => {
   const brief = read('skills/vl-chip/SKILL.md').split('## 2. The self-contained brief')[1].split('## 2a.')[0];
   const kickoff = read('skills/vl-orch-cursor/SKILL.md').split('4. **Leave a self-contained kickoff**')[1].split('\n5. ')[0];

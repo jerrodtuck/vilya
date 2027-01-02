@@ -175,11 +175,19 @@ is GraphQL, not REST. Mid-window: if GraphQL drains fast again, measure drain ra
 before blaming either orchestrator. Never kill the main-clone `cursor-agent-worker`
 as a leftover board-watch script — that PID is the live orchestrator worker.
 
-## Lab runs are chips
+## Live checks are chips; a lab run is not
 
-Live verification (e2e smokes, lab rollout steps, probe runs) is dispatched as a
-chip like any other unit of work: the kickoff states the target system, the
-isolation strategy, and the evidence the completion comment must carry.
+Live verification other than a lab run (end-to-end smokes, probe runs) is
+dispatched as a chip like any other unit of work: the kickoff states the target
+system, the isolation strategy and the evidence that the completion comment must
+carry.
+
+A run on the shared lab VM is not a chip. The worker prepares the change, and
+states on the issue the run that is necessary and the evidence to collect. A
+separate session in the main clone, which the operator opens, starts the run. The
+orchestrator does not start it. The orchestrator asks the operator for that
+session with an operator ask on the issue. Not exercised on Cursor or Codex.
+
 Your role stays dispatch → monitor → verify-the-claim. Exception: single-command
 state checks stay orchestrator-side. Corollary: post-merge docs appends ride a
 chip or the next feature branch — you **never** commit to the default branch.
