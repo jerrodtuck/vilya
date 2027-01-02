@@ -242,7 +242,7 @@ function Invoke-TestVmSlotReset {
  param(
   [Parameter(Mandatory)][string]$Slot,
   [switch]$Force,
-  [string]$SlotsPath=(Join-Path $PSScriptRoot 'lab-slots.json'),
+  [string]$SlotsPath=(Get-TestVmLabSettingsPath),
   [string]$LogRoot=(Join-Path $env:LOCALAPPDATA 'Vilya\Lab\resets'),
   [string]$CredentialPath,
   [ValidateRange(1,86400)][int]$OperationTimeoutSeconds=300,
@@ -250,11 +250,11 @@ function Invoke-TestVmSlotReset {
  )
  Assert-TestVmSlotResetHost
  if($Slot -notmatch '^[0-9]{2}$'){throw "Reset refused: slot '$Slot' is not a two-digit slot number."}
- $data=Get-Content -LiteralPath $SlotsPath -Raw -ErrorAction Stop|ConvertFrom-Json
- $entries=@($data.slots|Where-Object {[string]$_.slot -ceq $Slot})
+ # The reset takes the VM, the baseline and the guest user from the file, so the file must have passed the slot check (#500).
+ try{$settings=Assert-TestVmLabSettingsChecked $SlotsPath}catch{throw "Reset refused: $($_.Exception.Message)"}
+ $entries=@($settings.Data.slots|Where-Object {[string]$_.slot -ceq $Slot})
  if($entries.Count -ne 1){throw "Reset refused: slot $Slot is not in lab-slots.json."}
  $info=Get-TestVmLabSlot ([guid][string]$entries[0].vm_id) $SlotsPath
- if($info.HostId -cne $env:COMPUTERNAME){throw "Reset refused: lab-slots.json names host $($info.HostId); this host is $env:COMPUTERNAME."}
  $info|Add-Member -NotePropertyName SlotsPath -NotePropertyValue $SlotsPath
  if(-not $CredentialPath){$CredentialPath=Join-Path $env:LOCALAPPDATA "Vilya\Lab\credentials\$env:COMPUTERNAME-$($info.VmId).bin"}
  try {$credential=Get-TestVmCredentialFile $CredentialPath $info.GuestUser $info.VmId}
@@ -266,6 +266,8 @@ function Invoke-TestVmSlotReset {
   $outcome=Invoke-TestVmSlotResetChange $plan $lock.Abandoned $LogRoot $credential $CredentialPath $OperationTimeoutSeconds $BootTimeoutSeconds
  } finally {$lock.Mutex.ReleaseMutex();$lock.Mutex.Dispose()}
  $r=$outcome.Record
+ $r['lab_settings_sha256']=$settings.Sha256
+ Write-TestVmJournal $outcome.LogFile $r
  Write-TestVmSlotResetResult $r $outcome.LogFile
  if($r.result -ne 'Released'){
   $check=if($r.failed_check){", check $($r.failed_check)"}else{''}

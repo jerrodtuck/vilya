@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.ArtifactsPath.ps1"
 . "$PSScriptRoot\TestVm.Lease.ps1"
 . "$PSScriptRoot\TestVm.FreeSpace.ps1"
+. "$PSScriptRoot\TestVm.LabSettings.ps1"
 . "$PSScriptRoot\TestVm.RunCheckpoint.ps1"
 . "$PSScriptRoot\TestVm.Recovery.ps1"
 . "$PSScriptRoot\TestVm.PreStaging.ps1"

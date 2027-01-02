@@ -2,6 +2,20 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-01 — The settings of a lab are on the lab computer, not in the repository (#500)
+
+**Decision:** The published `vl-lab` skill holds no value of one lab. The slot values are in `%LOCALAPPDATA%\Vilya\Lab\lab-slots.json` on the lab computer. The skill has an example file. The engine validates the file at each use. The read-only slot check compares it with Hyper-V and records the SHA-256 of the file that passed. `Reserve`, `Invoke`, `Checkpoint`, the session start and `Reset-LabSlot.ps1` stop when the file is not that file. Only the operator changes it, or a lab session in a turn where the operator is present and named the change. The operator requirement is on [#500](https://github.com/jerrodtuck/vilya/issues/500#issuecomment-8297844350): "we can't have public skills in a public repo that are specific to my lab."
+
+**Replaces:** the rule that a slot entry changes only with a reviewed PR, and "host values in `lab-slots.json`" in the entry of 2026-12-21 (#429), which now means the lab settings. The decision of 2026-12-19 (#402), that Vilya owns the engine, stays.
+
+**Architect rulings:** [comment 8297984366](https://github.com/jerrodtuck/vilya/issues/500#issuecomment-8297984366) (the review replacement stands with three corrections; the fixed engine names do not change) and [comment 8298272572](https://github.com/jerrodtuck/vilya/issues/500#issuecomment-8298272572) (`Complete` and `Resume` do not compare, because their VM and baseline come from the lease).
+
+**Options considered:** for the compare at a return: (1) compare at each entry — cost: a return waits for the slot check, and a lease can end; (2) **no compare at `Complete` and `Resume`** ← chosen; (3) a narrower compare — cost: a second rule for a case that the grant check covers.
+
+**Accepted cost:** No second person reads the values before they are used. The rule on who changes the file replaces that reading. One wrong entry stops new work on each slot, because a file is checked as a whole.
+
+**Evidence:** [#500](https://github.com/jerrodtuck/vilya/issues/500) (plan comment 8297937647, amendment 8297981029). Not verified: no live slot check or lab cycle has run with the settings in the new place.
+
 ## 2027-01-01 — Each repository uses vertical slices, and size limits are blockers (#481)
 
 **Decision:** Each repository uses vertical slices from the first commit. The exemptions for a small command and for a single-purpose script are removed. A file above 400 lines and a function above 60 lines are blockers for what a PR changes or adds. The operator decided this on 2027-01-01 (operator-direct, recorded in the body of #481): "there is really no reason all of our code cannot follow vsa and good code structure." The text is in one shared file, `skills/vl-handoff/references/code-structure.md`, and each crucible links it.

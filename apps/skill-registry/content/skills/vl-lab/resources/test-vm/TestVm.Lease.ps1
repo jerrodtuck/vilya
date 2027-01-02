@@ -40,7 +40,7 @@ function New-TestVmReservation {
         if(Test-Path -LiteralPath $journal){$dirty=Get-Content -LiteralPath $journal -Raw|ConvertFrom-Json;if($dirty.State -ne 'Clean'){throw 'Dirty journal requires reconciliation.'}}
         # Below the reserve minimum, Reserve writes no lease (#424).
         $freeSpace=Assert-TestVmFreeSpace $VmId Reserve
-        $v=[ordered]@{version=1;host_id=$env:COMPUTERNAME;vm_id=[string]$VmId;owner_repo=$OwnerRepo;issue=$Issue;session=$Session;run=$Run;token=[guid]::NewGuid().ToString('N');generation=$generation;expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o');baseline_checkpoint_id=[string]$BaselineCheckpointId;state='Reserved';evidence_paths=@();free_space_at_reserve=(ConvertTo-TestVmFreeSpaceRecord $freeSpace)}
+        $v=[ordered]@{version=1;host_id=$env:COMPUTERNAME;vm_id=[string]$VmId;owner_repo=$OwnerRepo;issue=$Issue;session=$Session;run=$Run;token=[guid]::NewGuid().ToString('N');generation=$generation;expires_utc=$ExpiresUtc.ToUniversalTime().ToString('o');baseline_checkpoint_id=[string]$BaselineCheckpointId;state='Reserved';evidence_paths=@();free_space_at_reserve=(ConvertTo-TestVmFreeSpaceRecord $freeSpace);lab_settings_at_reserve=(Get-TestVmLabSettingsEvidence)}
         # A worker with an older grant can still see that an operator reset ended it (#429, condition 3).
         if($old -and $old.PSObject.Properties['last_operator_reset']){$v.last_operator_reset=$old.last_operator_reset}
         Write-TestVmLease $path $v
@@ -74,6 +74,10 @@ function Invoke-TestVmCheckedReturnLocked($v,[guid]$VmId,[guid]$BaselineCheckpoi
   $freeSpace=if($CheckedFreeSpace){$CheckedFreeSpace}else{Assert-TestVmFreeSpace $VmId Return}
   $Context.ReservationPath=$ReservationPath;$Context.Token=$Token;$Context.Generation=$Generation;$Context.ReturnOnly=$true
   $v|Add-Member -NotePropertyName free_space_at_return -NotePropertyValue (ConvertTo-TestVmFreeSpaceRecord $freeSpace) -Force
+  # A return does not compare the settings file: its VM and baseline are the lease's (#500). The evidence says which file it used.
+  $labSettings=Get-TestVmLabSettingsEvidence
+  $v|Add-Member -NotePropertyName lab_settings_at_return -NotePropertyValue $labSettings -Force
+  Write-TestVmLabSettingsEvidence $labSettings $Context.ArtifactsPath $(if($ValidatedRetainedExport){$ValidatedRetainedExport.Root})
   $v.state='Returning';Write-TestVmLease $ReservationPath $v
   try {
    if($ValidatedExistingGuestReturn){

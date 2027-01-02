@@ -166,13 +166,13 @@ Verify effective source, issue, board, marker and pending ACK before blaming a m
 
 ## GraphQL quota hygiene
 
-Anduin + Vilya orchestrators share one user GraphQL bucket: board Status moves are
+All orchestrators that use one GitHub account share its GraphQL limit: board Status moves are
 rate-gated / best-effort — check `gh api rate_limit`; when `graphql.remaining == 0`,
 skip project item-edit/item-list and comment on the issue instead; never poll
 `gh project item-list` or retry GraphQL in a tight loop. Completion monitors are
 REST-first (`gh api …/pulls?head=<owner>:<branch>` + issue comments) — `gh pr list`
 is GraphQL, not REST. Mid-window: if GraphQL drains fast again, measure drain rate
-before blaming either orchestrator. Never kill the main-clone `cursor-agent-worker`
+before blaming one orchestrator. Never kill the main-clone `cursor-agent-worker`
 as a leftover board-watch script — that PID is the live orchestrator worker.
 
 ## Live checks are chips; a lab run is not

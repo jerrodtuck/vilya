@@ -1,19 +1,16 @@
-# Standard baseline verifier for the shared lab slots in lab-slots.json (#402).
+# Standard baseline verifier for the slots of the lab settings (#402, #500).
 # The engine runs the returned scriptblock in its bounded verification job. It returns exactly one Boolean.
 # Any failed, unknown or exceptional result returns $false, so the slot stays Blocked.
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\TestVm.Credential.ps1"
+. "$PSScriptRoot\TestVm.LabSettings.ps1"
 
 function Get-TestVmLabSlot {
- param([Parameter(Mandatory)][guid]$VmId,[string]$SlotsPath=(Join-Path $PSScriptRoot 'lab-slots.json'))
- $data=Get-Content -LiteralPath $SlotsPath -Raw -ErrorAction Stop|ConvertFrom-Json
- if($data.version -ne 1){throw 'Unsupported lab slot data version.'}
- $name='^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
- if([string]$data.host_id -notmatch $name -or [string]$data.guest_user -notmatch $name){throw 'Invalid lab slot host or guest user.'}
+ param([Parameter(Mandatory)][guid]$VmId,[string]$SlotsPath=(Get-TestVmLabSettingsPath))
+ $data=(Read-TestVmLabSettings $SlotsPath).Data
  $match=@($data.slots|Where-Object {[string]$_.vm_id -eq [string]$VmId})
  if($match.Count -ne 1){throw 'VM is not a standard lab slot.'}
  $s=$match[0]
- if([string]$s.slot -notmatch '^[0-9]{2}$' -or [string]$s.vm_name -notmatch $name -or [string]$s.baseline_checkpoint_name -notmatch $name -or ($null -ne $s.guest_computer_name -and [string]$s.guest_computer_name -notmatch $name)){throw 'Invalid lab slot entry.'}
  [pscustomobject]@{Slot=[string]$s.slot;HostId=[string]$data.host_id;GuestUser=[string]$data.guest_user;VmId=[guid]$s.vm_id;VmName=[string]$s.vm_name
   BaselineCheckpointId=[guid]$s.baseline_checkpoint_id;BaselineCheckpointName=[string]$s.baseline_checkpoint_name
   GuestComputerName=$(if($null -ne $s.guest_computer_name){[string]$s.guest_computer_name}else{$null})}
@@ -22,7 +19,7 @@ function Get-TestVmLabSlot {
 # Returns the verifier for -VerifyBaseline. The engine serializes it to text for its job,
 # so the expected values are frozen into the source as validated literals.
 function New-TestVmStandardBaselineVerifier {
- param([Parameter(Mandatory)][guid]$VmId,[string]$SlotsPath=(Join-Path $PSScriptRoot 'lab-slots.json'))
+ param([Parameter(Mandatory)][guid]$VmId,[string]$SlotsPath=(Get-TestVmLabSettingsPath))
  $slot=Get-TestVmLabSlot $VmId $SlotsPath
  $implementation=(Join-Path $PSScriptRoot 'TestVm.BaselineVerifier.ps1').Replace("'","''")
  $computer=if($slot.GuestComputerName){"'$($slot.GuestComputerName)'"}else{'$null'}

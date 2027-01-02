@@ -174,7 +174,7 @@ Daytime may proceed without `plan:ready` when the issue is already clear (attend
 
 ## GraphQL quota hygiene
 
-Anduin + Vilya orchestrators share one user GraphQL bucket: board Status moves are
+All orchestrators that use one GitHub account share its GraphQL limit: board Status moves are
 rate-gated / best-effort — check `gh api rate_limit`; when `graphql.remaining == 0`,
 skip project item-edit/item-list and comment on the issue instead; never poll
 `gh project item-list` or retry GraphQL in a tight loop. Chip completion monitors
@@ -182,7 +182,7 @@ are REST-first — `gh api …/pulls?state=open` filtered by title prefix `#<N> 
 `head=<owner>:<branch>`: `spawn_task` chips land on a random `claude/*` branch with
 no issue number in it, so `head=` silently never matches — #293) + issue comments.
 `gh pr list` is GraphQL, not REST. Mid-window: if GraphQL drains fast again, measure
-drain rate before blaming either orchestrator. Never kill the main-clone
+drain rate before blaming one orchestrator. Never kill the main-clone
 `cursor-agent-worker` as a leftover board-watch script — that PID is the live
 orchestrator worker.
 

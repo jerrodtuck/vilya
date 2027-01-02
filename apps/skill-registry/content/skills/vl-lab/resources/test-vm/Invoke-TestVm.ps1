@@ -26,6 +26,7 @@ param(
 . "$PSScriptRoot\TestVm.Common.ps1"
 . "$PSScriptRoot\TestVm.Transport.ps1"
 . "$PSScriptRoot\TestVm.Runner.ps1"
+$null=Assert-TestVmLabSettingsChecked
 try {
     $result = Invoke-TestVmRun @PSBoundParameters
     if ($result) { $result | Select-Object RunId,TestExitCode,ExitCode,Export,Cleanup,Clean; exit $result.ExitCode }

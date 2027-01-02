@@ -27,6 +27,9 @@ Pass -VmName that starts with the prefix, or override -NamePrefix only if you in
     }
 }
 
+# The lab settings of this computer and Windows identity, next to the credentials (#500). An update of the skills does not touch it.
+function Get-TestVmLabSettingsPath { Join-Path $env:LOCALAPPDATA 'Vilya\Lab\lab-slots.json' }
+
 function Assert-TestVmAdministrator {
  $p=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
  if(-not $p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'Elevated Windows PowerShell host required.'}

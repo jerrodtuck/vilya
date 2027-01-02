@@ -23,6 +23,8 @@ if($SessionWorker){
  exit 0
 }
 $plan=Read-TestVmSessionPlan $PlanPath $ApprovedPlanHash
+# The one compare of a session, before the reservation. -PreflightOnly only reads. The session's own return does not compare (#500).
+if(-not $PreflightOnly){$null=Assert-TestVmLabSettingsChecked}
 $admission=Get-TestVmSessionAdmission $plan
 if($PreflightOnly){$admission;return}
 if($admission.RequiresElevation){
