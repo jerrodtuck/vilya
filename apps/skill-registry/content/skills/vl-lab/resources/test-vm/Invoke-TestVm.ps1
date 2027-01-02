@@ -1,4 +1,4 @@
-<# Optional elevated Windows PowerShell runner. See README.md for the scenario contract and safety limits. #>
+<# Optional Windows PowerShell runner. See README.md for the scenario contract and safety limits. #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)][string]$ScenarioPath,
@@ -28,6 +28,7 @@ param(
 . "$PSScriptRoot\TestVm.Transport.ps1"
 . "$PSScriptRoot\TestVm.Runner.ps1"
 $null=Assert-TestVmLabSettingsChecked
+Assert-TestVmHostRight # Before the try: its catch hides the message.
 try {
     $result = Invoke-TestVmRun @PSBoundParameters
     if ($result) { $result | Select-Object RunId,TestExitCode,ExitCode,Export,Cleanup,Clean; exit $result.ExitCode }

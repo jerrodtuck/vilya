@@ -6,7 +6,7 @@ Set-StrictMode -Version Latest
 function New-TestVmRunCheckpointLocked {
  param([guid]$VmId,[guid]$BaselineCheckpointId,[string]$ReservationPath,[string]$Token,[long]$Generation,[string]$RunCheckpointName,[System.Management.Automation.PSCmdlet]$Cmdlet,[int]$ReadbackSeconds=30,[int]$ReadbackPollMilliseconds=250)
  $null=Assert-TestVmGrant $VmId $ReservationPath $Token $Generation $BaselineCheckpointId
- Assert-TestVmAdministrator
+ Assert-TestVmHostRight
  if(-not $RunCheckpointName -or $RunCheckpointName -match '[\r\n\x00]'){throw 'Run checkpoint name required.'}
  $vm=Get-VM -Id $VmId
  if(@(Get-VMSnapshot -VM $vm | Where-Object {$_.Name -ceq $RunCheckpointName}).Count){throw 'Checkpoint exists; replacement prohibited.'}

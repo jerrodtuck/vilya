@@ -130,6 +130,8 @@ try {
         Assert ($script:calls.Count -eq 0 -and -not (Test-Path -LiteralPath $out) -and -not (Test-Path -LiteralPath (Join-Path $script:stateRoot "$script:id.json")) -and (Read-TestVmLease (Get-TestVmLeasePath $script:id)).state -eq 'Reserved') 'no Inspect, folder, journal or lease change'
         # The actual entry script suppresses raw exception text. It gives this secret-free refusal to the caller.
         $command="& '$(Join-Path $PSScriptRoot 'Invoke-TestVm.ps1')' -ScenarioPath '$scenario' -PayloadPath '$payload' -CheckpointName fixture -ArtifactsPath '$out' -ReservationPath unused -Token unused -Generation 1 -VerifyBaseline {`$true} -GuestOnly"
+        # The token is replaced (#414), so the case does not depend on the rights of this machine.
+        $command='function Get-FixtureHostToken {[pscustomobject]@{HyperVAdministrator=$true;ElevatedAdministrator=$false;DenyOnlyAdministrator=$false}};Set-Alias Get-TestVmHostToken Get-FixtureHostToken;'+$command
         $ErrorActionPreference='Continue'
         $entryOutput=(@(& powershell.exe -NoProfile -NonInteractive -Command $command 2>&1) | Out-String) -replace '\s+',' '
         $ErrorActionPreference='Stop'
@@ -137,7 +139,7 @@ try {
     }
     Test-Case 'the entry script gives the network refusal to the caller (#436)' {
         # The fake job answers Inspect, so the actual entry runs with no Hyper-V call. The fixture slot has no network.
-        $fake="function Start-Job {param([object[]]`$ArgumentList,`$ScriptBlock) [pscustomobject]@{State='Completed';Output=@(@{Name='narya-test-windows11';Id=[guid]'$script:id';CheckpointId=[guid]'$script:snapshot'})}};function Wait-Job {param(`$Job,`$Timeout) `$Job};function Receive-Job {param(`$Job,`$ErrorAction) `$Job.Output};function Remove-Job {param(`$Job,[switch]`$Force,`$ErrorAction)};"
+        $fake="function Get-FixtureHostToken {[pscustomobject]@{HyperVAdministrator=`$true;ElevatedAdministrator=`$false;DenyOnlyAdministrator=`$false}};Set-Alias Get-TestVmHostToken Get-FixtureHostToken;function Start-Job {param([object[]]`$ArgumentList,`$ScriptBlock) [pscustomobject]@{State='Completed';Output=@(@{Name='narya-test-windows11';Id=[guid]'$script:id';CheckpointId=[guid]'$script:snapshot'})}};function Wait-Job {param(`$Job,`$Timeout) `$Job};function Receive-Job {param(`$Job,`$ErrorAction) `$Job.Output};function Remove-Job {param(`$Job,[switch]`$Force,`$ErrorAction)};"
         $command=$fake+"& '$(Join-Path $PSScriptRoot 'Invoke-TestVm.ps1')' -ScenarioPath '$scenario' -PayloadPath '$payload' -CheckpointName fixture -VmId '$script:id' -Credential ([pscredential]::new('guest',(ConvertTo-SecureString 'fixture' -AsPlainText -Force))) -ArtifactsPath '$(Join-Path $testRoot 'netentry')' -ReservationPath unused -Token unused -Generation 1 -VerifyBaseline {`$true} -GuestOnly -NetworkRequest fixture-link"
         $ErrorActionPreference='Continue'
         $entryOutput=(@(& powershell.exe -NoProfile -NonInteractive -Command $command 2>&1) | Out-String) -replace '\s+',''

@@ -34,7 +34,7 @@ The canonical resources include `Reserve-TestVm.ps1`, `Get-TestVmReservation.ps1
 Read the [execution contract](resources/test-vm/README.md) before invocation. Product configuration supplies exact host, VM, baseline, approved scenario and artifact paths.
 For each slot of the lab settings the default verifier is the shipped standard baseline verifier, `resources/test-vm/TestVm.BaselineVerifier.ps1`.
 A product writes its own reviewed verifier only when it needs extra checks. That verifier must meet the same contract.
-Use elevated Windows PowerShell 5.1 with Hyper-V and PowerShell Direct. Without the authorized host route, STOP before reservation or mutation.
+Use Windows PowerShell 5.1 with Hyper-V and PowerShell Direct, as a member of Hyper-V Administrators. Elevation is not necessary. Without the authorized host route, STOP before reservation or mutation.
 Vilya owns this engine. Anor product scenarios remain product-owned. The 2026-12-20 [consumer check](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882658639) found one legacy copy, Anor `scripts/test-vm/`. It changes VMs with no reservation check and does not forward to this engine. That gap is open with the Anor board on [anor #825](https://github.com/jerrodtuck/anor/issues/825) ([finding](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882662028)). CygNetMCP has no VM mutator; its seats run this engine directly. The `jestrion` organization is not verified. On that date the host skill folders did not hold this skill; the operator install and its readback are owed on [#413](https://github.com/jerrodtuck/vilya/issues/413#issuecomment-7882653154).
 Never use those legacy copies to bypass canonical ownership or a host gate.
 
@@ -63,12 +63,12 @@ Project safe owner/issue/window/run/state to the board. Failed publication retai
 There are two documented entries; the execution contract section "Which entry to use" has the table.
 For a product scenario run with a protected plan, use `Invoke-TestVmSession.ps1 -PlanPath <protected-plan> -ApprovedPlanHash <independent-pin>`. Run its native `-PreflightOnly` before host entry; read the execution contract for exact frozen role/plan fields.
 For an attended Vilya baseline or maintenance cycle, use the canonical entries with the standard verifier: Reserve, Checkpoint, guarded Ready, Invoke with `-NamePrefix` set to the name prefix of your lab VMs, Complete.
-`resources/test-vm/Invoke-LabTest.ps1` runs that attended cycle as one command with one UAC prompt; the [lab runbook](https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md) shows how to run it.
+`resources/test-vm/Invoke-LabTest.ps1` runs that attended cycle as one command, with no UAC prompt for a member of Hyper-V Administrators; the [lab runbook](https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md) shows how to run it.
 
-Use one appropriately authorized elevated Windows PowerShell 5.1 session for the complete reserve, test and return cycle.
-Owned child operations run within that session; do not request elevation for each command.
-Opening a new elevated session can require UAC under the actual Windows configuration.
-Preserve administrator checks. Do not add a privileged service or change UAC policy.
+Use one appropriately authorized Windows PowerShell 5.1 session of a member of Hyper-V Administrators for the complete reserve, test and return cycle. Elevation is not necessary.
+Owned child operations run within that session; do not request elevation for a command.
+The engine refuses a caller without that right. An Administrator who is not elevated and is not in the group gets one UAC prompt from a session entry or from `Invoke-LabTest.ps1`.
+Preserve the host right check. Do not add a privileged service or change UAC policy.
 Normal guest access uses the existing per-VM DPAPI enrollment without a prompt or vault unlock.
 
 ## Guest access

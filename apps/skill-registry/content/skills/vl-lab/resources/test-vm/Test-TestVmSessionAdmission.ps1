@@ -47,7 +47,9 @@ try{
  'param($Context);$true'|Set-Content $plan.PreflightPath;$plan.PreflightHash=(Get-FileHash $plan.PreflightPath).Hash;Write-TestVmSessionJson $planPath $plan;$goodHash=(Get-FileHash $planPath).Hash
  $entry=Join-Path $PSScriptRoot 'Invoke-TestVmSession.ps1'
  $ErrorActionPreference='Continue'
- $preflight=(@(& powershell.exe -NoProfile -NonInteractive -File $entry -PlanPath $planPath -ApprovedPlanHash $goodHash -PreflightOnly 2>&1)|Out-String) -replace '\s+',' '
+ # The token is replaced (#414): an Administrator who is not elevated, so this machine's rights and Hyper-V are not read.
+ $tokenFake='function Get-FixtureHostToken {[pscustomobject]@{HyperVAdministrator=$false;ElevatedAdministrator=$false;DenyOnlyAdministrator=$true}};Set-Alias Get-TestVmHostToken Get-FixtureHostToken;'
+ $preflight=(@(& powershell.exe -NoProfile -NonInteractive -Command ($tokenFake+"& '$($entry.Replace("'","''"))' -PlanPath '$planPath' -ApprovedPlanHash $goodHash -PreflightOnly") 2>&1)|Out-String) -replace '\s+',' '
  $preflightExit=$LASTEXITCODE
  # -ElevatedSupervisor keeps this case from any elevation request if the compare is not there.
  $start=(@(& powershell.exe -NoProfile -NonInteractive -File $entry -PlanPath $planPath -ApprovedPlanHash $goodHash -ElevatedSupervisor 2>&1)|Out-String) -replace '\s+',''

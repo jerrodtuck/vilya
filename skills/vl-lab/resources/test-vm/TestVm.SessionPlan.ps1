@@ -67,9 +67,11 @@ function Read-TestVmSessionPlan([string]$PlanPath,[string]$ApprovedPlanHash,[swi
  $plan
 }
 function Get-TestVmSessionAdmission($Plan) {
- $principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
- $admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
- if($admin){
+ # A caller with the host right continues here. An Administrator who is not elevated and has no such right
+ # gets the elevated child. Each other caller is refused (#414).
+ $right=Test-TestVmHostRight
+ if(-not $right -and -not (Get-TestVmHostToken).DenyOnlyAdministrator){Assert-TestVmHostRight}
+ if($right){
   $context=@{VmId=[guid]$Plan.VmId;VmName=$Plan.VmName;CheckpointName=$Plan.BaselineCheckpointName}
   $identity=Invoke-TestVmOperation Inspect $context $Plan.OperationTimeoutSeconds
   if($identity.Id -ne [guid]$Plan.VmId -or $identity.CheckpointId -ne [guid]$Plan.BaselineCheckpointId -or $identity.State -ne 'Running'){throw 'Current available VM/baseline not exact running target.'}
@@ -79,5 +81,5 @@ function Get-TestVmSessionAdmission($Plan) {
   $state=Get-Content -LiteralPath $journal -Raw|ConvertFrom-Json
   if($state.State -ne 'Clean' -or $state.CheckpointId -ne $Plan.BaselineCheckpointId){throw 'Known clean approved baseline journal required.'}
  }
- [pscustomobject]@{NativePrevalidation='Passed';RequiresElevation=(-not $admin);Inventory=$(if($admin){'Verified'}else{'RequiresAuthorizedHostEntry'});VmId=$Plan.VmId;SessionId=$Plan.SessionId;SecretsRead=$false;ReservationCreated=$false}
+ [pscustomobject]@{NativePrevalidation='Passed';RequiresElevation=(-not $right);Inventory=$(if($right){'Verified'}else{'RequiresAuthorizedHostEntry'});VmId=$Plan.VmId;SessionId=$Plan.SessionId;SecretsRead=$false;ReservationCreated=$false}
 }

@@ -41,13 +41,14 @@ try {
         Set-Content -LiteralPath $credentialPath -Value 'fake'
         $script:F = @{
             Calls = New-Object System.Collections.Generic.List[string]; Elevations = New-Object System.Collections.Generic.List[object]
-            Admin = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
+            LeaseError = $null; Admin = $true; Group = $false; DenyOnly = $true; State = 'Available'; Generation = [long]13; Run = 'old'; Token = ('tok' + [guid]::NewGuid().ToString('N'))
             Checkpoints = @([pscustomobject]@{ Name = 'example-parent'; Id = [guid]::NewGuid().ToString() }, [pscustomobject]@{ Name = [string]$slot01.baseline_checkpoint_name; Id = $baselineId })
             FreeBytes = [long](100GB); Export = 'Succeeded'; TestExitCode = 0; Retain = $null; CompleteError = $null; ElevatedCode = 0; SameNameVms = 1; SameNameBaselines = 1; ConnectedAdapters = 0
         }
         $script:runs = Join-Path $root ('runs-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     }
-    function Test-LabAdmin { $script:F.Admin }
+    # The token (#414). The default is an elevated Administrator; Admin = $false is one who is not elevated.
+    function Get-TestVmHostToken { [pscustomobject]@{ HyperVAdministrator = $script:F.Group; ElevatedAdministrator = $script:F.Admin; DenyOnlyAdministrator = $script:F.DenyOnly } }
     function Start-LabElevated([string[]]$ArgumentList) { $script:F.Elevations.Add($ArgumentList); $script:F.ElevatedCode }
     function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
         [pscustomobject]@{ Name = [string]$slot01.vm_name; State = 'Running'; ParentId = $baselineId; BaselineName = [string]$slot01.baseline_checkpoint_name; ChainDescendsFromBaseline = $true; Checkpoints = @($script:F.Checkpoints); SameNameVms = $script:F.SameNameVms; SameNameBaselines = $script:F.SameNameBaselines; ConnectedAdapters = $script:F.ConnectedAdapters }
@@ -62,7 +63,7 @@ try {
     function Invoke-LabEntry([string]$Name, [hashtable]$Parameters) {
         $F = $script:F; $F.Calls.Add($Name)
         switch ($Name) {
-            'Get-TestVmReservation' { [pscustomobject]@{ state = $F.State; generation = $F.Generation; owner_repo = 'jerrodtuck/vilya'; issue = 'test'; run = $F.Run; expires_utc = '2026-12-22T00:00:00Z' } }
+            'Get-TestVmReservation' { if ($F.LeaseError) { throw $F.LeaseError }; [pscustomobject]@{ state = $F.State; generation = $F.Generation; owner_repo = 'jerrodtuck/vilya'; issue = 'test'; run = $F.Run; expires_utc = '2026-12-22T00:00:00Z' } }
             'Reserve-TestVm' { $F.State = 'Reserved'; $F.Generation++; $F.Run = $Parameters.Run; [pscustomobject]@{ ReservationPath = 'fixture-lease'; Token = $F.Token; Generation = $F.Generation } }
             'Checkpoint-TestVm' {
                 Assert ($Parameters.Token -ceq $F.Token) 'Checkpoint receives the grant token'
@@ -193,6 +194,37 @@ try {
     $argText = $script:F.Elevations[0] -join ' '
     Assert ($argText -match '-Elevated' -and $argText -match '-RunStamp 20261222T000000Z' -and $argText -match [regex]::Escape($entryPath)) 'L6 the relaunch passes -Elevated, the run stamp and this entry'
     Write-Host 'PASS L6 -CheckOnly is read-only; a normal window asks for one elevation'
+
+    # L19 A member of Hyper-V Administrators runs in the same window, with no UAC prompt (#414). A deny-only group and
+    # an account with neither right are refused, and nothing runs.
+    Reset-Fixture; $script:F.Admin = $false; $script:F.Group = $true; $script:F.DenyOnly = $false
+    $code = Invoke-Lab
+    Assert ($code -eq 0 -and $script:F.Elevations.Count -eq 0) "L19 group member: no elevation, exit code 0 (got $code)"
+    Assert ((Get-Mutations) -join ',' -ceq 'Reserve-TestVm,Checkpoint-TestVm,Ready,Invoke-TestVm,Complete-TestVmReservation') 'L19 group member: the whole cycle runs in this window'
+    Reset-Fixture; $script:F.Admin = $false; $script:F.DenyOnly = $false
+    $refused = $null; try { $null = Invoke-Lab } catch { $refused = $_.Exception.Message }
+    Assert ($refused -match 'member of the Hyper-V Administrators group') "L19 neither right: the refusal names the group (got '$refused')"
+    Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L19 neither right: nothing runs'
+    Write-Host 'PASS L19 the host right needs no UAC prompt; no right is refused'
+
+    # L20 A check during another run: the engine lock is held. The message says so, gives no elevation advice and keeps exit code 1.
+    $held = 'VM is reserved by another process (possibly another repository).'
+    Assert ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'TestVm.Runner.ps1') -Raw).Contains($held)) 'L20 prior: this is the engine message of a held VM lock'
+    Reset-Fixture; $script:F.LeaseError = $held
+    $code = Invoke-Lab @{ CheckOnly = $true }
+    Assert ($code -eq 1 -and $script:out -match 'A run is in progress: another process holds this VM, so the lease was not read\. Check again after it ends\.') "L20 held lock (got $code)"
+    Assert ($script:out -notmatch 'elevated window') 'L20 no elevation advice for a held lock'
+    Reset-Fixture; $script:F.LeaseError = 'fixture read failure'
+    $code = Invoke-Lab @{ CheckOnly = $true }
+    Assert ($code -eq 1 -and $script:out -match 'The lease status could not be read \(fixture read failure\)') 'L20 another failure keeps its message'
+    Write-Host 'PASS L20 a check during a run says that a run is in progress'
+
+    # L21 A caller with the right in PowerShell 7 is refused before Reserve: the engine runs in Windows PowerShell only.
+    Reset-Fixture
+    function Get-LabPsEdition { 'Core' }
+    try { $refused = $null; try { $null = Invoke-Lab } catch { $refused = $_.Exception.Message } } finally { function Get-LabPsEdition { 'Desktop' } }
+    Assert ($refused -match '^Run this command in Windows PowerShell 5\.1' -and $script:F.Calls.Count -eq 0) "L21 refusal before any engine call (got '$refused')"
+    Write-Host 'PASS L21 PowerShell 7 is refused before the reservation'
 
     # L7 A unique token from the fake Reserve is in no evidence file and not in the output, also when an error message holds it.
     Reset-Fixture; $script:F.CompleteError = "fixture failure $($script:F.Token)"
