@@ -44,6 +44,8 @@ This section applies when the `PR:` line of the ask names a PR and its full head
    [vl-merge-pr section 2](../../vl-merge-pr/SKILL.md#2-smoke--checkout-when-owed) says.
    Use its folder table and its commands that make the checkout.
    If the checkout `pr-<n>` is there already, do not change it. Use it only if the checks of step 3 pass.
+   If a command that makes the checkout fails, stop and report on the owning issue.
+   Do not delete or move a `pr-<n>` branch or folder.
 3. Verify that the checkout is at the SHA of the ask, and that it has no change:
 
    ```bash
@@ -52,8 +54,8 @@ This section applies when the `PR:` line of the ask names a PR and its full head
    ```
 
    If the SHA is different, the status is not empty or a command fails, stop and report on the owning issue.
-4. Stay in the main clone. The run uses the code of the checkout.
-5. Do not remove the checkout. The last command of that section removes it: do not run that command.
+4. Stay in the main clone. The code under test is the code of the checkout.
+5. Do not remove the checkout. The last command in the code block of that section removes it: do not run that command.
    `vl-prune` removes the checkout after the PR closes.
 
 If the ask names no PR and the run needs code that is not on the default branch,

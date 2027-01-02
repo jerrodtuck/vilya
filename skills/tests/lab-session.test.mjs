@@ -49,6 +49,7 @@ test('a run for an open PR uses the checkout pr-<n> at the head SHA of the ask',
   holds(
     'Make the PR check checkout `pr-<n>` in the worktree folder of your host, as [vl-merge-pr section 2](../../vl-merge-pr/SKILL.md#2-smoke--checkout-when-owed) says.',
     'If it is not the SHA of the ask, stop and report on the owning issue.',
+    'If a command that makes the checkout fails, stop and report on the owning issue.',
     'Verify that the checkout is at the SHA of the ask',
     'git -C "<folder>" rev-parse HEAD',
     'Do not remove the checkout.',
@@ -69,6 +70,7 @@ test('the paste text starts the skill and names the issue, the run, the evidence
     'Ask: <link to the operator ask comment>',
     'Read skills/vl-lab/references/lab-session.md first and follow it.',
   ]) assert.ok(lines.includes(line), line);
+  holds('On Codex the first line is `$vl-lab`.');
 });
 
 test('each orchestrator skill links the lab session rule where it gives the lab rule', () => {
