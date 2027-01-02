@@ -4,7 +4,7 @@ How to test something on a shared lab VM and roll the VM back. The worked exampl
 
 A slot is one lab VM with a baseline checkpoint. The baseline checkpoint is the clean state. A rollback returns the VM to it.
 
-The slot settings, `lab-slots.json` in the engine folder, give the slot numbers, and the VM name and the baseline checkpoint of each slot. The read-only check of a slot prints them.
+The lab settings give the slot numbers, and the VM name and the baseline checkpoint of each slot. The read-only check of a slot prints them. See the section "Lab settings".
 
 ## Quick manual test (operator only)
 
@@ -60,6 +60,24 @@ Set-Location "<main clone of your repository>"
 ```
 
 To test an engine change of an open PR, set `$lab` to the `skills\vl-lab\resources\test-vm` folder of the PR checkout. Stay in the main clone.
+
+## Lab settings
+
+The lab values are in one file on the lab computer, not in the repository:
+
+```text
+%LOCALAPPDATA%\Vilya\Lab\lab-slots.json
+```
+
+The engine README, section [Settings of your lab](https://github.com/jerrodtuck/vilya/blob/master/skills/vl-lab/resources/test-vm/README.md#settings-of-your-lab), says how to make the file. Only the operator changes it, or a lab session in a turn where the operator is present and named the change.
+
+The slot check must pass before a run. It changes no VM and no lease. Run it after each change of the file, in a window that can read Hyper-V (an elevated window always can):
+
+```powershell
+powershell -NoProfile -File "$lab\Test-TestVmLabSlots.ps1"
+```
+
+When each slot passes, it writes a record next to the file. A run and an operator reset refuse a file that has no such record. Each checkout on this computer reads the same file and the same record, so a check from the installed engine also counts for the engine of a PR checkout.
 
 ## Check a slot (read-only)
 
@@ -174,6 +192,8 @@ The fix is the operator reset. Only the operator runs it, at an interactive elev
 ```powershell
 & "$lab\Reset-LabSlot.ps1" -Slot $slot
 ```
+
+The reset refuses a settings file that did not pass the slot check. Run the check in the section "Lab settings" first.
 
 Add `-Force` only for an unexpired `Reserved` lease or an unreadable lease file. `-Force` does not override a live process that holds the VM lock.
 

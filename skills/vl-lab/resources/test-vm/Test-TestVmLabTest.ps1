@@ -1,4 +1,4 @@
-# Focused checks for Invoke-LabTest.ps1, LabTest.Cycle.ps1 and the installer example (#430), tests L1-L16.
+# Focused checks for Invoke-LabTest.ps1, LabTest.Cycle.ps1 and the installer example (#430), tests L1-L18.
 # Fake engine entries, fake Hyper-V reads and a temporary folder. No VM, no lease file and no elevation.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -13,20 +13,23 @@ $root = Join-Path $env:TEMP ('vilya-lab-test-' + [guid]::NewGuid().ToString('N')
 New-Item -ItemType Directory -Path $root | Out-Null
 $savedLocalAppData = $env:LOCALAPPDATA
 try {
-    # Load the entry's functions only, then the real free-space gate (its minimum comes from the real lab-slots.json).
+    # Load the entry's functions only, then the real free-space gate. LOCALAPPDATA is redirected below,
+    # so no check reads or writes the lab settings of this computer.
     . $entryPath
     . (Join-Path $PSScriptRoot 'TestVm.FreeSpace.ps1')
     . (Join-Path $PSScriptRoot 'TestVm.ArtifactsPath.ps1')
     . (Join-Path $PSScriptRoot 'TestVm.Common.ps1')
-    $realSlots = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'lab-slots.json') -Raw | ConvertFrom-Json
     # Placeholder slot settings: the checks name no real lab value.
     $slot01 = [pscustomobject]@{ slot = '01'; vm_id = [guid]::NewGuid().ToString(); vm_name = 'example-vm'; baseline_checkpoint_id = [guid]::NewGuid().ToString(); baseline_checkpoint_name = 'example-baseline'; guest_computer_name = $null }
     $baselineId = $slot01.baseline_checkpoint_id
-    function Write-Slots([string]$HostId) {
-        $copy = [ordered]@{ version = 1; host_id = $HostId; guest_user = 'example-user'; slots = @($slot01) }
-        $path = Join-Path $root 'lab-slots.json'
+    # The settings file in the redirected profile. Without -Unchecked it also has the record of a passed slot check.
+    function Write-Slots([string]$HostId, [switch]$Unchecked) {
+        $copy = [ordered]@{ version = 1; host_id = $HostId; guest_user = 'example-user'; free_space_minimum_gb = @{ reserve = 55; return = 10 }; slots = @($slot01) }
+        $path = Get-TestVmLabSettingsPath
+        New-Item -ItemType Directory -Path (Split-Path $path) -Force | Out-Null
         $copy | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding UTF8
-        $script:LabSlotsPath = $path
+        Remove-Item -LiteralPath (Get-TestVmLabCheckPath $path) -Force -ErrorAction SilentlyContinue
+        if (-not $Unchecked) { Write-TestVmLabCheckRecord $path (Read-TestVmLabSettings $path -AnyHost).Sha256 }
     }
     $env:LOCALAPPDATA = Join-Path $root 'localappdata'
     $credentialPath = Join-Path $env:LOCALAPPDATA "Vilya\Lab\credentials\$env:COMPUTERNAME-$($slot01.vm_id).bin"
@@ -148,7 +151,6 @@ try {
 
     # L5 Each start-check failure stops before Reserve, with its own message.
     $cases = @(
-        @{ Name = 'wrong host'; Setup = { Write-Slots 'OTHER-HOST' }; Message = "Host is $([regex]::Escape($env:COMPUTERNAME)); lab-slots\.json names OTHER-HOST\." },
         @{ Name = 'lease not Available'; Setup = { $script:F.State = 'Blocked' }; Message = 'Lease is Blocked; it must be Available\.' },
         @{ Name = 'absent credential file'; Setup = { Remove-Item -LiteralPath $credentialPath }; Message = 'The slot credential file is missing\.' }
     )
@@ -199,17 +201,16 @@ try {
     Assert ($text -notmatch '[A-Za-z]:\\Users\\') 'L8 no user drive path'
     Assert ($text -notmatch 'NaryaTestVm' -and $text -notmatch '\.lease\.json' -and $text -notmatch 'Get-TestVmStateRoot') 'L8 no direct read of the state folder or a lease file'
     Assert ($text -match '\$PSScriptRoot' -and $text -notmatch 'Vilya\\Lab\\runs') 'L8 the engine comes from $PSScriptRoot; no run folder in the user profile'
-    $labValues = @($realSlots.host_id, $realSlots.guest_user) + @($realSlots.slots | ForEach-Object { $_.vm_id, $_.vm_name, $_.baseline_checkpoint_id, $_.baseline_checkpoint_name, $_.guest_computer_name }) | Where-Object { $_ }
-    foreach ($value in $labValues) { Assert ($text.IndexOf([string]$value, [StringComparison]::OrdinalIgnoreCase) -lt 0) 'L8 the entry holds no value of lab-slots.json' }
+    Assert ($text -notmatch '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' -and $text -notmatch '(?i)lab-slots') 'L8 no ID and no settings file of its own: the engine reader gives the lab values'
     Write-Host 'PASS L8 no user path, no lab value and no direct state read'
 
-    # L9 The start check uses the engine free-space minimum from lab-slots.json, not a number of its own.
-    $minimum = [double]$realSlots.free_space_minimum_gb.reserve
+    # L9 The start check uses the engine free-space minimum from the lab settings, not a number of its own.
+    $minimum = 55.0
     Reset-Fixture; $script:F.FreeBytes = [long](($minimum - 5) * 1GB)
     $code = Invoke-Lab
     Assert ($code -eq 1 -and -not ((Get-Mutations) -contains 'Reserve-TestVm')) 'L9 free space under the minimum stops before Reserve'
     $expectedRefusal = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'Free-space gate (Reserve) refused: volume C:\ has {0:0.00} GB free; the minimum is {1:0.00} GB (lab-slots.json).', ($minimum - 5), $minimum)
-    Assert ($script:out.Contains($expectedRefusal)) 'L9 the refusal is the engine message with the lab-slots.json minimum'
+    Assert ($script:out.Contains($expectedRefusal)) 'L9 the refusal is the engine message with the minimum of the lab settings'
     Reset-Fixture; $script:F.FreeBytes = [long](($minimum + 1) * 1GB)
     Assert ((Invoke-Lab) -eq 0) 'L9 free space over the minimum passes'
     Assert ($text -match 'Assert-TestVmFreeSpace -VmId' -and $text -notmatch '(?i)minFree|\d+\s*GB\b') 'L9 the script calls the engine gate and holds no GB number'
@@ -311,6 +312,46 @@ try {
     try { $code = Invoke-Lab } finally { $script:LabEngineRoot = $savedEngine }
     Assert ($code -eq 0) "L16 exit code 0 (got $code)"
     Write-Host 'PASS L16 an apostrophe in the engine folder does not stop the run'
+
+    # L17 A settings file that did not pass the slot check stops new work before Reserve and before the UAC prompt (#500).
+    $gate = 'are not the file that last passed the slot check on this computer\. Run the read-only slot check'
+    $settingsCases = @(
+        @{ Name = 'changed after the check'; Setup = { Add-Content -LiteralPath (Get-TestVmLabSettingsPath) -Value ' ' }; Message = $gate },
+        @{ Name = 'never checked'; Setup = { Write-Slots $env:COMPUTERNAME -Unchecked }; Message = $gate },
+        @{ Name = 'other computer'; Setup = { Write-Slots 'OTHER-HOST' }; Message = 'names host OTHER-HOST; this host is ' },
+        @{ Name = 'absent'; Setup = { Remove-Item -LiteralPath (Get-TestVmLabSettingsPath) }; Message = 'No lab settings file at ' }
+    )
+    foreach ($case in $settingsCases) {
+        foreach ($admin in $true, $false) {
+            Reset-Fixture; $script:F.Admin = $admin; & $case.Setup
+            $refused = $null; try { $null = Invoke-Lab } catch { $refused = $_.Exception.Message }
+            Assert ($refused -match $case.Message) "L17 $($case.Name) admin=$admin refusal (got '$refused')"
+            Assert ($script:F.Calls.Count -eq 0 -and $script:F.Elevations.Count -eq 0 -and -not (Test-Path -LiteralPath $script:runs)) "L17 $($case.Name) admin=$admin nothing runs"
+        }
+    }
+    # -CheckOnly reports the same gate as a problem and changes no file.
+    Reset-Fixture; $script:F.Admin = $false; Write-Slots $env:COMPUTERNAME -Unchecked
+    $before = (Get-FileHash -LiteralPath (Get-TestVmLabSettingsPath)).Hash
+    $code = Invoke-Lab @{ CheckOnly = $true }
+    Assert ($code -eq 1 -and $script:out -match "  - Lab settings .* $gate" -and $script:out -match 'Start check failed\.') "L17 -CheckOnly reports the problem (got $code)"
+    Assert (@(Get-Mutations).Count -eq 0 -and $script:F.Elevations.Count -eq 0) 'L17 -CheckOnly changes nothing'
+    Assert ((Get-FileHash -LiteralPath (Get-TestVmLabSettingsPath)).Hash -eq $before -and -not (Test-Path -LiteralPath (Get-TestVmLabCheckPath (Get-TestVmLabSettingsPath)))) 'L17 -CheckOnly writes no settings file and no check record'
+    Write-Host 'PASS L17 a settings file that did not pass the slot check stops new work'
+
+    # L18 The engine of a second checkout reads the same settings file and the same check record. The real entry runs
+    # as its own process; without -ScenarioPath it stops before any engine entry, Hyper-V read or UAC prompt.
+    $second = Join-Path $root 'c2'; New-Item -ItemType Directory -Path $second | Out-Null
+    Copy-Item -Path (Join-Path $PSScriptRoot '*.ps1') -Destination $second
+    $psHost = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    foreach ($checked in $false, $true) {
+        Write-Slots $env:COMPUTERNAME -Unchecked:(-not $checked)
+        foreach ($folder in $PSScriptRoot, $second) {
+            $text2 = (& $psHost -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $folder 'Invoke-LabTest.ps1') -Slot 01 | Out-String -Width 8192)
+            $expectedText = if ($checked) { 'ScenarioPath must name an existing scenario file\.' } else { [regex]::Escape((Get-Item -LiteralPath (Get-TestVmLabSettingsPath)).FullName) + ' ' + $gate }
+            Assert ($LASTEXITCODE -eq 1 -and $text2 -match $expectedText) "L18 checked=$checked engine $(Split-Path $folder -Leaf) (got '$text2')"
+        }
+    }
+    Write-Host 'PASS L18 two engine folders read the same settings file and check record'
 
     # L10 The example scenario with fake installers: exit code, files, and the silent switches by detected installer type (#430 live run 1).
     # Marker = text compiled into the fake (a .NET string constant, stored as UTF-16); Tail = ASCII bytes appended after the program.

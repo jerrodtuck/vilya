@@ -1,4 +1,4 @@
-// Runbook facts against the engine (#430, tests R1-R3 and R9-R11). The runbook is docs/lab/RUNBOOK.md.
+// Runbook facts against the engine (#430, tests R1-R3 and R9-R12). The runbook is docs/lab/RUNBOOK.md.
 // These are source checks. They do not prove a live run on a slot.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const engine = join(repo, 'skills', 'vl-lab', 'resources', 'test-vm');
 const runbook = readFileSync(join(repo, 'docs', 'lab', 'RUNBOOK.md'), 'utf8');
-const slots = JSON.parse(readFileSync(join(engine, 'lab-slots.json'), 'utf8'));
 
 function engineFiles(directory = engine, prefix = '') {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry =>
@@ -56,23 +55,28 @@ test('R2 each parameter in the runbook commands is in the param block of the scr
   assert.match(runbook, /Reset-LabSlot\.ps1" -Slot \$slot/);
 });
 
-// The values that are facts of one lab. Public files name none of them (#430 comment 8297845732).
-const labValues = [slots.host_id, slots.guest_user, ...slots.slots.flatMap(s =>
-  [s.vm_id, s.vm_name, s.baseline_checkpoint_id, s.baseline_checkpoint_name, s.guest_computer_name])].filter(Boolean);
-const holds = text => labValues.filter(value => text.toLowerCase().includes(value.toLowerCase()));
+// The lab values are in a settings file on the lab computer (#500). Public files hold none (#430 comment 8297845732).
+const guid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-test('R3 the runbook holds no value of lab-slots.json', () => {
-  assert.ok(labValues.length >= 5, 'the settings give values to look for');
-  assert.deepEqual(holds(runbook), []);
+test('R3 the runbook holds no lab value and names the settings place', () => {
+  assert.doesNotMatch(runbook, guid);
   assert.doesNotMatch(runbook, /\d\s*GB\b/, 'no free-space number of one host');
   assert.doesNotMatch(runbook, /-Slot \d/, 'no slot number of one lab');
-  assert.match(runbook, /`lab-slots\.json`/);
+  assert.match(runbook, /%LOCALAPPDATA%\\Vilya\\Lab\\lab-slots\.json/);
 });
 
-test('R11 the lab example, scripts and test hold no value of lab-slots.json', () => {
+test('R11 the lab example and scripts hold no ID and read no settings file of the repository', () => {
   for (const file of ['Invoke-LabTest.ps1', 'LabTest.Cycle.ps1', 'Test-TestVmLabTest.ps1', 'examples/installer/scenario.ps1']) {
-    assert.deepEqual(holds(readFileSync(join(engine, file), 'utf8')), [], file);
+    const text = readFileSync(join(engine, file), 'utf8');
+    assert.doesNotMatch(text, guid, file);
+    assert.doesNotMatch(text, /PSScriptRoot\s+'lab-slots\.json'/, file);
   }
+  assert.equal(existsSync(join(engine, 'lab-slots.json')), false);
+});
+
+test('R12 the runbook says that the slot check passes first', () => {
+  assert.match(runbook, /The slot check must pass before a run\./);
+  assert.match(runbook, /"\$lab\\Test-TestVmLabSlots\.ps1"/);
 });
 
 test('R9 the agent rules follow the lab session rule and link it instead of a copy', () => {

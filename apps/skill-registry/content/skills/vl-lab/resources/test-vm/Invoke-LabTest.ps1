@@ -9,7 +9,8 @@
    Sequence (README "Attended cycle with the canonical entries"): start check, Reserve, Checkpoint-TestVm (this run's
    own checkpoint), guarded Ready, Invoke-TestVm, Complete-TestVmReservation with the slot's
    standard verifier, read-back. The checked return removes this run's checkpoint (#424).
-   The lab values (host, VM, baseline, guest user) come from lab-slots.json at run time.
+   The lab values (host, VM, baseline, guest user) come from the lab settings file of this computer (README,
+   "Settings of your lab"). New work stops before the UAC prompt unless the file passed the read-only slot check.
    No retry, no force, no Reconcile and no Resume. A failed step stops the run and leaves the lease as the engine left it.
    The reservation token goes to no output and no evidence file.
    Exit codes: 0 passed, 2 returned with a failed scenario, 1 stopped. #>
@@ -33,11 +34,11 @@ Set-StrictMode -Version Latest
 
 $script:LabEngineRoot = $PSScriptRoot
 $script:LabEntryPath = $PSCommandPath
-$script:LabSlotsPath = Join-Path $PSScriptRoot 'lab-slots.json'
 # The guest shuts itself down about 60 minutes after boot (#424 comment 7902408180). A scenario must end well before that.
 $script:LabMaxScenarioSeconds = 3000
 $script:LabStuckSlotHelp = 'The slot is not Available. Do not edit a lease file. Read https://github.com/jerrodtuck/vilya/blob/master/docs/lab/RUNBOOK.md, section "A stuck slot".'
 
+. (Join-Path $PSScriptRoot 'TestVm.LabSettings.ps1')
 . (Join-Path $PSScriptRoot 'LabTest.Cycle.ps1')
 
 # ---------- Seams: each one is the only place that touches the host, Hyper-V or an engine entry. Tests replace them. ----------
@@ -70,12 +71,12 @@ function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
 }
 
 # ---------- Helpers ----------
-function Get-LabSlot([string]$Slot) {
-    $doc = Get-Content -LiteralPath $script:LabSlotsPath -Raw | ConvertFrom-Json
-    $entry = @($doc.slots | Where-Object { $_.slot -eq $Slot })
-    if ($entry.Count -ne 1) { throw "lab-slots.json has no single entry for slot $Slot." }
+# The slot from settings that the engine reader already validated, so the values are those of the bytes that it read.
+function Get-LabSlot($Settings, [string]$Slot) {
+    $entry = @($Settings.Data.slots | Where-Object { [string]$_.slot -eq $Slot })
+    if ($entry.Count -ne 1) { throw "The lab settings $($Settings.Path) have no slot $Slot." }
     [pscustomobject]@{
-        Slot = $Slot; HostId = [string]$doc.host_id; GuestUser = [string]$doc.guest_user; VmId = [guid]$entry[0].vm_id; VmName = [string]$entry[0].vm_name
+        Slot = $Slot; GuestUser = [string]$Settings.Data.guest_user; VmId = [guid]$entry[0].vm_id; VmName = [string]$entry[0].vm_name
         BaselineId = [guid]$entry[0].baseline_checkpoint_id; BaselineName = [string]$entry[0].baseline_checkpoint_name
     }
 }
@@ -105,13 +106,14 @@ function Get-LatestJson([string]$Folder, [string]$Filter) {
 # Read-only start check. Returns the result; it changes nothing.
 function Test-LabStartState($SlotInfo, [string]$Run) {
     $problems = New-Object System.Collections.Generic.List[string]
-    if ($env:COMPUTERNAME -ne $SlotInfo.HostId) { $problems.Add("Host is $env:COMPUTERNAME; lab-slots.json names $($SlotInfo.HostId).") }
+    # The engine's own gate (#500): the settings file is the file that passed the slot check.
+    try { $null = Assert-TestVmLabSettingsChecked } catch { $problems.Add($_.Exception.Message) }
     $facts = $null
     try { $facts = Get-LabVmFacts $SlotInfo.VmId $SlotInfo.BaselineId }
     catch { $problems.Add("The VM could not be read ($($_.Exception.Message)). Run the check in an elevated window; it still changes nothing.") }
     if ($facts) {
-        if ($facts.Name -cne $SlotInfo.VmName) { $problems.Add('VM name differs from lab-slots.json.') }
-        if ($facts.BaselineName -cne $SlotInfo.BaselineName) { $problems.Add('Baseline checkpoint ID or name differs from lab-slots.json.') }
+        if ($facts.Name -cne $SlotInfo.VmName) { $problems.Add('VM name differs from the lab settings.') }
+        if ($facts.BaselineName -cne $SlotInfo.BaselineName) { $problems.Add('Baseline checkpoint ID or name differs from the lab settings.') }
         if ($facts.ParentId -ne [string]$SlotInfo.BaselineId) { $problems.Add('The current checkpoint is not the baseline.') }
         if (-not $facts.ChainDescendsFromBaseline) { $problems.Add('The current disk does not descend from the baseline disk.') }
         if (@($facts.Checkpoints | Where-Object { $_.Name -ceq $Run }).Count) { $problems.Add('A checkpoint with this run name exists.') }
@@ -120,7 +122,7 @@ function Test-LabStartState($SlotInfo, [string]$Run) {
     try { $lease = Get-LabLease $SlotInfo.VmId; if ($lease.State -ne 'Available') { $problems.Add("Lease is $($lease.State); it must be Available.") } }
     catch { $problems.Add("The lease status could not be read ($($_.Exception.Message)). Run the check in an elevated window; it still changes nothing.") }
     if (-not (Test-Path -LiteralPath (Get-LabCredentialPath $SlotInfo.VmId) -PathType Leaf)) { $problems.Add('The slot credential file is missing.') }
-    # The engine's own gate: the same measurement and the same minimum as Reserve (lab-slots.json, #424).
+    # The engine's own gate: the same measurement and the same minimum as Reserve (the lab settings, #424).
     $free = $null
     try { $free = Assert-TestVmFreeSpace -VmId $SlotInfo.VmId -Stage Reserve } catch { $problems.Add($_.Exception.Message) }
     [pscustomobject]@{
@@ -210,7 +212,9 @@ function Assert-LabInputs([string]$ScenarioPath, [string]$PayloadPath, [string]$
 function Invoke-LabTest {
     param([string]$Slot, [string]$ScenarioPath, [string]$PayloadPath, [string]$OwnerRepo, [string]$Issue, [string]$ArtifactsRoot, [string]$BuildId,
         [int]$ScenarioTimeoutSeconds, [int]$ExpiresHours, [switch]$CheckOnly, [switch]$Elevated, [string]$RunStamp)
-    $slotInfo = Get-LabSlot $Slot
+    # New work stops here, before Reserve and before the UAC prompt. -CheckOnly reads on and reports it as a problem.
+    $settings = if ($CheckOnly) { Read-TestVmLabSettings } else { Assert-TestVmLabSettingsChecked }
+    $slotInfo = Get-LabSlot $settings $Slot
     if (-not $RunStamp) { $RunStamp = [datetime]::UtcNow.ToString('yyyyMMddTHHmmssZ') }
     $run = "$Issue-$Slot-run-$RunStamp"
     if ($CheckOnly) { return (Invoke-LabCheck $slotInfo $run) }
