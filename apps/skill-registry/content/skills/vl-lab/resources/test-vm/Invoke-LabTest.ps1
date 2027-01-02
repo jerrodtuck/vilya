@@ -69,10 +69,10 @@ function Get-LabVmFacts([guid]$VmId, [guid]$BaselineId) {
         Name = [string]$vm.Name; State = [string]$vm.State; ParentId = [string]$vm.ParentSnapshotId
         BaselineName = $(if ($base.Count -eq 1) { [string]$base[0].Name } else { $null }); ChainDescendsFromBaseline = $chain
         # Invoke selects the VM and the baseline by name and needs one of each.
-        # Adapters with a switch, on the VM and on the baseline checkpoint (#436).
-        ConnectedAdapters = @(@(Get-VMNetworkAdapter -VM $vm -ErrorAction Stop) + @(if ($base.Count -eq 1) { Get-VMNetworkAdapter -VMSnapshot $base[0] -ErrorAction Stop }) | Where-Object { $_.SwitchName }).Count
         SameNameVms = @(Get-VM -ErrorAction Stop | Where-Object { $_.Name -ceq $vm.Name }).Count
         SameNameBaselines = $(if ($base.Count -eq 1) { @($all | Where-Object { $_.Name -ceq $base[0].Name }).Count } else { 0 })
+        # Adapters with a switch, on the VM and on the baseline checkpoint (#436).
+        ConnectedAdapters = @(@(Get-VMNetworkAdapter -VM $vm -ErrorAction Stop) + @(if ($base.Count -eq 1) { Get-VMNetworkAdapter -VMSnapshot $base[0] -ErrorAction Stop }) | Where-Object { $_.SwitchName }).Count
         Checkpoints = @($all | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; Id = [string]$_.Id } })
     }
 }

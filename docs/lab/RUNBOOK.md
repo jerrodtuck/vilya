@@ -89,7 +89,7 @@ Run the check:
 powershell -NoProfile -File "$lab\Invoke-LabTest.ps1" -Slot $slot -CheckOnly
 ```
 
-It prints the VM name, the lease state and generation, the VM state, the name of the baseline checkpoint, whether the current checkpoint is the baseline, the checkpoint list, and the free space with its minimum. It also fails for a network adapter that is connected to a switch. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
+It prints the VM name, the lease state and generation, the VM state, the name of the baseline checkpoint, whether the current checkpoint is the baseline, the checkpoint list, and the free space with its minimum. It also fails for a network adapter that is connected to a switch, on the VM or in the baseline checkpoint. For the VM, the operator sets the adapter to `Not connected` in the VM settings in Hyper-V Manager. A baseline checkpoint with a connected adapter needs a new baseline, which only the operator provisions; a reset does not repair it, because it restores that baseline. It ends with `Start check passed` (exit code 0) or with a list of problems (exit code 1).
 
 If it reports that it cannot read the VM or the lease, run the same command in an elevated window. It still changes nothing.
 
