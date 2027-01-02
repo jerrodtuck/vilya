@@ -71,9 +71,25 @@ try {
  $timer=[Diagnostics.Stopwatch]::StartNew()
  Denied {Complete-TestVmReservation $timeoutId $baseline $timeoutGrant.ReservationPath $timeoutGrant.Token $timeoutGrant.Generation $context {Start-Sleep -Seconds 20;$true} 1}
  Assert ($timer.Elapsed.TotalSeconds -lt 10 -and (Get-TestVmReservation $timeoutId).state -eq 'Blocked') 'Bounded verifier timeout retains owner'
+ # #427: Complete refuses a too-long context artifacts path before the lock, the lease write and any transport call.
+ # The message gives the measured length and the limit, and never the path. A device prefix and 300 characters get the same refusal.
+ $limit=Get-TestVmArtifactsPathLimit Context
+ Assert ($root.Length -lt $limit-1) "The test base folder has $($root.Length) characters; the path-limit cases need fewer than $($limit-1)."
+ $atLimit=Join-Path $root ('p'*($limit-$root.Length-1));$overLimit=$atLimit+'p'
+ $pathId=[guid]::NewGuid();$pathGrant=New-TestVmReservation $pathId $baseline fixture/repo 427 fixture pathlimit ([datetime]::UtcNow.AddHours(1))
+ $pathLeaseHash=(Get-FileHash $pathGrant.ReservationPath).Hash
+ foreach($refused in @(@{Path=$overLimit;Length=$limit+1},@{Path=('\\?\'+$atLimit);Length=$limit+4},@{Path=('C:\'+('p'*297));Length=300})){
+  $script:calls=@();$script:fail='';$message=''
+  try{Complete-TestVmReservation $pathId $baseline $pathGrant.ReservationPath $pathGrant.Token $pathGrant.Generation @{VmId=$pathId;CheckpointId=$baseline;ArtifactsPath=$refused.Path} {param($c) $true}}catch{$message=$_.Exception.Message}
+  Assert ($message -match "^Artifacts path refused: .*\blength $($refused.Length)\b.*\blimit $limit for a context artifacts path\b") "A path of $($refused.Length) characters gets the path refusal with the length and the limit; observed '$message'"
+  Assert ($message -notmatch 'ppp' -and $message -notmatch [regex]::Escape($root)) 'The path refusal never gives the path'
+  Assert ((Get-FileHash $pathGrant.ReservationPath).Hash -eq $pathLeaseHash -and (Get-TestVmReservation $pathId).state -eq 'Reserved' -and $script:calls.Count -eq 0) 'A refused path leaves the lease unchanged and makes no transport call'
+ }
+ Complete-TestVmReservation $pathId $baseline $pathGrant.ReservationPath $pathGrant.Token $pathGrant.Generation @{VmId=$pathId;CheckpointId=$baseline;ArtifactsPath=$atLimit} {param($c) $true}
+ Assert ($atLimit.Length -eq $limit -and (Get-TestVmReservation $pathId).state -eq 'Available') 'A path of exactly the limit is accepted, and the same grant returns after a refusal'
  . "$PSScriptRoot\TestVm.Transport.ps1"
  Denied {Invoke-TestVmOperation Restore $context 1}
- Write-Host 'PASS durable lifecycle, competing grant, token/generation, legacy guard and failed-return retention'
+ Write-Host 'PASS durable lifecycle, competing grant, token/generation, legacy guard, failed-return retention and artifacts path limit'
 } finally {
  $resolved=[IO.Path]::GetFullPath($root);$temp=[IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')+'\'
  if($resolved.StartsWith($temp,[StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolved -Leaf) -like 'vilya-lease-*' -and (Test-Path -LiteralPath $resolved)){Remove-Item -LiteralPath $resolved -Recurse -Force}

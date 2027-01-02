@@ -162,7 +162,7 @@ function parseNativeFieldLines(markdown: string): {
 
 function parseAreaLabels(markdown: string): string[] {
   const section = markdown.match(
-    /### Area labels[\s\S]*?(?=\n## |\n### |\n$)/i
+    /### Area labels[\s\S]*?(?=\n## |\n### |\n?$)/i
   );
   if (section) {
     const found = section[0].match(/`area:[^`]+`/g);
@@ -286,6 +286,9 @@ export function parseConfig(markdown: string): GithubProjectsConfig {
     componentBaseline: get(repo, "component baseline"),
     customComponentPolicy: get(repo, "custom component policy"),
     mergeAuthorization: get(repo, "merge authorization"),
+    mergeDeploysToProduction: get(repo, "merge deploys to production"),
+    localFolder: get(repo, "local folder"),
+    ciRunnerLabels: get(repo, "ci runner labels"),
     defaultBranch: firstNonEmpty(
       get(repo, "default branch"),
       prose.defaultBranch ?? ""

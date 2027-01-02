@@ -18,6 +18,11 @@ exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownersh
 before canonical naming; titles grant no ownership or archival authority.
 
 Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+Apply the shared [operator question rules](../vl-handoff/references/operator-questions.md) to each question for the operator.
+
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
+At the next Vilya update or at adoption, run the crucible [audit mode](../vl-handoff/references/code-structure.md#the-audit-mode) and copy a failing list to one restructure issue.
 
 ## Shared communication
 
@@ -127,7 +132,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
@@ -156,6 +162,8 @@ Read and apply the full [board-intake contract](references/board-intake.md).
 Its markers identify board handoff candidates for ranked triage.
 Unmarked board comments and explicit record-only sources stay record-only, even when they require acknowledgment or factual reconciliation.
 A pending label or substantive ACK does not authorize implementation or establish execution.
+On an issue, only the marker `<!-- vilya-handoff:v1 mode=dispatch -->` requests triage.
+The word `dispatch:` is for chat.
 
 After reconciliation, perform the next eligible authorized lifecycle action in this turn.
 Route missing plans or plan gaps to the separate Planner; consume sufficient settled plans without replanning.
@@ -176,14 +184,17 @@ priority:low`, then oldest first; exclude epics, blocked dependencies and unreso
 `needs:decision` issues. An operator-named exception wins. A marked peer handoff
 adds a candidate, never new authority or a priority override.
 Preserve phase, security, lab, financial, resource and merge gates and explicit holds.
+A separate session in the main clone, which the operator opens, starts each run on the shared lab VM.
+A worker and this orchestrator do not start it. The operator ask for that session carries the paste text of the [lab session rule](../vl-lab/references/lab-session.md), filled in. Not exercised on Cursor or Codex.
 At a fork, record options and needs:decision on the issue, then register its parked answer obligation.
-Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422) is a second shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). Without a valid record or a current grant, each merge keeps its operator turn.
+Apply [Forks and Blocked](references/board-intake.md#forks-and-blocked) and [Record a ruling](references/board-intake.md#record-a-ruling).
+Read the required ruling before resumption. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Codex desktop, no session identity source is verified, so a timed grant also ends when you cannot quote it from your own chat. Without a valid record or a current grant, each merge keeps its operator turn.
 
 Use [vl-start-feature](../vl-start-feature/SKILL.md)'s Codex path. Enqueue needs:plan
 for the separate [$vl-plan-codex](../vl-plan-codex/SKILL.md) Planner. Consume its settled kickoff and verification plan at plan:ready.
 Reuse sufficient existing plans without another planning pass. Do not silently fill
 plan gaps or take planning back. Return gaps and exhausted repairs to the Planner.
-Only the operator decides product-direction forks. The Planner never dispatches or implements.
+Only the operator decides product-direction forks, unless a current [grant](references/operator-grant.md#decisions) with the decision part applies. The Planner never dispatches or implements.
 Use its host entry and preserve its exact pin. A new sidebar chat requires explicit human request.
 
 Kickoff includes goal/acceptance, repo/default/base, owning slice and disjoint file
@@ -191,7 +202,8 @@ ownership, dependencies, tests, merge routing (`tests-only` / `local-smoke` / `l
 crucible, operator actions and stop conditions. Real forks require 2–3 options, costs
 and recommendation on the issue; stop dependent work until the operator decides.
 Investigate-first unknowns require a non-negotiable investigate → evidence/options →
-hard stop → operator pick gate. Direct measurement outranks priors; contradiction
+hard stop → operator pick gate.
+Exception: a current operator grant, as the [grant rule](references/operator-grant.md) says. Direct measurement outranks priors; contradiction
 stops the chip. Relayed constants stay approximate until confirmed; safe holds use
 comply-then-verify, destructive or risk-expanding relays use verify-before-comply.
 
@@ -315,13 +327,12 @@ Use app `wait_threads` only for explicitly separate sidebar chats, never for nat
 Use `send_message_to_thread` with those exact chat identifiers.
 New sidebar chats require explicit human request. This barrier needs no heartbeat or persistent watcher.
 External idle monitoring retains its silent capped adaptive backoff unchanged.
+A restart of a watch continues at its saved backoff step. Record each own write; the watch does not report it.
+This entry cannot do the longer idle check without a separately authorized supported automation; none is authorized by #447, and Codex is not exercised.
 
 Claim no wait after the final response, app shutdown or session loss. Later wakeups require a
 separately authorized automation using current automation tools, quiet when unchanged.
 No standing shell monitor or new Codex CLI/unattended backend is supplied by this release.
-Existing night-shift eligibility stays `night-shift:ready ∧ plan:ready ∧ ¬needs:decision
-∧ ¬epic`; chain promotion remains workflow-owned. Codex planning may prepare the same
-artifacts; it does not make Codex a night-shift executor.
 
 ## Sidebar worker grouping
 

@@ -13,7 +13,7 @@ describe("differences Planner model routing (#209)", () => {
     const routing = row("Plan-model / execute-model routing");
     expect(routing.claudeCode).toContain("standing Planner on Fable");
     expect(routing.claudeCode).toContain("plan:ready");
-    expect(routing.claudeCode).toContain("night-shift:ready");
+    expect(routing.claudeCode).toContain("timed operator grant");
     expect(routing.claudeCode).toContain("orchestrator is not the planning seat");
     expect(routing.claudeCode).not.toContain("the orchestrator plans on its");
     expect(routing.claudeCode).not.toContain("settings.local.json");

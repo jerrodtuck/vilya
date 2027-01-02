@@ -1,3 +1,4 @@
+import { UpdateSkills } from "@/shared/ui/update-skills";
 // Feature slice: setup — install + per-repo guide (server component).
 import { Suspense } from "react";
 import { SkillDownload } from "./skill-download";
@@ -6,11 +7,12 @@ import { GithubProjectsTool } from "./github-projects-tool";
 import { MigrationConfigGuide } from "./migration-config-guide";
 import { loadGithubProjectsTemplate } from "./load-github-projects-template";
 import { AUTONOMY_LABELS } from "./plan-execute-routing";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
 import { PlanExecuteSection } from "./plan-execute-section";
 import { PlatformToggle } from "./platform-toggle";
 import { Steps, type SetupStep } from "./setup-steps";
 
-const [needsPlan, planReady, nightShiftReady, needsDecision] = AUTONOMY_LABELS;
+const [needsPlan, planReady, needsDecision, needsOperator, handoffPending] = AUTONOMY_LABELS;
 
 const STEPS: SetupStep[] = [
   {
@@ -26,8 +28,8 @@ const STEPS: SetupStep[] = [
         stack · crucible variant · test command · default branch · your{" "}
         <code>area:*</code> labels — use <b>Regenerate GITHUB-PROJECTS.md</b>{" "}
         below (paste the old full copy or fill the short form; the output is
-        the slim format). Process — chains, labels model, PR conventions,
-        night-shift — is <b>not</b>{" "}
+        the slim format). Process — chains, labels model, PR conventions — is{" "}
+        <b>not</b>{" "}
         copied per repo: it lives once, in Vilya&apos;s canonical file.
       </>
     ),
@@ -72,8 +74,9 @@ const STEPS: SetupStep[] = [
       <>
         Add the autonomy labels: <code>{needsPlan}</code> (enqueue for the host Planner; Codex uses $vl-plan-codex),{" "}
         <code>{planReady}</code> (kickoff + verify plan on the issue),{" "}
-        <code>{nightShiftReady}</code> (safe for unattended night-shift), and{" "}
-        <code>{needsDecision}</code> (the loop sets this at a fork).
+        <code>{needsDecision}</code> (the loop sets this at a fork),{" "}
+        <code>{needsOperator}</code> (an operator answer or action is open; other work continues),{" "}
+        and <code>{handoffPending}</code> (a marked handoff waits for the orchestrator).
       </>
     ),
   },
@@ -166,6 +169,7 @@ export function SetupView() {
         work bought — skills with
         no hardcoded repo details can live anywhere and adapt at runtime.
       </p>
+      <UpdateSkills setup />
 
       <div className="split">
         <div className="lvl global">
@@ -196,9 +200,8 @@ export function SetupView() {
         <code>scripts/install-skills.(sh|ps1)</code> links each{" "}
         <code>skills/&lt;name&gt;</code> (the source of truth) into that single
         directory as a junction/symlink, and both tools pick it up. Run it{" "}
-        <b>once per machine</b> (again only if the repo moves on disk): the
-        installed skill <i>is</i> the repo file, so skill merges are live on{" "}
-        <code>git pull</code> — nothing to re-run. Existing copies from the old
+        <b>once per machine</b>. Existing links reflect changes after{" "}
+        <code>git pull</code>. Existing copies from the old
         copy mode are migrated automatically. Installing to{" "}
         <code>~/.cursor/skills</code>{" "}
         as well would double-list every skill in Cursor&apos;s slash menu.
@@ -231,7 +234,8 @@ cat "$root/docs/project-tracking/GITHUB-PROJECTS.md"`}</pre>
         CLI tools, automation and jobs → <code>vl-crucible-python</code>.
         FastAPI, Django and ML projects → their matching{" "}
         <code>vl-crucible-fastapi</code>, <code>vl-crucible-django</code> or{" "}
-        <code>vl-crucible-ml</code>. Select one variant per repo. Record it and the
+        <code>vl-crucible-ml</code>. Go repo → <code>vl-crucible-go</code>, test
+        command <code>go test ./...</code>. Select one variant per repo. Record it and the
         actual test command (for example <code>pytest</code>) in the config block.
       </div>
 
@@ -273,10 +277,12 @@ cat "$root/docs/project-tracking/GITHUB-PROJECTS.md"`}</pre>
       </p>
 
       <div className="note" style={{ marginTop: 16 }}>
-        Overnight runs: full per-repo checklist on{" "}
-        <a href="/night-shift">Night shift</a> — Actions (canonical) or Claude
-        Code Desktop routines; Bypass is set by the <b>launcher</b>, not the
-        skill (and not a user-global default).
+        Unattended work needs no per-repo setup. Give the orch a{" "}
+        <a href={OPERATOR_GRANT_URL} target="_blank" rel="noreferrer">
+          timed operator grant
+        </a>{" "}
+        in its own chat. A timed grant ends at its stated time or when you revoke
+        it. In Claude Code, type <code>/vl-grant</code> there to see the options.
       </div>
 
       <div className="pagefoot">

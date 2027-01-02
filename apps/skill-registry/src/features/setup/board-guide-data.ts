@@ -29,7 +29,7 @@ export const BOARD_LEVELS: Record<"user" | "org", BoardLevel> = {
     name: "Organization level",
     recommended: false,
     costs: [
-      "Org Actions entitlements follow the org's plan, not your personal one — night-shift runners are the canon's worked example.",
+      "Org Actions entitlements follow the org's plan, not your personal one.",
       "Getting here from a user-level board is that one-time id migration, in every product repo's config block.",
     ],
   },

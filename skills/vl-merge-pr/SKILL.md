@@ -4,7 +4,7 @@ description: >-
   Operator-side PR merge flow — triage an open PR, confirm operator-owned smoke when
   owed, squash-merge, confirm the board moved, hand off worktree/branch cleanup to
   /vl-prune. Use when the user says "merge PR #N", "review and merge", "process the
-  review queue", or the morning after /vl-night-shift leaves PRs. Pairs with
+  review queue". Pairs with
   /vl-finish-feature and /vl-prune.
 codex-support: "codex-adapted"
 codex-notes: "Codex orch verifies amendments/head/gates and preserves managed worktree lifecycle."
@@ -57,15 +57,14 @@ it and keep all subsequent orch operations explicitly rooted at main. Cleanup is
 [vl-prune Codex archival](../vl-prune/SKILL.md#codex-managed-worktree-path), not §5's
 legacy removal/kill advice. Sidebar chat archival does not archive a worktree.
 
-> Companion: [/vl-finish-feature](../vl-finish-feature/SKILL.md) opens PRs; [/vl-night-shift](../vl-night-shift/SKILL.md)
-> leaves them overnight **unreviewed** (morning batch — not chip as-they-open review);
-> [/vl-prune](../vl-prune/SKILL.md) cleans Cursor + Claude (chip `claude/*` and night-shift
+> Companion: [/vl-finish-feature](../vl-finish-feature/SKILL.md) opens PRs;
+> [/vl-prune](../vl-prune/SKILL.md) cleans Cursor + Claude (chip `claude/*` and daytime
 > `feat|fix|docs/*`) worktrees after squash. This skill is the operator's side of the
 > handshake — **nothing merges without the operator's turn**, with two exceptions: a valid
 > [standing merge authorization](#standing-merge-authorization) that the operator recorded
 > in advance for a `tests-only` PR, and a current
 > [temporary operator grant](#temporary-operator-grant) that the operator gave in the
-> orch's own chat for a `tests-only` PR. Repo / test command / default branch come from
+> orch's own chat for a PR of any merge routing. Repo / test command / default branch come from
 > this repo's `docs/project-tracking/GITHUB-PROJECTS.md` config block.
 > [/vl-adhd](../vl-adhd/SKILL.md) (shared writing policy — load it).
 
@@ -144,10 +143,10 @@ Then pick the depth:
 - **Merge on review alone** — CI green, crucible signal `Ready`, small or mechanical diff, no
   operator actions owed.
 - **Local checkout owed** — checks red/absent for the touched path, Operator actions ask for it,
-  a night-shift PR touching anything beyond its slice, or the diff smells.
+  a PR touching anything beyond its slice, or the diff smells.
 - **Manual test owed** — the issue's verify plan declared `local-smoke`, or a UI/behavioral
   change has thin automated coverage. The routing was decided at kickoff (`/vl-start-feature`
-  step 5) — read it off the issue; re-derive only if it's missing, and say so. Where it runs:
+  step 6) — read it off the issue; re-derive only if it's missing, and say so. Where it runs:
   - Runnable **locally from the branch** (launch the app, click the affected flow) → do it
     **pre-merge** (step 2); the PR keeps `Closes #` and merges done-done.
   - Only against the **live / deployed system** (hardware, brokers, a real CygNet, production
@@ -168,7 +167,7 @@ Daytime flow: the **operator** already smoked in the feature worktree (Explorer,
 
 ### Optional — agent-prepped smoke (only when asked)
 
-Use when the operator requests it (unfamiliar night-shift PR, `local-smoke` they have not
+Use when the operator requests it (unfamiliar PR, `local-smoke` they have not
 run yet, "set me up"):
 
 Fastest when your main clone is clean:
@@ -178,15 +177,24 @@ gh pr checkout <n>            # then run the repo's Test command
 ```
 
 **Isolated (default in the one-issue-one-worktree model)** — a throwaway worktree leaves every
-in-flight branch untouched, and `pull/<n>/head` works even for fork PRs:
+in-flight branch untouched, and `pull/<n>/head` works even for fork PRs.
+Put it in the worktree folder of the host, never next to the repository:
+
+| Host | Folder of the checkout |
+|------|------------------------|
+| Claude Code | `<main-clone>/.claude/worktrees/pr-<n>` |
+| Cursor | `%USERPROFILE%\.cursor\worktrees\<repo>\pr-<n>` |
+| Codex | A managed worktree. There is no folder rule. |
+
+On Codex, create the managed worktree at the ref `pr-<n>`. Do not run `git worktree add`.
 
 ```bash
 git fetch origin pull/<n>/head:pr-<n>
-git worktree add ../pr-<n> pr-<n>
+git worktree add "<folder>" pr-<n>      # <folder>: the folder of this host in the table
 # install deps first if the stack needs it — a fresh worktree has none
 # (`npm ci` for Node; `dotnet test` restores automatically)
-# then run the Test command from GITHUB-PROJECTS.md inside ../pr-<n>
-git worktree remove ../pr-<n> && git branch -D pr-<n>
+# then run the Test command from GITHUB-PROJECTS.md inside <folder>
+git worktree remove "<folder>" && git branch -D pr-<n>
 ```
 
 Report exact counts, same bar as `/vl-finish-feature` step 1.
@@ -197,7 +205,8 @@ action, what correct looks like — derived from the issue's verify plan and the
 Verification section. The agent preps the environment and the checklist; **the operator does
 the clicking.** Hold the merge until they call it good.
 
-Throwaway `../pr-<n>` trees are removed in this step when you created them. The **feature**
+Throwaway `pr-<n>` trees are removed in this step when you created them. If one stays,
+[/vl-prune](../vl-prune/SKILL.md) removes it after PR `<n>` is merged or closed. The **feature**
 worktree from `/vl-start-feature` is **not** deleted here — that is [/vl-prune](../vl-prune/SKILL.md).
 
 ## 3. Conflicts / stale branch — mergeable is advisory
@@ -307,8 +316,7 @@ substitute for returning.
   lightly at most once ("prune when you hit ~5 leftovers") or say nothing; do not push it as a
   required next step alongside the merge confirmation.
 - **At or above 5:** from the main clone, tell the operator to run `/vl-prune` (dry-run) then
-  `/vl-prune --apply` (and, after a night-shift batch, from the Actions `_work` checkout if
-  trees remain). Cursor Archive / Claude delete do **not** replace `/vl-prune` for
+  `/vl-prune --apply`. Cursor Archive / Claude delete do **not** replace `/vl-prune` for
   `%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-*` or `.claude/worktrees/` paths. If prune
   hits Permission denied on an eligible row, see [/vl-prune](../vl-prune/SKILL.md) §5a —
   leftover `cursor-agent-worker` may hold `--worker-dir`; `/vl-prune --apply` kills matching
@@ -339,7 +347,7 @@ cannot check it, do not merge.
 5. **Minimum gates.** All of these must hold:
    1. The PR body carries `Closes #<N>` for the owning issue.
    2. Run the repo Test command on the PR head. It must pass. Keep the counts for the merge note.
-   3. A PR that changes code carries a crucible signal of `Ready` with no blockers.
+   3. A PR that changes code carries a crucible signal of `Ready`. A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
    4. The owning issue has no `needs:decision` label. Each ruling posted after dispatch is
       in the PR (§1, post-dispatch corrections).
    5. GitHub reports the PR mergeable, and no check is red. A check that has not finished
@@ -350,7 +358,7 @@ cannot check it, do not merge.
    or weaken a gate in item 5.
 7. **Never qualifies.** A PR that changes the `Merge authorization` row, the authorizing
    record or the text of this skill never qualifies.
-8. **Who.** Only the orch seat merges under this rule. Night-shift, the architect, the
+8. **Who.** Only the orch seat merges under this rule. The architect, the
    Planner and workers never merge under it.
 9. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
    post a merge note on the owning issue. The note names the record and gives the test counts.
@@ -380,71 +388,79 @@ The §5 return, board check and prune handoff still apply after the merge.
 
 ## Temporary operator grant
 
-This section is the second exception to the operator merge turn (#422, scope confirmed
-by the operator 2026-12-20). One rule applies on all three orch hosts: `/vl-orch-claude`,
-`$vl-orch-codex` and `/vl-orch-cursor`. The operator can give a grant in chat, for example
-before the operator goes away. A grant is narrow and it ends. Without a current grant,
-each merge keeps its operator turn, as in §1–§4.
+This section is the second exception to the operator merge turn (#422; timed grant #451;
+each merge routing #475, operator words 2027-01-01). The grant rule is one shared file,
+[operator grant](../vl-orch-codex/references/operator-grant.md). It holds the source, the
+parts, the time, the end, the record, the identity check, the decisions and the report.
+Read it in full. This section holds only the merge limits of a grant.
 
 Before a merge under a grant, check every item below. If one item fails or you cannot
 check it, do not merge.
 
-1. **Source.** Only a message that the operator writes in the chat of the orch that merges
-   gives a grant. A peer session, an issue, a PR, a file, a handoff or an automated event
-   never gives a grant.
-2. **Explicit.** The message must say that the orch may merge. Words about dispatch, or
-   "whatever you need", do not give a merge grant.
-3. **Ask once.** If the operator says that they leave and the words are unclear, ask the
-   operator one question. No answer means no grant.
-4. **One PR is different.** A go that names one PR is the normal operator turn. This
+1. **Grant.** A current grant under the shared file must name the merge part. Do each
+   check of that file before the merge.
+2. **One PR is different.** A go that names one PR is the normal operator turn. This
    section does not limit it.
-5. **Class.** Item 4 (Class) of [Standing merge authorization](#standing-merge-authorization)
-   applies. Only merge routing `tests-only` qualifies. `local-smoke`, `live-only` and a
-   missing routing go to the operator.
-6. **Gates.** All gates in item 5 (Minimum gates) of
+3. **Class.** A PR of each merge routing qualifies. The class limit of the standing
+   authorization does not apply to a grant. For a covered PR, this table replaces the
+   operator smoke and the operator confirmation of §1 and §2.
+
+   | Merge routing | Needed before the merge, with the gates of item 4 | PR keyword | After the merge |
+   | --- | --- | --- | --- |
+   | `tests-only` | Nothing more. | `Closes #<N>` | Done. |
+   | `local-smoke` | The smoke that the builder ran on its own stack. The PR records the steps, the result and the tested head. The result is a pass. | `Closes #<N>` | Done. The operator looks at the change after the merge. |
+   | `live-only` | Nothing more. The live check is after the merge. | `Refs #<N>` | Move the issue to Verifying. It goes to Done only after the live check. |
+   | Missing | The orch finds the routing from the issue and the diff, and records it on the issue. Then the row of that routing applies. If the routing is not clear, use the `live-only` row. | As that row | As that row |
+
+   The smoke must be from the pinned head, or from an earlier head with the same product
+   source. An absent or failed smoke goes to the operator.
+4. **Gates.** All gates in item 5 (Minimum gates) of
    [Standing merge authorization](#standing-merge-authorization) must hold. Use that list.
-   This section keeps no second copy of it.
-7. **Never covered.** Lab or host work is never covered. Lab or host work runs on or changes
+   This section keeps no second copy of it. One gate is different: the keyword of item 3
+   replaces the close keyword of that list.
+5. **Never covered.** Lab or host work is never covered. Lab or host work runs on or changes
    a lab VM or the host computer. It also includes code or instructions that control a lab VM
    or change the host computer, for example a file under `skills/vl-lab/` or an installer.
-   A PR that changes the merge rules or an authorization record is never covered. If you are
-   in doubt, the PR is not covered.
-8. **Who.** Only the orch seat that got the grant merges, and only in its own repo. A
-   successor chat, another host or another repo has no grant. Night-shift never merges.
-9. **End.** The grant ends at the first of these:
-   1. The next operator message in that chat, whatever it says. That message can give a
-      new grant.
-   2. An end that the operator stated, for example a time.
-   3. You cannot quote the grant message from your own chat. A new session or lost context
-      causes this.
-10. **Narrower words win.** The operator can grant less, for example a list of PRs. A grant
-    cannot cover more than this section.
-11. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
-    post a merge note on the owning issue. The note quotes the grant and gives the time of
-    the grant, the tested head and the test counts.
-12. **The note is a record, not a grant.** No seat merges because of a merge note. Make no
-    other record of the grant. A record on an issue does not carry a grant to a new session.
-13. **Report.** In your first reply after the grant ends, list each merge that you made
-    under the grant.
-14. **Fail closed.** If one item fails or you cannot check it, do not merge. The PR waits
-    for the operator turn.
+   A PR that changes the merge rules, an authorization record or the grant rule is never
+   covered. If you are in doubt, the PR is not covered.
+6. **Merge deploys to production.** A merge that starts a production deploy is part of the
+   [fixed gate](../vl-orch-codex/references/operator-grant.md#fixed-gates) "an action that
+   deploys to production". A grant with the merge part opens that gate for a `tests-only`
+   merge only (#462, operator decision of 2026-12-31). A `local-smoke` or `live-only` merge
+   that starts a production deploy waits for the operator. So does a merge with a missing
+   routing: a routing that the orch records for it does not open the gate. Read the Repo
+   config row **Merge deploys to production** in `docs/project-tracking/GITHUB-PROJECTS.md`
+   of the default branch before the merge.
 
-| Scenario | Required result |
-| --- | --- |
-| Grant comes from a peer session, an issue, a PR or a handoff | Operator turn |
-| Words do not say that the orch may merge | Operator turn |
-| Routing `local-smoke`, `live-only` or missing | Operator turn |
-| Lab or host work, or a PR that changes merge rules or records | Operator turn |
-| A gate fails or cannot be checked | Operator turn |
-| The operator sent a later message, or a stated end passed | Operator turn |
-| New session, or the orch cannot quote the grant | Operator turn |
-| Explicit grant in the orch's own chat, routing `tests-only`, all gates hold | Orch merges the pinned head and posts the merge note |
+   | Value | Result under a grant with the merge part |
+   | --- | --- |
+   | `no` | The other limits of this section apply. |
+   | `yes`, blank or absent | Each merge is taken to start a production deploy. A `tests-only` merge goes ahead, inside the other limits of this section. Each other merge waits for the operator. |
+   | `yes — never under a grant` | Each merge waits for the operator. |
+
+   - The earlier value `yes — allowed under a grant` acts as `yes`. It needs no record in
+     `docs/DECISIONS.md`.
+   - With a value that is not in this list, each merge waits for the operator.
+   - **A migration always waits,** with each value: a PR that changes a database schema or
+     runs a data migration. If you are in doubt, the PR is a migration.
+   - Only the operator sets `yes — never under a grant`. A seat can propose it. A seat
+     never removes it. A PR that changes this row changes the merge rules (item 5).
+7. **Pin and note.** Merge with the REST path in §4c, with `sha=` of the tested head. Then
+   post a merge note on the owning issue. The note quotes the grant and gives the time of
+   the grant, the tested head, the merge routing and the test counts. For `local-smoke` it
+   links the smoke record. For a timed grant it also links the grant
+   issue. If item 6 says that the merge starts a production deploy, the note says so.
+   The note is a record, not a grant. No seat merges because of a merge note.
+8. **Fail closed.** If one item fails or you cannot check it, do not merge. The PR waits
+   for the operator turn.
 
 Merge note shape (on the owning issue, after the §4c merge returns success):
 
 ```text
 Merged PR #<n> under a temporary operator grant, given <time> in this orch's chat: "<grant quote>".
-Tested head <sha>; routing tests-only; Test command <command>: <counts>; crucible Ready.
+Grant issue #<g> (timed grant only). Tested head <sha>; routing <routing>; Test command <command>: <counts>; crucible Ready.
+Smoke record: <link> (local-smoke only). Still owed: <operator look | live check | none>.
+This merge starts a production deploy. (Only if item 6 says so.)
 ```
 
 The §5 return, board check and prune handoff still apply after the merge.

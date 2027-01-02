@@ -1,7 +1,7 @@
 // Feature slice: setup — paste → parse → regenerate GITHUB-PROJECTS.md (client leaf).
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   configChecklist,
   emptyConfig,
@@ -13,13 +13,19 @@ import {
   suggestionFor,
   usualFill,
 } from "./github-projects-defaults";
+import { ChecklistRow } from "./checklist-row";
 import { generateSlim } from "./github-projects-generate";
+import { LocalFolderLines } from "./local-folder-lines";
 import { parseConfig } from "./github-projects-parse";
+
+const CI_RUNNERS_RULE_URL =
+  "https://github.com/jerrodtuck/vilya/blob/master/skills/vl-handoff/references/ci-runners.md";
 
 /** Policy fields remain editable; clearing them explicitly records an unknown value. */
 function isPolicyField(key: string): boolean {
   return ["componentBaseline", "customComponentPolicy", "mergeAuthorization",
-    "migrationTool", "migrationCommand", "migrationStatus"].includes(key);
+    "mergeDeploysToProduction", "localFolder", "ciRunnerLabels", "migrationTool",
+    "migrationCommand", "migrationStatus"].includes(key);
 }
 
 /** Checklist key → config override. Empty non-policy fields mean "no override". */
@@ -51,6 +57,9 @@ export function overridesToPartial(overrides: FieldOverrides): Partial<GithubPro
       case "componentBaseline":
       case "customComponentPolicy":
       case "mergeAuthorization":
+      case "mergeDeploysToProduction":
+      case "localFolder":
+      case "ciRunnerLabels":
       case "defaultBranch":
       case "typeFieldLine":
       case "priorityFieldLine":
@@ -162,11 +171,6 @@ export function GithubProjectsTool({
     });
   };
 
-  const setOverride =
-    (key: string) => (e: ChangeEvent<HTMLInputElement>) => {
-      setOverrideValue(key, e.target.value);
-    };
-
   return (
     <div className="gptool">
       <p className="muted" style={{ lineHeight: 1.55, marginTop: 0 }}>
@@ -194,6 +198,53 @@ export function GithubProjectsTool({
         and links the operator-decided dated entry in this repo&apos;s{" "}
         <code>docs/DECISIONS.md</code>. Setup keeps a recorded row exactly and never
         writes one. See <code>/vl-merge-pr</code> Standing merge authorization.
+      </p>
+
+      <p className="muted">
+        Merge deploys to production is a merge limit of a timed grant. Blank is
+        treated as <code>yes</code>: a grant can then merge a{" "}
+        <code>tests-only</code> PR, which starts a production deploy, and each
+        other merge waits for the operator. A schema change or data migration
+        always waits. Enter <code>no</code> only if a merge does not deploy this
+        product. Only the operator enters{" "}
+        <code>yes — never under a grant</code>, which makes each merge wait. Setup
+        keeps a recorded row exactly and never writes one.
+      </p>
+
+      <p className="muted">
+        Local folder is optional. Blank means <code>local/</code>, the folder of
+        the main clone for local files that do not belong in git. Enter a value
+        only if this repository needs another name.
+      </p>
+
+      <p className="muted">
+        CI runner labels are optional. They are the <code>runs-on</code> labels
+        for a private repository, for example <code>self-hosted, windows</code>.
+        A public repository writes <code>hosted (public repository)</code>.
+        Blank means not recorded. Setup never guesses a label.
+      </p>
+
+      <h3 className="gph3" id="ci-runners" style={{ scrollMarginTop: "6rem" }}>
+        Where CI jobs run
+      </h3>
+      <p className="muted">
+        A job in a private repository runs on a self-hosted runner of the
+        operator by default. A GitHub-hosted runner needs the operator&apos;s yes
+        for that workflow. A public repository keeps hosted runners. Standard
+        GitHub-hosted runners are free for a public repository, and larger
+        runners are billed (
+        <a
+          href="https://docs.github.com/en/billing/concepts/product-billing/github-actions"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Actions billing
+        </a>
+        ). Read the{" "}
+        <a href={CI_RUNNERS_RULE_URL} target="_blank" rel="noreferrer">
+          CI runner rule
+        </a>
+        .
       </p>
 
       <p className="muted">
@@ -243,69 +294,16 @@ export function GithubProjectsTool({
         </span>
       </h3>
       <ul className="gpcheck">
-        {checklist.map((item) => {
-          const draft = overrides[item.key];
-          const suggestion = suggestionFor(item.key, merged);
-          const policyField = isPolicyField(item.key);
-          const showInput = policyField || item.status === "missing" || draft !== undefined;
-          const showStackPicks = item.key === "stack" && showInput;
-          const showSuggest =
-            showInput &&
-            suggestion !== "" &&
-            (draft ?? "") !== suggestion &&
-            item.status === "missing";
-
-          return (
-            <li key={item.key} className={item.status}>
-              <span className="gpmark">
-                {item.status === "kept" ? "✓" : "·"}
-              </span>
-              <span className="gplab">{item.label}</span>
-              <span className="gpval">
-                {showInput ? (
-                  <span className="gpedit">
-                    <input
-                      className="gpinline"
-                      value={draft ?? (policyField ? item.value : "")}
-                      onChange={setOverride(item.key)}
-                      placeholder={suggestion || "type value"}
-                      list={showStackPicks ? "gp-stack-presets" : undefined}
-                      aria-label={item.label}
-                      spellCheck={false}
-                    />
-                    {showStackPicks ? (
-                      <span className="gpsugs">
-                        {STACK_PRESETS.map((p) => (
-                          <button
-                            key={p.stack}
-                            type="button"
-                            className="gpsug"
-                            onClick={() => setOverrideValue("stack", p.stack)}
-                          >
-                            {p.stack}
-                          </button>
-                        ))}
-                      </span>
-                    ) : null}
-                    {showSuggest ? (
-                      <button
-                        type="button"
-                        className="gpsug"
-                        onClick={() => setOverrideValue(item.key, suggestion)}
-                      >
-                        use {suggestion.length > 42
-                          ? `${suggestion.slice(0, 40)}…`
-                          : suggestion}
-                      </button>
-                    ) : null}
-                  </span>
-                ) : (
-                  item.value
-                )}
-              </span>
-            </li>
-          );
-        })}
+        {checklist.map((item) => (
+          <ChecklistRow
+            key={item.key}
+            item={item}
+            draft={overrides[item.key]}
+            suggestion={suggestionFor(item.key, merged)}
+            policyField={isPolicyField(item.key)}
+            onSet={(value) => setOverrideValue(item.key, value)}
+          />
+        ))}
       </ul>
       <datalist id="gp-stack-presets">
         {STACK_PRESETS.map((p) => (
@@ -328,9 +326,11 @@ export function GithubProjectsTool({
       </div>
       <pre className="gpout">{generated}</pre>
 
+      <LocalFolderLines localFolder={merged.localFolder} />
+
       <p className="muted" style={{ lineHeight: 1.55 }}>
         The generated file is the whole per-repo contract — process (chains,
-        labels model, PR conventions, night-shift) lives once, in Vilya&apos;s{" "}
+        labels model, PR conventions) lives once, in Vilya&apos;s{" "}
         <code>docs/project-tracking/GITHUB-PROJECTS.md</code>, which the
         pointer header cites.{" "}
         {canonMarkdown ? (

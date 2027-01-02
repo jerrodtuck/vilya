@@ -1,0 +1,1 @@
+Skill descriptions have no angle brackets, so the desktop slash menu no longer shows HTML codes. The `/vl-grant` description now has one command on each line. `vl-history`, `vl-product-map` and `vl-start-feature` had text after a ` #` that YAML reads as a comment; their descriptions are now block text and arrive complete. Refs #466.

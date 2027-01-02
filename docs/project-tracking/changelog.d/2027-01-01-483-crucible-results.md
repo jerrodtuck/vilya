@@ -1,0 +1,1 @@
+The seven crucibles now share one result table: `Ready`, `Repair first` (earlier name `Ready after blockers`) and `Needs rework`. A PR opens and merges at `Ready`. Each caller runs the crucible that the Repo config row **Crucible variant** names, and stops if the row is blank. A changed applied migration is a blocker in each stack. (#483)

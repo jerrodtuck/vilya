@@ -36,13 +36,13 @@ export function stackOf(slug: string): string {
   if (slug.endsWith("fastapi")) return "FastAPI / Python";
   if (slug.endsWith("django")) return "Django / Python";
   if (slug === "vl-crucible-python") return "General Python";
+  if (slug === "vl-crucible-go") return "Go"; // exact slug: a bare "go" suffix would match other slugs
   if (slug.endsWith("-ml")) return "Python ML / Data"; // "-ml", not "ml": bare suffix would match slugs like *html
   return "any stack";
 }
 
 export function invocationOf(skill: Skill): string {
   if (skill.frontmatter["disable-model-invocation"]) return "manual only";
-  if (skill.slug === SKILL_SLUGS.nightShift) return "scheduler-fired";
   if (STANDING_SESSION_SLUGS.has(skill.slug)) return "standing session";
   return "model + manual";
 }

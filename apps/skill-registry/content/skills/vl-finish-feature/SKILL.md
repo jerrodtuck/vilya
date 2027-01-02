@@ -27,8 +27,8 @@ Read and apply the full [accepted worker completion contract](../vl-orch-codex/r
 
 Use `$vl-finish-feature` or read/apply this source from the assigned absolute
 checkout. The ordered shared gates below still apply, including tests, fresh-base
-verification, mandatory stack crucible, fragment, routing and observed PR keyword.
-Invoke the configured crucible via `$vl-crucible-<stack>` when discovered, or read
+verification, mandatory crucible, fragment, routing and observed PR keyword.
+Invoke the skill of section 5 with its `$` form when discovered, or read
 and apply its full source; report findings/remediation and readiness, not an invocation
 claim. No worker dispatch, merge, default-branch push, or managed-tree cleanup.
 
@@ -107,14 +107,11 @@ feature branch.
 
 ## 5. Crucible review — run the skill
 
-**Do not skip.** Invoke the stack crucible skill and follow its output:
+**Do not skip.** Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+This run, after the rebase, is the required run. An earlier run is permitted and does not replace it.
 
-- .NET / Blazor → `/vl-crucible-blazor` (skill: `vl-crucible-blazor`)
-- Next.js → `/vl-crucible-nextjs` (skill: `vl-crucible-nextjs`)
-
-Apply 🔴 blockers and 🟠 should-fix remediations; re-test. Proceed to the PR only when
-merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediations in the PR
-**Verification** section.
+A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
+After a repair, test again. Mention crucible + remediations in the PR **Verification** section.
 
 ## 6. Open the PR
 
@@ -125,10 +122,12 @@ merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediati
   enforced later at [/vl-merge-pr](../vl-merge-pr/SKILL.md) — do not skip the re-read and hope a
   late message arrives.
 - **`Closes #` vs `Refs #` comes from the issue's declared merge routing** (verify plan from
-  `/vl-start-feature` step 5) — don't re-derive it here. No routing on the issue? Decide now, and
+  `/vl-start-feature` step 6) — don't re-derive it here. No routing on the issue? Decide now, and
   say in the PR that you did.
 - **Done-done** (`tests-only` / `local-smoke`): PR body includes `Closes #<issue>` — a
   `local-smoke` needs early worker evidence and any declared operator confirmation before merge.
+  Record the steps, the result and the tested head of your smoke in the PR. Under a grant,
+  the [merge limits](../vl-merge-pr/SKILL.md#temporary-operator-grant) use that record.
 - **Live retest owed** (`live-only`): use `Refs #<issue>`; after merge move to **Verifying**;
   close → Done only after live confirmation.
 - Structure: **Summary** · **Remaining / deferred** (linked issues) · **Verification** ·
@@ -136,8 +135,8 @@ merge-readiness is `Ready` (or blockers are fixed). Mention crucible + remediati
 - **Verification names the smoke result when the verify plan smokes a shared app host**: probe,
   never manage (`/vl-chip` §2b) — "smoked against host @ `<commit>`" (flag if stale vs the default
   branch), or "smoke owed — host not up at `<port>`" with the remedy. Never a silent skip.
-- Do not merge from the task branch unless the operator asks — merging is the operator's move,
-  via [/vl-merge-pr](../vl-merge-pr/SKILL.md) (which hands worktree cleanup to [/vl-prune](../vl-prune/SKILL.md)).
+- Do not merge from the task branch. A worker never merges. For a merge, the operator types
+  `/vl-merge-pr` in the orchestrator session. [/vl-merge-pr](../vl-merge-pr/SKILL.md) hands worktree cleanup to [/vl-prune](../vl-prune/SKILL.md).
 
 ## 7. Read the PR body back — assert the keyword
 
@@ -195,6 +194,93 @@ completion report. The labels come from [/vl-chip](../vl-chip/SKILL.md) §2e
 A shared app host is not this branch's item; it stays probe-never-manage
 ([/vl-chip](../vl-chip/SKILL.md) §2b). Leftovers from failed close-outs are `/vl-prune`'s job.
 
+## 7b. Local files close-out — report leftovers (#437)
+
+The [local files rule](../vl-handoff/references/local-files.md) puts each local file in the
+local folder of the main clone. This step reports each path that the work unit left in
+another location. The check reads git state and the names in the host scratch folder, and prints
+paths. It deletes, moves and copies nothing.
+
+1. After the last commit of the branch, run the bundled [local-leftovers.mjs](scripts/local-leftovers.mjs):
+
+   ```bash
+   node <absolute-vl-finish-feature>/scripts/local-leftovers.mjs "<absolute worktree path>" --host-scratch "<absolute host scratch folder of this session>"
+   ```
+
+   If the host tells this session its scratch folder, give `--host-scratch`. The script cannot
+   find that folder. Give that folder only, not `local/scratch/`.
+   A Claude Code worker in an isolated worktree also gives `--claude-worktree-worker`.
+   No other session gives that option.
+
+   The script finds the main clone with the command of the rule. It reads the optional
+   `Local folder` row of the Repo config. Without a value, the folder is `local/`.
+2. Read the output. Each `LEFTOVER` line names one path and its kind.
+   With `--host-scratch`, the output can also have these two lines, one for each file there:
+
+   | Line | Meaning | Action |
+   |------|---------|--------|
+   | `LEFTOVER \| host scratch \| file` | The session left a file outside the local folder | Move a file that must stay to `local/evidence/<issue>/`. If this session made a file with no further use, delete it. |
+   | `SCRATCH \| host scratch \| file` | A file of the Claude Code worktree worker. This is not a fault | Delete a file with no further use. Keep evidence that must stay, and name it as the Claude Code case says. |
+
+   The kinds of a worktree line or a main clone line are these:
+
+   | Kind | Meaning | Action |
+   |------|---------|--------|
+   | `untracked` | Git does not track the path and does not ignore it | Commit a file that belongs in git. Move each other file to the local folder. |
+   | `ignored` | Git ignores the path, and it is not known build output | Move a result to `local/evidence/<issue>/` of the main clone. |
+   | `ignored, listed in .worktreeinclude` | A setting that the host copied into the worktree | Leave it. Report the path only, never the content. |
+
+   A line with the location `main clone` can belong to another session. Report it. Do not move it.
+   A Claude Code worker in an isolated worktree does not move a file to `local/`. It follows
+   [the Claude Code case](../vl-handoff/references/local-files.md#a-claude-code-worker-in-an-isolated-worktree)
+   and moves a result that must stay to the host scratch folder.
+3. If you moved, deleted or committed a file, run the script again.
+4. Copy each remaining `LEFTOVER`, `SCRATCH` and `NOT CHECKED` line into the completion comment (§8).
+
+The script does not list known build output. The one definition is `KNOWN_BUILD_OUTPUT` in
+the script. Do not write a second list in a skill or a brief.
+
+The check sees only the worktree, the main clone and the given host scratch folder. It does not search the locations of the
+items in the rule section "What this rule does not move". A `NOT CHECKED` line names each
+location that the check did not see. Do not report full coverage.
+
+If the script prints `STOP`, report that the local files check did not run, with the error.
+If the script prints no output, the check did not run. Report that; do not report zero leftovers.
+
+## 7c. CI runners close-out — report hosted runners (#450)
+
+The [CI runner rule](../vl-handoff/references/ci-runners.md) applies to each changed file under
+`.github/workflows/`. This step reports each `runs-on` in those files. It changes nothing and
+decides no approval.
+
+1. After the last commit of the branch, run the bundled [ci-runners.mjs](scripts/ci-runners.mjs):
+
+   ```bash
+   node <absolute-vl-finish-feature>/scripts/ci-runners.mjs "<absolute worktree path>"
+   ```
+
+   The script compares the worktree with its merge base with the default branch of `origin`.
+   It reads the repository visibility with `gh repo view`.
+2. Read the output. Each result line names the file, the job and the value.
+
+   | Line | Meaning | Action |
+   |------|---------|--------|
+   | `HOSTED` | A GitHub-hosted runner label | If the repository is not public, give the link to the operator's yes for that workflow. |
+   | `SELF-HOSTED` | The labels include `self-hosted` | None, unless the next line is also there. |
+   | `SELF-HOSTED IN PUBLIC` | A public repository, and the labels include `self-hosted` | Not ready. Change the job to a hosted runner, or stop and report. |
+   | `NOT CHECKED` | The script cannot resolve the value or the visibility | Copy the line into the completion comment. |
+
+3. Without that link for a `HOSTED` line, the completion comment says **not ready**.
+   For a `PUBLIC` repository, no `HOSTED` line makes the change not ready.
+   With a `SELF-HOSTED IN PUBLIC` line, the completion comment says **not ready**.
+4. Copy each `HOSTED` line, with its link, each `SELF-HOSTED IN PUBLIC` line and each `NOT CHECKED` line
+   into the completion comment (§8).
+
+A `NOT CHECKED` line is not a pass. Do not report full coverage.
+
+If the script prints `STOP`, report that the CI runner check did not run, with the error.
+If the script prints no output, the check did not run. Report that; do not report zero hosted runners.
+
 ## 8. Completion report — observed, not intended
 
 When this skill opens a PR, the chip/worker completion comment on the issue must state the
@@ -202,6 +288,10 @@ keyword **observed** in the created PR body (after §7), e.g. `observed: Closes 
 or `observed: Refs #317 in PR body` — **never** the keyword the brief/template intended.
 §7 failed or keyword still absent → do not claim success; say the keyword is missing.
 When §7a ran, the comment also lists the Docker items removed and any removal that failed.
+The comment gives the §7b result: each `LEFTOVER`, `SCRATCH` and `NOT CHECKED` line, or the
+statement that the check did not run.
+The comment gives the §7c result: each `HOSTED` and `NOT CHECKED` line and each **not ready**, or the
+statement that the check did not run.
 
 ## Honesty bar
 
@@ -209,6 +299,7 @@ Report failed tests, skipped steps, crucible findings not yet fixed, and "not li
 plainly. A completion comment that asserts `Closes #<N>` / `Refs #<N>` without a §7 read-back
 is a defect — same bar as "a comment is a claim, not proof," applied to the claim-producing side.
 Do not report done while this branch's labelled Docker items remain, unless the report names them.
+Do not report "no leftover files" without the §7b output, and do not omit its `NOT CHECKED` lines.
 
 ## Proportional TEST verification
 

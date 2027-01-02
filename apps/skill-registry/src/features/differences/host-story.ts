@@ -37,7 +37,7 @@ export const HOST_FLOWS: Record<
       { id: "done", label: "PR + durable comment", blurb: "Native active-turn waits; independent evidence review", board: "pr" },
       { id: "merge", label: "Authorized close-out", blurb: "Operator merge; inspect managed attachment before archival", board: "merge" },
     ],
-    advanced: ["Separate Codex Planner at approved Sol/medium. Plan gaps and exhausted repairs return through the orch; optional separate review needs concrete risk. Keep mandatory Crucible.", "Ordinary delegation uses subagents. New sidebar chats require an explicit human request.", "Codex CLI and a new Codex unattended backend are deferred. Existing night-shift eligibility is unchanged.", "Tool-contract evidence is verified; the full runtime cycle and interrupted recovery remain an epic integration gate."],
+    advanced: ["Separate Codex Planner at approved Sol/medium. Plan gaps and exhausted repairs return through the orch; optional separate review needs concrete risk. Keep mandatory Crucible.", "Ordinary delegation uses subagents. New sidebar chats require an explicit human request.", "Codex CLI and a new Codex unattended backend are deferred. Unattended work needs a timed operator grant to the orch.", "Tool-contract evidence is verified; the full runtime cycle and interrupted recovery remain an epic integration gate."],
   },
   cc: {
     objective:
@@ -53,7 +53,7 @@ export const HOST_FLOWS: Record<
     ],
     advanced: [
       "Daytime may skip Planner when the issue is already clear — still not the Cursor two-Task story.",
-      "Night-shift still needs plan:ready ∧ night-shift:ready — unattended does not skip planning.",
+      "Unattended work has three ways, each to the orchestrator: a timed operator grant, a grant with no stated time, and a standing merge authorization.",
     ],
   },
   cursor: {
@@ -63,7 +63,7 @@ export const HOST_FLOWS: Record<
       "Orch kickoff → Task/BoN worktree-first chip (single model OK) → Task return + issue comment → merge.",
     steps: [
       { id: "orch", label: "Orchestrator", blurb: "Required — board dispatch, worktrees, merge queue", board: "issue" },
-      { id: "plan", label: "Plan (optional)", blurb: "In-session or orch kickoff; enqueue Planner for night-shift", board: "verify" },
+      { id: "plan", label: "Plan (optional)", blurb: "In-session or orch kickoff; enqueue Planner for hard forks", board: "verify" },
       { id: "chip", label: "Task / BoN chip", blurb: "Explicit worktree-first ask (or --worktree)", board: "status" },
       { id: "done", label: "PR + comment", blurb: "Task returns + gh completion comment; REST notify is mortal", board: "pr" },
       { id: "merge", label: "Merge + prune", blurb: "Operator /vl-merge-pr from main clone", board: "merge" },
@@ -87,7 +87,7 @@ export const FAILURE_MUSEUM: { title: string; bite: string; host: HostId | "both
   },
   {
     title: "Standing Planner assumed on Cursor",
-    bite: "Daytime Planner is optional. Orch or in-session plan is enough; enqueue for night-shift / hard forks.",
+    bite: "Daytime Planner is optional. Orch or in-session plan is enough; enqueue for hard forks.",
     host: "cursor",
   },
   {

@@ -1,0 +1,1 @@
+- **#452** — `vl-update` now removes the dead link of a retired skill after the pull. It removes only a `vl-*` link that points into the Vilya checkout at a target that does not exist. If the pull changes the helper, run the update again.

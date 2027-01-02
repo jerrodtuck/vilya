@@ -1,0 +1,1 @@
+The close-out leftover check of `vl-finish-feature` §7b now runs through a linked skill folder. Before, it printed nothing and exited 0, so a close-out could pass with nothing checked. §7b now says that no output means that the check did not run. Run `vl-update` to get the fix. Refs #456.

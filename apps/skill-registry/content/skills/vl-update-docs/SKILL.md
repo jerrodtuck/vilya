@@ -40,7 +40,7 @@ and mid-work capture.
 ## The one rule
 
 **New WORK is a GitHub issue on this repo's Project — never a markdown tracker file.** Files are for
-*design intent* (specs, decisions, VISION) and *append-only history* (`changelog.d/`). Capture, then
+*design intent* (specs, decisions, VISION) and *append-only history* (`docs/project-tracking/changelog.d/`). Capture, then
 return to the current branch.
 
 ## Decision tree
@@ -53,7 +53,7 @@ return to the current branch.
 | Small chore | Task issue | keep going |
 | Design decision | `docs/DECISIONS.md` — reference from issue | run [/vl-adr](../vl-adr/SKILL.md) — it captures + mirrors |
 | Non-trivial design | `docs/specs/` or `docs/design/` — link from issue | write the doc |
-| Current work finished | PR `Closes #<issue>` + `changelog.d/` fragment | merge → Done |
+| Current work finished | PR with the keyword that the merge routing gives ([/vl-finish-feature](../vl-finish-feature/SKILL.md)) + `docs/project-tracking/changelog.d/` fragment | merge → Done, or Verifying for `live-only` |
 
 ## Creating an issue
 
@@ -76,7 +76,7 @@ aspirational body is a false record the moment it is filed.
 | Velocity | Files | Dates |
 |---|---|---|
 | Slow-moving | `docs/specs/*.md`, `docs/design/*.md`, `docs/VISION.md` | On create: `Created: YYYY-MM-DD` + owning issue. On material revise: bump `Last updated: YYYY-MM-DD`. |
-| Append-only | `changelog.d/YYYY-MM-DD-<slug>.md`, `DECISIONS.md` | Changelog: dated filename. Decisions: newest-at-top `## YYYY-MM-DD — Title`; entry shape owned by [/vl-adr](../vl-adr/SKILL.md). |
+| Append-only | `docs/project-tracking/changelog.d/YYYY-MM-DD-<slug>.md`, `DECISIONS.md` | Changelog: dated filename. Decisions: newest-at-top `## YYYY-MM-DD — Title`; entry shape owned by [/vl-adr](../vl-adr/SKILL.md). |
 
 ### Reading `DECISIONS.md`
 
@@ -90,7 +90,7 @@ append on the owning branch (or at merge-boundary).
 |---|---|
 | `docs/project-tracking/GITHUB-PROJECTS.md` | **Read-only on feature branches** unless the issue is about changing config |
 | `docs/DECISIONS.md` | One writer preferred; issue-first then append |
-| `changelog.d/*` | One fragment per PR — safe |
+| `docs/project-tracking/changelog.d/*` | One fragment per PR — safe |
 
 ## Common mistakes
 

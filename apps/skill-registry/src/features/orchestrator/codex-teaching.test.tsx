@@ -43,6 +43,12 @@ describe("Codex orchestration teaching", () => {
     expect(filterPromptsForHost(PROMPTS, "codex")).toEqual(CODEX_PROMPTS);
     for (const host of ["cc", "cursor"] as const) expect(filterPromptsForHost(PROMPTS, host).flatMap(g => g.items).some(item => item.host === "codex")).toBe(false);
   });
+  it("keeps only the host tabs in the sticky bar (#469)", () => {
+    const html = renderToStaticMarkup(<OrchHostPanel />);
+    const bar = /<div class="diff-host-bar"[^>]*>(<div class="toggle"[\s\S]*?<\/div>)<\/div>/.exec(html);
+    expect(bar?.[1]).toContain("<button");
+    expect(html.slice(bar!.index + bar![0].length)).toMatch(/^<p class="muted diff-host-objective">/);
+  });
   it("renders dollar invocation and linked installation, architect and evidence guidance", () => {
     const html = renderToStaticMarkup(<CodexOrchestration />);
     for (const value of ["$vl-orch-codex", "$vl-chip", "$vl-prune", '/setup?host=codex', '/architect?host=codex', '/differences?host=codex']) expect(html).toContain(value);

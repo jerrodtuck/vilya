@@ -74,7 +74,7 @@ describe("Planner doctrine (#208 / #255 / #261 / #267)", () => {
       "\n",
     );
     expect(corpus).not.toContain("auto:ready");
-    expect(corpus).toContain("night-shift:ready");
+    expect(corpus).toContain("timed operator grant");
   });
 });
 

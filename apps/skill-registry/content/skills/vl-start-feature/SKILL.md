@@ -1,6 +1,7 @@
 ---
 name: vl-start-feature
-description: Kick off a new feature or work stream on any repo's GitHub Projects board. Use when the user says "start on <feature/brief>", "pick up issue #N", "begin the <X> work", "work the next thing", or points at an issue. Sets up the issue, branch, and consult-first flow; pairs with /vl-finish-feature.
+description: >-
+  Kick off a new feature or work stream on any repo's GitHub Projects board. Use when the user says "start on FEATURE or BRIEF", "pick up issue #N", "begin the X work", "work the next thing", or points at an issue. Sets up the issue, branch, and consult-first flow; pairs with /vl-finish-feature.
 codex-support: "codex-adapted"
 codex-notes: "Separate Codex Planner owns kickoff; managed setup precedes implementation."
 codex-invocation: "$vl-start-feature"
@@ -16,6 +17,8 @@ At first seating/reseating, read and apply the shared
 Verify repo and actual role, preserve explicit human titles, and use supported
 exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownership
 before canonical naming; titles grant no ownership or archival authority.
+
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
 
 ## Shared communication
 
@@ -34,6 +37,17 @@ Explicit formats and fixed output contracts win; presentation grants no new auth
 Before any brief, board mutation, checkout creation (including managed create_worktree), or spawn, require a fresh successful issue read with exact intended repo/number/URL and OPEN state (normalize CLI/REST casing). Reuse the current same-attempt read; extend existing reads with state/identity rather than duplicate API calls. CLOSED, unknown/malformed/wrong identity, auth or network failure stops before mutations. Queue filters, ready labels, board Status and priority overrides never substitute. Do not auto-reopen: the operator must reopen intentional closed work or use a new issue. Revalidate after pauses, handoffs and resumes. Workers recheck before implementation.
 
 Apply the [vl-chip preflight recipe](../vl-chip/SKILL.md#tested-preflight-recipe) and carry the recorded issue identity, base and original-start evidence into the worker brief. Before implementation, resolve the brief base and record the actual original starting commit as full immutable SHAs. Check equality/ancestry against that original start, not a later worker HEAD. If the base is missing, diverged, history is incomplete or Git errors, stop and reconcile. For an ancestor base inspect full messages in brief-base..original-start, bounded to 256 commits; larger ranges stop for a scoped reconciliation. Exact local #N, owner/repo#N or matching GitHub issue URL references are possible duplicate signals: reconcile delivered substance, never assume shipped from a number alone. Do not match #690/#169 for #69 or another repo's reference. Resume with the recorded original start so worker commits are not misclassified as pre-existing shipped work.
+
+## Local folder lines (#435)
+
+At the start, read `.gitignore` and the agent instruction files (`AGENTS.md`, `CLAUDE.md` or the equivalent of the host) at the repository root.
+The [local files rule](../vl-handoff/references/local-files.md#the-two-lines-of-a-repository) gives the two lines that each repository has.
+If the `.gitignore` line or the pointer line is absent, report that and propose the change through the normal PR path.
+Do not commit the lines by yourself. Site Setup generates both lines.
+In the same report, offer the operator the old-file list of the repository (#438).
+Follow the [adoption procedure](../vl-handoff/references/local-files-adoption.md).
+Do not move or delete an old file without the operator's yes for that list.
+When the two lines are present but the folder set is not complete, [create the folder set](../vl-handoff/references/local-files-adoption.md#step-3-create-the-folder-set).
 
 ## Codex desktop path
 
@@ -74,7 +88,7 @@ rules (§4–§5) and verify-routing content (§6), with these host replacements
    target the assigned worktree. Spawning alone provides no checkout isolation.
 
 Do not execute the other-host worktree/model/monitor procedures in §2–§3 below.
-Existing unattended eligibility is unchanged; Codex unattended execution is deferred.
+Codex unattended execution is deferred.
 
 > **Scope:** Internal dev-process skill for a VSA-structured product repo. Companion:
 > [/vl-finish-feature](../vl-finish-feature/SKILL.md). Plan loop for chip-flow:
@@ -111,8 +125,7 @@ If the repo isn't already known, detect it:
   deliverable, state that issue's **actual current status, checked at write time**. An
   aspirational body is a false record the moment it is filed.
 - Extends an in-flight epic → link as **sub-issue** (`addSubIssue`).
-- Ambiguous which issue → ask (unless invoked by [/vl-night-shift](../vl-night-shift/SKILL.md) —
-  then skip and take a clearly eligible issue only).
+- Ambiguous which issue → ask.
 - Only after the fresh OPEN/identity gate, move to **In Progress** (or **Blocked** if kickoff is stuck on an external dependency).
   Board Status edits are **best-effort / rate-limit aware** — when `graphql.remaining == 0`,
   skip the project edit and note status on the issue instead (see GraphQL quota note in
@@ -123,7 +136,12 @@ If the repo isn't already known, detect it:
 1. Fetch the default branch (`git remote show origin` if unsure it's `master`/`main`); branch
    `feat/<issue#>-slug`, `fix/<issue#>-slug`, or `docs/<issue#>-slug`.
    `git config core.longpaths true` on Windows / a new worktree.
-   - Cursor daytime: `%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-<slug>`
+   - A worktree for an issue has the name `<issue#>-<slug>` in the worktree folder of the host:
+     - Claude Code: `<main-clone>\.claude\worktrees\<issue#>-<slug>`
+     - Cursor daytime: `%USERPROFILE%\.cursor\worktrees\<repo>\<issue#>-<slug>`
+     - Codex: a managed worktree. There is no folder rule.
+   - The Claude Code host selects the worktree and branch name of a `spawn_task` chip. That name
+     can stay `claude/*`. The chip title starts with the issue number ([/vl-chip](../vl-chip/SKILL.md) §1).
    - Prefer never coding in the main clone when a parallel stream exists.
 2. **Apply `.worktreeinclude`** after `git worktree add` (Cursor orch / bare git path). Claude
    Code copies that file natively; Cursor's `.cursor/worktrees.json` only runs when Cursor
@@ -182,8 +200,7 @@ no orchestrator `/model` ritual is introduced.
    hand a worker the build **without** waiting for `plan:ready`. Use Planner when scope,
    verify plan, or forks need a planning pass.
 5. **Execute phase** runs in the chip/worker only after the plan is settled (or after the
-   daytime skip). Night-shift eligibility (`plan:ready` ∧ `night-shift:ready`) is owned by
-   `/vl-night-shift`, not rewritten here.
+   daytime skip).
 
 **Single-session footnote** (one session both plans and builds — solo daytime, no chip /
 Planner): keep a narrow plan→execute handoff inside this skill.
@@ -193,9 +210,9 @@ Planner): keep a narrow plan→execute handoff inside this skill.
    in Agent chat, Cursor Plan mode (optional IDE helper — needs a human accept if you use
    it), Claude Code, or Cursor CLI (`--mode=plan`).
 2. **Stop for model switch** (daytime) — after the plan is written, ask the operator to
-   switch to the **execution model** before coding. Skip the stop when (a) night-shift /
-   Actions / other headless one-model runs — planning is already locked via the issue body
-   and `plan:ready` ∧ `night-shift:ready`, stay on that single model for the whole run; or
+   switch to the **execution model** before coding. Skip the stop when (a) a
+   headless one-model run — planning is already locked via the issue body
+   and `plan:ready`, stay on that single model for the whole run; or
    (b) the operator already planned on the model they will build with.
 3. **Execute** — implement only after the plan is settled.
 
@@ -210,8 +227,8 @@ For scoped/complex work, surface 2–3 viable mechanisms, their costs, and silen
 Recommend one.
 
 - **Daytime:** wait for the operator's call.
-- **Unattended (night-shift):** do not wait — comment options + recommendation, label
-  `needs:decision`, move to **Blocked**, and return control to night-shift for the next issue.
+- **Under a timed grant:** post the options + recommendation on the issue. The
+  [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks and what the orch does meanwhile.
 
 Trivial work → build.
 
@@ -223,7 +240,7 @@ the gate so the chip cannot talk itself into implementing:
 | Mode | Marking | What the kickoff / brief must say |
 |------|---------|-----------------------------------|
 | **Daytime / attended** | Explicit **Investigate-first / hard-stop** section in the kickoff (Planner writes it in chip-flow; this skill writes it in the single-session footnote) | The stop is **non-negotiable**: investigate → post findings + 2–3 options with costs + recommendation on the issue → **hard stop** → wait for the operator's pick on the issue (or attended relay) → then implement. Do **not** soften to optional wait. Do **not** auto-pick the "obvious" option. |
-| **Unattended / night-shift** | Label **`needs:decision`**, Status **Blocked** | Same options comment + recommendation; do not wait — next eligible issue. |
+| **Under a timed grant** | The same kickoff section | Same options comment + recommendation; stop. The [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks. |
 
 This gate does **not** replace Planner for ordinary `plan:ready` issues. Planner's own fork rules
 (finish with consult notes vs stop at `needs:decision` when the plan cannot finish) stay as in
@@ -236,13 +253,14 @@ run before a real choice exists — see [/vl-chip](../vl-chip/SKILL.md) §2a.
 - **New defect mid-work** → new Bug issue (`/vl-update-docs`), link it, keep going.
 - Do **not** edit `docs/project-tracking/GITHUB-PROJECTS.md` on a feature branch unless this issue
   is about that config.
+- **CI workflows:** when you add or change a file under `.github/workflows/`, apply the [CI runner rule](../vl-handoff/references/ci-runners.md).
 - **VSA non-negotiable:** feature logic lives in its slice; the shared kernel holds
   contracts/primitives only; no coupling across product or feature boundaries (in .NET, no
   `ProjectReference` into a sibling product; in JS/TS, no cross-feature internal imports).
-- **Crucible is mandatory before finish:** after implementation and green tests, run the stack
-  crucible skill (`/vl-crucible-blazor` for .NET/Blazor, `/vl-crucible-nextjs` for Next.js) — not a
-  verbal "hold the bar." Apply 🔴/🟠 remediations until merge-readiness is `Ready` (or
-  `Ready after blockers` with blockers fixed). Then [/vl-finish-feature](../vl-finish-feature/SKILL.md).
+- **The crucible is mandatory.** Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+  The run in [/vl-finish-feature](../vl-finish-feature/SKILL.md) step 5, after the rebase, is the required run.
+  You can also run it after implementation and green tests. That is the earlier run.
+  A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
 
 ## 6. Verify plan up front — including merge routing
 
@@ -271,8 +289,8 @@ in the single-session footnote, this skill writes it.
   - `live-only` — verification needs the live / deployed system (hardware, brokers, real CygNet);
     PR will use `Refs #` → **Verifying** → Done after live confirmation.
 - When step 1 is an unknown: the **Investigate-first / hard-stop** section (§4) — non-negotiable
-  stop after findings + options; daytime waits for the operator pick; unattended uses
-  `needs:decision`.
+  stop after findings + options; daytime waits for the operator pick; under a timed
+  grant, the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks.
 - When the kickoff relays a certificate, exclusion list, baseline, or "known" constraint: state it
   as a **prior** — **never** mark it binding against the implementer's direct measurement.
   Context order: `direct measurement > dated ruling > record prose > recency/salience`. On
@@ -286,8 +304,8 @@ in the single-session footnote, this skill writes it.
   planned work as scope; referenced issues get **actual current status, checked at write time**.
 
 Then build (after the daytime execution-model handoff when it applies — and only after any
-investigate-first pick is recorded). Close path: **tests green → `/vl-crucible-<stack>` → remediate →
-`/vl-finish-feature` → operator merges via `/vl-merge-pr`**.
+investigate-first pick is recorded). Close path: **tests green →
+`/vl-finish-feature` (required crucible run and repairs) → operator merges via `/vl-merge-pr`**.
 
 ## New-model recalibration
 

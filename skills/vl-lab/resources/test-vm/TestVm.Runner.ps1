@@ -3,6 +3,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\TestVm.Progress.ps1"
 . "$PSScriptRoot\TestVm.SessionIO.ps1"
+. "$PSScriptRoot\TestVm.ArtifactsPath.ps1"
 . "$PSScriptRoot\TestVm.Lease.ps1"
 . "$PSScriptRoot\TestVm.FreeSpace.ps1"
 . "$PSScriptRoot\TestVm.RunCheckpoint.ps1"
@@ -59,6 +60,8 @@ function Invoke-TestVmRun {
     if (-not $GuestOnly) { throw 'Only reviewed scenarios with no host/remote data mutations are allowed.' }
 
     Assert-TestVmNameAllowed $VmName $NamePrefix
+    # A too-long artifacts path is refused before Inspect, the lock and the new folder (#427).
+    Assert-TestVmArtifactsPath $ArtifactsPath Context
     foreach ($p in @($ScenarioPath, $PayloadPath)) {
         if (-not (Test-Path -LiteralPath $p)) { throw 'Scenario or payload path does not exist.' }
     }

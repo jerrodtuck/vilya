@@ -68,7 +68,7 @@ export const BOARD_TRANSITIONS: readonly BoardTransition[] = [
     to: "Blocked",
     moverClass: "skill",
     mover:
-      "skill / night-shift at a real fork (needs:decision) or external dependency",
+      "skill at a real fork (needs:decision) or external dependency",
   },
   {
     from: "Blocked",

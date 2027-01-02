@@ -15,6 +15,11 @@ codex-prerequisites: "Claude Code host and its documented session/monitor capabi
 # Orchestrator — Claude Code (any stack)
 
 Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+Apply the shared [operator question rules](../vl-handoff/references/operator-questions.md) to each question for the operator.
+
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
+At the next Vilya update or at adoption, run the crucible [audit mode](../vl-handoff/references/code-structure.md#the-audit-mode) and copy a failing list to one restructure issue.
 
 ## Shared communication
 
@@ -144,7 +149,6 @@ operator choices; Codex Sol/Astra names do not silently replace Fable/Sonnet set
 Other operators retain their existing standing Fable [/vl-plan](../vl-plan/SKILL.md)
 route. Enqueue opt-in needs:plan only when that route is needed; preserve kickoff + verify
 plan and plan:ready artifacts. Never activate another seat by invoking its skill.
-Night-shift prep still requires plan:ready and night-shift:ready; no eligibility waiver.
 
 Read and apply the full [shared board-intake contract](../vl-orch-codex/references/board-intake.md).
 At session start/idle, reconcile `handoff:pending`, `plan:ready` and registered parked issues through REST.
@@ -156,13 +160,17 @@ Do not seed away unacknowledged work or wake repeatedly for unchanged policy gat
 Paginate fully and cover edited old comments, body/label changes and parked answers.
 Post substantive revision-bound ACKs before removing handoff:pending after a complete reconciliation.
 Use the exposed Claude Monitor/wake tool. Verify its minimum cadence and lifetime contract.
-Do not import Cursor shell lifetime guarantees or use an exit-only loop.
+Do not import Cursor shell lifetime guarantees or use an exit-only loop, except for the longer idle check below.
+The Monitor ends after 30 minutes at most (measured 2026-12-28, #447). A restart continues at the saved backoff step.
+A quiet restart gives one short line and no summary. Record each own write; the watch does not report it ([Own writes](../vl-orch-codex/references/board-intake.md#own-writes)).
+After 4 quiet expiries, use the [longer idle check](../vl-orch-codex/references/board-intake.md#longer-idle-check-447).
+Its only authorized mechanism here is a background shell that exits at a new relevant revision or after 60 minutes at most.
+Apply the stated risk rule: at each turn, start the watch again if the shell passed its deadline with no exit notice.
+Use the Monitor again when a chip runs, a handoff is expected or the mode is `fast`.
 Keep healthy watches across drains. Never poll Projects/GraphQL or monitor the Planner process.
 Verify effective source, issue, board, marker and pending ACK before blaming a missing signal.
 
 Daytime may proceed without `plan:ready` when the issue is already clear (attended judgment); when `plan:ready` is on, the brief must carry those plan artifacts.
-
-Night-shift prep before an unattended window: scope → `needs:plan` → `plan:ready` → label `night-shift:ready` on tonight's head (eligibility is `night-shift:ready ∧ plan:ready ∧ ¬needs:decision ∧ ¬epic`). When queuing a daisy-chain path: set native blocked-by on each successor, label successors `night-shift:chain` (not `night-shift:ready`), and ensure `plan:ready` on each before you expect `chain-promote.yml` to promote chain→ready after a blocker closes. Night-shift never promotes — promotion is the workflow. Expectation: one chain link per merge cycle.
 
 ## GraphQL quota hygiene
 
@@ -178,13 +186,21 @@ drain rate before blaming either orchestrator. Never kill the main-clone
 `cursor-agent-worker` as a leftover board-watch script — that PID is the live
 orchestrator worker.
 
-## Lab runs are chips
+## Live checks are chips; a lab run is not
 
-Live verification (e2e smokes, lab rollout steps, probe runs) is dispatched as a
-chip like any other unit of work: the brief states the target system, the isolation
-strategy (env overrides vs config edits), any processes it may stop/restart (named
-explicitly — approving the brief is the consent), and the evidence the completion
-comment must carry (log lines + data-store proof). Your role stays
+Live verification other than a lab run (end-to-end smokes, probe runs) is
+dispatched as a chip like any other unit of work: the brief states the target
+system, the isolation strategy and the evidence that the completion comment must
+carry.
+
+A run on the shared lab VM is not a chip. The worker prepares the change, and
+states on the issue the run that is necessary and the evidence to collect. A
+separate session in the main clone, which the operator opens, starts the run. The
+orchestrator does not start it. The orchestrator asks the operator for that
+session with an operator ask on the issue. The ask carries the paste text of the
+[lab session rule](../vl-lab/references/lab-session.md), filled in. Not exercised on Cursor or Codex.
+
+A chip stops only a process that it started. A chip never stops, kills or restarts a shared host, and a brief can name no exception. Your role stays
 dispatch → monitor → verify-the-claim. Exception: single-command state checks
 (health curl, key existence) stay orchestrator-side. Corollary: post-merge docs
 appends (`DECISIONS.md`) ride a chip or the next feature branch — you **never**
@@ -196,7 +212,7 @@ When choosing what to dispatch next, rank the **candidate set** by `priority:*`
 descending (`priority:critical` > `priority:high` > `priority:medium` >
 `priority:low`), then age (oldest first) — the same "highest priority, then
 oldest" order Planner uses to drain `needs:plan`
-([/vl-plan](../vl-plan/SKILL.md) § Standing loop). Do **not** chip a
+([Planning loop](../vl-plan/references/planner-contract.md#planning-loop)). Do **not** chip a
 lower-priority candidate while a higher-priority dispatchable one is waiting —
 unless the operator names the exception. Daytime may still chip without
 `plan:ready` when the issue is already clear (attended judgment); that issue
@@ -221,8 +237,9 @@ Board intake uses the exact dispatch/record-only comment markers and handoff:pen
 Legacy chat dispatch: requests retain ranked-triage meaning; board polling requires the machine-readable source marker.
 Unmarked and record-only sources never dispatch. Pending intake never bypasses plan, dependency or authority gates.
 When parking a fork, require the worker's options on the owning issue and needs:decision before returning.
+Apply [Forks and Blocked](../vl-orch-codex/references/board-intake.md#forks-and-blocked) and [Record a ruling](../vl-orch-codex/references/board-intake.md#record-a-ruling).
 Register that issue for answer, edit and label reconciliation. Keep the same question durable; do not repeat unchanged wakes.
-Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422) is a second shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). Without a valid record or a current grant, each merge keeps its operator turn.
+Resume only after reading the actual required ruling. Standing merge authorization (#379) is one shared rule in [vl-merge-pr](../vl-merge-pr/SKILL.md#standing-merge-authorization). A temporary operator grant (#422, #451) is one shared rule, [operator grant](../vl-orch-codex/references/operator-grant.md); its merge limits are in [vl-merge-pr](../vl-merge-pr/SKILL.md#temporary-operator-grant). A grant with the decision part changes who decides a fork. On Claude Code, read the session identity from `CLAUDE_CODE_SESSION_ID`. Without a valid record or a current grant, each merge keeps its operator turn.
 
 ## Dispatch via /vl-chip
 
@@ -233,7 +250,7 @@ Chip owns the brief template. It produces a `spawn_task` call with:
 - `title` leads with the issue id — `#<N> <concise-name>` — so it's spottable in the UI.
 - `tldr`: one plain-English line.
 - `cwd`: the repo root (main clone).
-- `prompt`: a fully self-contained brief — the chip starts fresh in its own worktree with none of our conversation — carrying the task, acceptance criteria, owning slice, plan artifacts when `plan:ready`, the verify gate (or, for a docs/config chip with no test surface, a doc verify gate: links resolve, facts cross-checked against source), the close path: `/vl-crucible-<stack>` until Ready → `/vl-finish-feature` (PR titled `#<N> <name>`, merge-routing keyword `Closes #<N>` or `Refs #<N>`; finish-feature reads the created PR body back and asserts the keyword — fail loudly if absent; no merge, no push to the default branch), plus the completion-report instruction: right after the PR opens — or when stopping at a fork/blocker, where the options comment is the report — post a concise `gh issue comment` on the chip's issue leading with PR #, the close keyword **observed** in the created PR body (not the template), and gate results (never `send_message`). And the no-`spawn_task` rule: chips never call `spawn_task` or any session-spawning tool — deferred ideas go on the issue as a comment for you to triage. Prior findings in the brief (certificate, exclusion list, baseline, "known" constraint) stay **priors** — **never** mark them binding against the chip's direct measurement; on contradiction the chip stops and raises ([/vl-chip](../vl-chip/SKILL.md) §2c). Context order: `direct measurement > dated ruling > record prose > recency/salience`. **Relayed constants / directives** ([/vl-chip](../vl-chip/SKILL.md) §2d): do not harden hedged values into load-bearing constants; name the evidence channel (`operator-direct` · `measured` · `relayed via <session>`); when *you* receive a relayed standing directive, comply-then-verify when safe/cheap and verify-before-comply when destructive or risk-expanding. Every brief must also say: **immediately before opening the PR, re-read the owning issue for rulings or amendments posted after dispatch, and fold them in** — a chip's completion turn is unreachable; that re-read is the reliable delivery channel (#313).
+- `prompt`: a fully self-contained brief — the chip starts fresh in its own worktree with none of our conversation — carrying the task, acceptance criteria, owning slice, plan artifacts when `plan:ready`, the verify gate (or, for a docs/config chip with no test surface, a doc verify gate: links resolve, facts cross-checked against source), the close path: the crucible that the **Crucible variant** row names, until `Ready` as the [result table](../vl-handoff/references/code-structure.md#results) says → `/vl-finish-feature` (PR titled `#<N> <name>`, merge-routing keyword `Closes #<N>` or `Refs #<N>`; finish-feature reads the created PR body back and asserts the keyword — fail loudly if absent; no merge, no push to the default branch), plus the completion-report instruction: right after the PR opens — or when stopping at a fork/blocker, where the options comment is the report — post a concise `gh issue comment` on the chip's issue leading with PR #, the close keyword **observed** in the created PR body (not the template), and gate results (never `send_message`). And the no-`spawn_task` rule: chips never call `spawn_task` or any session-spawning tool — deferred ideas go on the issue as a comment for you to triage. Prior findings in the brief (certificate, exclusion list, baseline, "known" constraint) stay **priors** — **never** mark them binding against the chip's direct measurement; on contradiction the chip stops and raises ([/vl-chip](../vl-chip/SKILL.md) §2c). Context order: `direct measurement > dated ruling > record prose > recency/salience`. **Relayed constants / directives** ([/vl-chip](../vl-chip/SKILL.md) §2d): do not harden hedged values into load-bearing constants; name the evidence channel (`operator-direct` · `measured` · `relayed via <session>`); when *you* receive a relayed standing directive, comply-then-verify when safe/cheap and verify-before-comply when destructive or risk-expanding. Every brief must also say: **immediately before opening the PR, re-read the owning issue for rulings or amendments posted after dispatch, and fold them in** — a chip's completion turn is unreachable; that re-read is the reliable delivery channel (#313).
 
 One chip = one branch = one worktree = one session. Chips run on their own `claude/*`
 branch and PR against the default branch — expected; don't fight it. Chips stay
@@ -245,7 +262,7 @@ Sonnet via `.claude/settings.local.json` (gitignored; worktrees inherit via
 In the same turn as every chip dispatch — no exceptions — do two things:
 
 1. Arm a **Monitor** — the Monitor tool, each stdout line streaming to the session as a live event; never an exit-only background shell watch loop — watching REST for the chip's PR (`gh api …/pulls?state=open`, then filter `.[] | select(.title | startswith("#<N> "))`; **not** `head=<owner>:<branch>` — the chip's `claude/*` branch carries no issue number, so `head=` never matches; not `gh pr list`) and the issue for new comments (`gh api …/issues/<N>/comments?since=<iso>`), at 120-second relevant active cadence using the shared durable revision/ACK contract, including edited comments and parked answers. Never re-announce a standing open PR or unchanged gate.
-2. Move the issue to **In Progress** on the project board (GitHub's built-in workflows only cover added→Todo and closed/merged→Done — the dispatch move is yours or it never happens; board edits follow GraphQL quota hygiene above).
+2. Move the issue to **In Progress** on the project board (GitHub's built-in workflows only cover added→Todo, closed/merged→Done and reopened→In Progress — the dispatch move is yours or it never happens; board edits follow GraphQL quota hygiene above).
 
 That monitor is the completion signal, and the chip's issue comment is what it picks
 up. `mcp__ccd_session_mgmt__send_message` always prompts the user for confirmation
@@ -265,8 +282,7 @@ self-contained chip briefs with verify gates; arming a monitor per chip dispatch
 verifying chip completion comments, and reviewing each chip's PR; merging reviewed
 chips via [/vl-merge-pr](../vl-merge-pr/SKILL.md) (squash, never delete the
 branch); worktree cleanup via [/vl-prune](../vl-prune/SKILL.md) — `--apply` is normal
-hygiene once a dry-run shows **≥5 eligible rows**, not a per-merge ritual; night-shift
-prep labels.
+hygiene once a dry-run shows **≥5 eligible rows**, not a per-merge ritual.
 
 House rules: vertical-slice architecture, outcome-oriented SOLID; one issue = one
 branch. Track all new work as GitHub issues on the board — never markdown trackers.
@@ -282,10 +298,11 @@ scope ("this issue adds X"), never an existing artifact ("X exists" / "#N shippe
 when naming another issue's deliverable, state that issue's **actual current status,
 checked at write time**. At any real design fork, stop and give 2–3 options with costs and a stated
 recommendation (with its reasoning) in the task-appropriate presentation before any chip is
-dispatched — the operator still decides. When step 1 is an unknown, the
+dispatched — the operator still decides.
+Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says. When step 1 is an unknown, the
 kickoff/brief must carry Investigate-first / hard-stop (non-negotiable stop after
-findings + options; no auto-pick) — daytime waits on that section; unattended uses
-`needs:decision`. Hold the crucible review bar and report progress honestly.
+findings + options; no auto-pick) — daytime waits on that section. Under a timed grant,
+the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says who picks. Hold the crucible review bar and report progress honestly.
 
 When a bug or question lands: at most one quick repro probe (enough to report
 "confirmed: X" instead of hearsay), then an issue on the board, then a chip whose
@@ -320,7 +337,7 @@ Apply the [vl-chip preflight recipe](../vl-chip/SKILL.md#tested-preflight-recipe
 
 Before child creation, the kickoff must name exactly one filing seat: **arch** or
 **orch**, with the owning product board/repo and the exact resolved seat identity.
-The kickoff author records that choice; Codex orch planning ownership does not implicitly
+The kickoff author records that choice; the separate Planner's ownership of planning does not implicitly
 make it the filer. An unnamed seat, “arch/orch”, “either”, or dual ownership is a
 handoff defect: the kickoff author must rewrite it before anyone files children.
 The non-filing seat does not create a parallel set.
@@ -363,7 +380,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 

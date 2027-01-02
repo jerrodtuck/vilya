@@ -66,6 +66,7 @@ Keep plan:ready as finished-plan meaning and preserve all readiness and decision
 1. Verify current repo, board, exact issue identity and OPEN state before mutations.
    Use the [fresh issue-state gate](../../vl-chip/SKILL.md#fresh-issue-state-gate--every-dispatch-path).
 2. Read the named issue or open needs:plan queue by priority, then oldest.
+   Skip an issue that has `needs:decision`. Take it again when the label is removed.
    Reuse sufficient existing plans. Do not create another planning pass without a gap.
 3. Read current issue/parent amendments, linked specs/ADRs and the owning slice.
 4. Write the kickoff and verification plan on the issue.
@@ -77,7 +78,7 @@ Keep plan:ready as finished-plan meaning and preserve all readiness and decision
 Plan gaps and exhausted repair attempts return through the orch to this Planner.
 Preserve the stable ledger, exact head/diff, worker/environment ownership and active pins.
 Revised repair allowance needs an explicit recorded decision within operator authority.
-A handoff does not reset attempts. Real product-direction forks remain operator decisions.
+A handoff does not reset attempts. Real product-direction forks remain operator decisions, unless a ruling is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md).
 
 ### Forks while planning
 
@@ -85,9 +86,10 @@ A handoff does not reset attempts. Real product-direction forks remain operator 
   stated, execute can wait on the operator later): still set `plan:ready`. That is a ready
   plan that includes consult notes.
 - **Plan cannot finish without an operator call** (scope/acceptance ambiguous, or a choice
-  that would make the kickoff wrong): comment options + recommendation, label
+  that would make the kickoff wrong), and no ruling is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md): comment options + recommendation, label
   `needs:decision`, move Status to **Blocked**, keep `needs:plan`, do **not** set
   `plan:ready`. Then take the next queued issue.
+- **You record a ruling:** apply [Record a ruling](../../vl-orch-codex/references/board-intake.md#record-a-ruling).
 
 ## Epic decomposition: one filing seat
 
@@ -126,7 +128,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](../../vl-orch-codex/references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 
@@ -143,8 +146,8 @@ Post on the issue (not a private note). Cover:
 - **Investigate-first / hard-stop** (when step 1 is an unknown — SDK surface, third-party
   behavior): a dedicated section stating the stop is **non-negotiable** — chip investigates,
   posts findings + options on the issue, **hard stops**, waits for the operator pick (issue
-  comment or attended relay), then implements. Do **not** soften the wording; do **not** tell
-  the chip it may auto-pick. Unattended mid-run forks still use `needs:decision` + Blocked
+  comment or attended relay), or a ruling that is recorded under a current [grant](../../vl-orch-codex/references/operator-grant.md), then implements. Do **not** soften the wording; do **not** tell
+  the chip it may auto-pick. Mid-run forks still use `needs:decision` + Blocked
   ([/vl-chip](../../vl-chip/SKILL.md) §2a) — that label path is not a substitute for this kickoff
   section on daytime chips. This gate does **not** replace ordinary `plan:ready` planning.
 - **Prior findings vs measurement**: when the kickoff relays a certificate, exclusion list,
@@ -198,8 +201,7 @@ Persist exact decision requests on the owning issue at handoff.
 Re-read current answers before reporting nonresponse, escalating or ending work.
 Queued delivery is not acknowledgement or a ruling.
 Do not mark planned work as existing fact or a source check as runtime adoption.
-A plan:ready label permits orch consumption; it does not authorize dispatch or night-shift.
-The Planner never applies night-shift:ready. Existing unattended eligibility remains unchanged.
+A plan:ready label permits orch consumption; it does not authorize dispatch.
 
 After a settled plan, choose continue, built-in Compact, or recommend fresh chat.
 Use [vl-handoff](../../vl-handoff/SKILL.md) before recommending fresh chat.
@@ -230,3 +232,6 @@ routing change on `/evaluation`; update affected skills only when evidence chang
 route. This avoids repeating a full model tournament for every release.
 
 Apply the shared [one-action ownership contract](../../vl-handoff/references/action-ownership.md) to planning handoffs and status.
+Apply the shared [operator question rules](../../vl-handoff/references/operator-questions.md) to each question for the operator.
+
+Apply the shared [local files rule](../../vl-handoff/references/local-files.md) to each file that does not belong in git.

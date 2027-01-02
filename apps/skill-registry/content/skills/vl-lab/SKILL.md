@@ -11,7 +11,10 @@ codex-prerequisites: "Complete folder, approved run, configured Windows host and
 
 Use `$vl-lab` on Codex or `/vl-lab` on Claude Code and Cursor.
 Read the actual host adapter: [Codex](references/codex.md), [Claude Code](references/claude-code.md), [Cursor](references/cursor.md).
+In a lab session, read the [lab session rule](references/lab-session.md) first and follow it.
 Installation does not allocate a VM or authorize a run.
+
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
 
 ## Shared communication
 
@@ -70,6 +73,7 @@ Only approved initial setup uses interactive enrollment. Do not print passwords,
 Keep the immutable approved baseline distinct from a run checkpoint. Record actual host/VM/checkpoint identities and reset/retention information. Never replace a clean baseline with dirty state.
 Under the current grant, create the run checkpoint through the accepted guarded entry, then invoke the existing approved scenario. Preserve the grant across linked restarts and attended commands.
 The guarded entry records the run checkpoint ID and name in the lease. A checkpoint made by a direct Hyper-V call has no record, and the return never removes it.
+An artifacts path can have 138 characters for a session plan and 148 for the canonical entries; each entry refuses a longer path before any lease change (execution contract section "Artifacts path limit").
 Reserve refuses below the configured free-space minimum and writes no lease. Read the execution contract sections "Run checkpoints" and "Free-space gate".
 No VM creation/deletion, baseline replacement, force recovery or provisioning follows from this skill. The one exception is the operator's own reset in "Operator reset" below; a worker never runs it. Use existing ordinary run authorization; stop for real elevated-access, ownership or destructive-scope gates.
 

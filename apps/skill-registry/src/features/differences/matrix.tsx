@@ -1,6 +1,19 @@
 // Feature slice: differences — full comparison matrix (story second).
 import { DIFFERENCES } from "./data";
 
+// The row text uses two Markdown marks, `code` and **bold**, and no nesting.
+// This component is in the browser bundle, so it does not import `marked`.
+function inlineMarks(text: string) {
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    return part.startsWith("`") ? (
+      <code key={i}>{part.slice(1, -1)}</code>
+    ) : (
+      <b key={i}>{part.slice(2, -2)}</b>
+    );
+  });
+}
+
 export function DifferencesMatrix() {
   return (
     <div className="difftable">
@@ -15,14 +28,14 @@ export function DifferencesMatrix() {
           <div className="diffcols">
             <div className="diffcol">
               <span className="diffcol-label">Claude Code</span>
-              <p>{row.claudeCode}</p>
+              <p>{inlineMarks(row.claudeCode)}</p>
             </div>
             <div className="diffcol">
               <span className="diffcol-label">Cursor</span>
-              <p>{row.cursor}</p>
+              <p>{inlineMarks(row.cursor)}</p>
             </div>
           </div>
-          {row.note ? <p className="muted diffnote">{row.note}</p> : null}
+          {row.note ? <p className="muted diffnote">{inlineMarks(row.note)}</p> : null}
           {row.sources?.length ? (
             <p className="muted diffsources">
               Sources:{" "}

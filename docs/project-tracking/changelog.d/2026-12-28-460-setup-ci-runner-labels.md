@@ -1,0 +1,1 @@
+Setup on the site now keeps the optional `CI runner labels` row. It parses the row from a pasted file, shows an optional field, and writes the row again with its value and help text. A missing or empty value stays an empty cell, and the page does not guess a label. Closes #460.

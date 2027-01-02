@@ -2,6 +2,145 @@
 
 Append-only ADR log — newest at top, `## YYYY-MM-DD — Title`. Grep by topic or issue #; captured via /vl-adr.
 
+## 2027-01-01 — Each repository uses vertical slices, and size limits are blockers (#481)
+
+**Decision:** Each repository uses vertical slices from the first commit. The exemptions for a small command and for a single-purpose script are removed. A file above 400 lines and a function above 60 lines are blockers for what a PR changes or adds. The operator decided this on 2027-01-01 (operator-direct, recorded in the body of #481): "there is really no reason all of our code cannot follow vsa and good code structure." The text is in one shared file, `skills/vl-handoff/references/code-structure.md`, and each crucible links it.
+
+**Replaces:** the exemption part of the entry of 2026-12-27 (#443): option 4 and the bullet "Exemptions". A generated package stays exempt. A Go library whose package layout is its public import path stays exempt, and the reviewer confirms this at each review. The other parts of that entry stay.
+
+**Options considered:**
+1. **Blockers for what a PR changes or adds, with a ratchet for old files** ← chosen.
+2. One large rewrite for each repository — cost: each open branch conflicts, and a review of that size finds little.
+3. A blocker on all existing code from the first day — cost: all work stops in each repository that does not conform.
+4. A tracked list of known violations that can only get shorter — cost: one more file in each repository. The audit list on the restructure issue does the same work.
+
+**Architect rulings** ([comment 8286843666](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8286843666)):
+- Fork 1: a changed file that is shorter and still above the limit passes, and the review names it. Rejected: an exception each time, and a blocker until the file is under the limit.
+- Fork 2: for a React or Razor component, 60 lines counts the logic. Returned markup counts in the file only. Logic inside a markup expression is a finding. Rejected: markup included, and a second number for components.
+
+**Blazor:** The file limit changes from about 1000 lines to 400. The operator kept 400 and asked for a measurement first ([comment 8286831733](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8286831733)). The [measurement](https://github.com/jerrodtuck/vilya/issues/481#issuecomment-8287172421) does not show that 400 is wrong: 7.0 % of the C# files are above it. 16 of 57 measured Razor files are above 400, all in one repository; the Architect or the operator can set a different `.razor` value later.
+
+**Accepted cost:** The value 60 had no measurement when the operator decided it; the measurement of 2027-01-01 shows no stack where it is wrong. A large file can stay large for many PRs.
+
+**Evidence:** [#481](https://github.com/jerrodtuck/vilya/issues/481) (body, plan comment 8284872291, measurement comment 8285606357); base `a2b6b75206a271dfb5dedb6ebcd56c1113b7804e`. Not verified: no review has run on another repository, and the audit mode has not run.
+
+## 2027-01-01 — A `tests-only` merge under a grant goes ahead when it deploys; a migration still waits (#462)
+
+**Decision:** Under a grant with the merge part, a `tests-only` merge goes ahead also when it starts a production deploy. The row **Merge deploys to production** that is `yes`, blank or absent permits it. The new value `yes — never under a grant` makes each merge wait; only the operator sets it, and a seat never removes it. The earlier value `yes — allowed under a grant` acts as `yes`. A PR that changes a database schema or runs a data migration always waits. Each other production deploy stays a fixed gate. The merge note names the deploy, and the grant report lists these merges in their own group. Operator words: "Cover by default. Tests-only merges go ahead even if they deploy; migrations still wait" ([#462 comment 8274433895](https://github.com/jerrodtuck/vilya/issues/462#issuecomment-8274433895)). This entry has effect when the operator merges its PR.
+
+**Replaces:** section 4 of the Architect ruling of 2026-12-28 ([comment 8175885926](https://github.com/jerrodtuck/vilya/issues/462#issuecomment-8175885926)) and, in the 2026-12-29 entry (#462), "A merge that deploys to production waits for the operator" and "The fourth value is set for no repository". In the 2027-01-01 entry (#475), a blank row is still read as `yes`, but it no longer stops a `tests-only` merge.
+
+**Options considered:**
+1. **Covered by default** ← chosen.
+2. Keep the limit — cost: the merge part does nothing until the operator records an exception in each repository.
+3. A `deploy` word in the command — cost: one more word to remember.
+
+**Applied with #475:** the decision names `tests-only`, so a `local-smoke`, `live-only` or missing routing that deploys still waits. Where a merge does not deploy, each merge routing qualifies as #475 says.
+
+**This repository:** the row stays `yes`.
+
+**Accepted cost:** In each repository a production deploy can run with no person present. A code deploy can be reverted at the end of the grant; a data migration cannot.
+
+## 2027-01-01 — The merge part of an operator grant covers each merge routing (#475)
+
+**Decision:** A grant with the merge part covers a PR of each merge routing: `tests-only`, `local-smoke`, `live-only` and a missing routing. For `local-smoke`, the recorded smoke of the builder on its own stack is enough, and the operator looks after the merge. A `live-only` PR keeps `Refs` and its issue goes to Verifying. For a missing routing, the orchestrator records a routing first. Operator words: "change grant rules to cover all merges." (operator-direct in the Nenya orchestrator chat, 2027-01-01T05:51Z, relayed to this change; the same words are recorded on #475 from the iant orchestrator chat). This entry has effect when the operator merges its PR.
+
+**Replaces in the 2026-12-20 entry (#422):** the class limit `tests-only`, for a grant of each kind. That entry rejected "any routing" as option C. The standing merge authorization (#379) keeps its class limit.
+
+**Options considered:**
+1. Keep `tests-only` — cost: in a repository where most PRs are `local-smoke` or `live-only`, a grant merges almost nothing.
+2. `live-only` only after its live test passed before the merge, with a row that opts in for each repository (#475, options A and B) — cost: one more row for each repository, and narrower than the operator's words.
+3. **Each merge routing, with every other gate** ← chosen.
+
+**Unchanged:** the fixed gates, lab or host work, the row **Merge deploys to production** (blank is `yes`), and the operator turn for a PR that changes the merge rules, an authorization record or the grant rule.
+
+**Accepted cost:** Under a grant, no person looks at a `local-smoke` change before it merges, and a `live-only` change is on the default branch before its live check. A wrong change needs a revert or a second PR.
+
+## 2026-12-29 — `/vl-grant` is the command for the timed grant, and a merge that deploys waits (#462)
+
+**Decision:** A new skill, `vl-grant`, gives, shows and revokes a timed operator grant. The typed line of the operator is the grant message. Only the operator starts the skill. `all` counts only as a word of the typed command. On a host where the typed command has no measured form, the skill gives no grant. During a grant with the decision part, the Architect rules after a check of the grant issue, and a ruling clears no fixed gate and no merge limit. A merge that deploys to production waits for the operator, unless the Repo config row **Merge deploys to production** says otherwise. Architect ruling on #462 (comment 8175885926), asked for by the operator on 2026-12-28. Plan: comment 8188897051.
+
+**Options considered:**
+1. A section and an example message in each orchestrator entry — cost: the operator still does not see the grant in the skill list.
+2. A page on the site that builds the message — cost: no status and no revoke.
+3. **A skill** ← chosen.
+4. For a merge that deploys, no way to open it — cost: in a repository that deploys at each merge, the merge part does nothing.
+5. For a merge that deploys, no rule — cost: a merge deploys with no person present.
+
+**This repository:** the row is `yes`, because a merge to `master` deploys the site (measured, #462 comment 8175904770). The fourth value is set for no repository.
+
+**Measured (#462, 2026-12-29):** Claude Code desktop 2.1.358 and terminal 2.1.349 record a typed command in a form that a message, a paste, a peer message, a tool result and a summary do not have. The host refused a start by the model. Codex and Cursor are not verified.
+
+## 2026-12-28 — Night-shift is retired; the timed operator grant is the one way to do unattended work (#452, #451)
+
+**Decision:** Remove the night-shift flow: the skill `vl-night-shift`, its workflow and two templates, the canon section, the two `night-shift:*` label rows and label-script entries, and the site page. Unattended work uses the timed operator grant of #451 (`skills/vl-orch-codex/references/operator-grant.md`). Operator-direct on 2026-12-28, recorded in the body of #452. Plan: #452 comment 8156827253.
+
+**Options considered:**
+1. Keep night-shift beside the timed grant — cost: two unattended flows to maintain, and one of them had no use since July 2026.
+2. **Retire night-shift** ← chosen.
+
+**Kept:** `needs:plan`, `plan:ready`, `needs:decision`, the Planner flow and native blocked-by links.
+
+**History:** Closed issues, old changelog fragments, older entries of this file and the two retired specs keep their text. The evaluation scripts and their gate ids also stay, because they replay pinned old commits (#452 comment 8170437316 and the answer to it).
+
+**Accepted cost:** No scheduled job starts work. The operator must give a grant in an orchestrator chat. A product repository that copied the two templates keeps its copies until its own board removes them.
+
+**Ruled 2026-12-31:** `vl-update` removes the dead link of a retired skill after the pull (#452 comment 8274385987). Rejected: a manual step on each machine, and no change.
+
+**Open:** The operator decides the labels, the runner and the secret.
+
+## 2026-12-28 — A timed operator grant covers dispatch, PR acceptance, merge and decisions (#451)
+
+**Decision:** The operator can give one grant for a stated time in the orchestrator chat. The message names each part: dispatch, PR acceptance, merge, decisions. It ends at the stated time or at a revocation. A normal operator message does not end it. During a grant with the decision part, no decision waits for the operator. The orchestrator decides what it needs to continue. The Architect rules on direction and architecture decisions. The operator corrects at the end. The grant rule is one file, `skills/vl-orch-codex/references/operator-grant.md`. The merge limits stay in `/vl-merge-pr`. Operator-direct on 2026-12-28, recorded on #451: the body, the amendment (comment 8156650154) and the confirmation (comment 8156709527).
+
+**Replaces in the 2026-12-20 entry (#422), for a timed grant only:** the grant covered merge only; it ended at the next operator message; no record of it existed except the merge notes. A grant with no stated time keeps those three rules. The merge limits are unchanged, and a PR that changes the grant rule is now never covered.
+
+**Options considered:**
+1. Keep the #422 rule — cost: the operator's practice stays outside the written rule.
+2. A grant with no written limits — cost: no boundary for an irreversible action with no person present.
+3. An irreversible or direction fork waits for the operator as `needs:decision` — cost: work stops on that issue until the operator returns.
+4. **A timed grant with written limits, and the Architect rules on direction forks** ← chosen.
+
+**Additions of the Planner plan (comment 8156766282), not operator words:** the grant issue as the record and the report location; the session identity check; the 30 minutes for the Architect; the eligibility of an issue with no `plan:ready`. The Architect can change the first and third in review.
+
+**Accepted cost:** No person reviews a PR before a merge under a grant. Work that follows a corrected decision is done again.
+
+**Consequences:** On Claude Code a session reads its identity from `CLAUDE_CODE_SESSION_ID` and can read its own transcript file, so the rule requires both checks there. Codex and Cursor have no verified identity source; there the grant also ends when the session cannot quote it.
+
+**Not verified:** No actual grant has run. The identity and transcript reads were measured in one Claude Code worker session, not after a summary. `vl-arch` step 5 still says that the operator decides real forks; this change does not edit it.
+
+## 2026-12-27 — Go crucible: slice rules with a named source for each rule (#443)
+
+**Note, 2027-01-01 (#481):** The exemptions for a small command and for a protocol or single-purpose library no longer apply. See the entry of 2027-01-01 (#481).
+
+**Decision:** Add `vl-crucible-go` as the Go variant. Its slice rules are Vilya design intent. Each rule names its go.dev or golangci-lint source, or it is marked as a Vilya convention. The operator asked for the variant on 2026-12-27 (operator-direct, recorded in the body of #443). The Planner corrected the proposed rules in the plan on #443. The worker checked them against the sources on 2026-12-27.
+
+**Options considered:**
+1. Keep manual Go review with no variant — cost: no shared standard for a Go repo, and no review that names slice faults.
+2. **Add a Go variant that marks each rule as a Go rule or as a Vilya convention** — cost: one more skill and its listing and delivery checks; each rule needs a source check. ← chosen
+3. Give the seven proposed rules as Go rules — cost: lowest writing cost, but go.dev does not state five of them, so a finding would cite a Go rule that does not exist.
+4. Demand slices from each Go repo — cost: a small command and a protocol library get packages and layers that they do not need.
+
+**Why:** The source check changed these parts of the proposal and of the plan.
+- **Layer package names.** go.dev calls `util`, `common`, `misc`, `api`, `types` and `interfaces` meaningless names ([CodeReviewComments](https://go.dev/wiki/CodeReviewComments#package-names)). It does not name `handlers`, `services` or `models`. The layer-package finding is a Vilya convention.
+- **`internal/`.** The rule depends on the import path above the `internal` directory, not on the module ([internal packages](https://pkg.go.dev/cmd/go#hdr-Internal_packages)). So `internal/` at the module root does not separate slices, and `<feature>/internal/` does. The plan said "hides a package from other modules only"; the skill gives the path rule.
+- **Import cycles.** The spec makes them illegal ([spec](https://go.dev/ref/spec#Import_declarations)). A cycle is never a finding. The workaround package or interface is.
+- **Interfaces.** [CodeReviewComments](https://go.dev/wiki/CodeReviewComments#interfaces) puts an interface in the package that uses it. That page is a list of review comments, so the skill accepts a justified exception. An interface with one implementation is 🟠, not a blocker.
+- **`main`.** go.dev does not say that `main` holds no logic. [Organizing Go code](https://go.dev/blog/organizing-go-code) says that `package main` is often larger than other packages. The rule is a Vilya convention for a program with more than one feature.
+- **Package-level state.** go.dev does not prohibit globals. The guidance is a Vilya convention, and it is 🟡.
+- **Windows code.** `//go:build windows` is not the only correct form. A file name with the suffix `_windows.go` is an implicit constraint ([build constraints](https://pkg.go.dev/cmd/go#hdr-Build_constraints)). The plan named only the first form.
+- **Context.** The source says "most functions", and it documents two exceptions ([contexts](https://go.dev/wiki/CodeReviewComments#contexts), [Contexts and structs](https://go.dev/blog/context-and-structs)).
+- **Errors.** `%w`, `errors.Is` and `errors.As` are confirmed. The source also says when not to wrap: a wrapped error becomes part of the API ([Go 1.13 errors](https://go.dev/blog/go1.13-errors#whether-to-wrap)).
+- **Modules.** `./...` does not enter a directory with its own `go.mod` ([package patterns](https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns)). Each module is reviewed and checked as its own unit.
+- **Lint.** `depguard` checks imports against allow and deny lists for a file glob. It is not enabled by default, and with no rule it allows the standard library only ([golangci-lint](https://golangci-lint.run/docs/linters/configuration/)). The linter list names no linter for import cycles or layers. A missing lint rule alone is 🟠.
+- **Exemptions.** [Organizing a Go module](https://go.dev/doc/modules/layout) recommends one package for a basic command or library. So a small command, a protocol library and a generated package are exempt from the slice rules.
+
+Two more rules came from the trial review on real Go changes: a read of the files of another slice by path is a boundary fault, and a change to an existing legacy feature in a large `main` package is 🟡, not 🔴.
+
+**Consequences:** The core prompt and the severity contract stay byte-equal to the other variants, as in the entry of 2026-07-18 for #175. The SOLID examples, the non-negotiable examples, one line of the output order and the bar speak Go. The skill installs no tool and adds no Setup preset. A Go repo sets its own `Crucible variant` row through its own process. The brownfield clause blocks new boundary faults and demands no full rewrite.
+
+**Evidence:** [#443](https://github.com/jerrodtuck/vilya/issues/443) (body, plan comment 8123739819, trial summary); base `3bc8e8792692033c1e02797a59b4331528e7ccf8`; prior entries `2026-10-09 — General Python crucible with feature boundaries (#376)` and `2026-07-18 — Crucible variants: narrow the shared-core claim to core prompt + severity contract; stack-adapt the straggler examples (#175)`. The pages were read on 2026-12-27. Not verified: the `depguard` example was not run; the skill was not run on Codex or Cursor; no Go repo has adopted it.
+
 ## 2026-12-21 — One operator reset command returns a lab slot; a recovery record is optional on this host (#429)
 
 **Decision:** The operator resets a lab slot on this host with one elevated command, `Reset-LabSlot.ps1 -Slot 01|02 [-Force]`. The command restores the recorded baseline, deletes only the checkpoints below it, starts the VM, runs the standard verifier and releases the lease `Available` (new generation, empty token) only when each step passes. Otherwise the lease stays `Blocked` with no grant, and the operator can run it again. For slots on this host, the operator's own elevated run is the recovery authority; a recovery record and a hash pin are not necessary. The architect accepted each Planner recommendation (Q1 A, Q2 C, Q3 A, Q4 B, Q5 A, Q6 B) with four conditions, and the operator ruled "all recommended" (operator-direct, relayed on #429).

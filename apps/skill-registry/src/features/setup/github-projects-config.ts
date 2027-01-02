@@ -26,6 +26,12 @@ export interface GithubProjectsConfig {
   customComponentPolicy: string;
   /** Standing merge authorization row; empty means no row (no authorization). */
   mergeAuthorization: string;
+  /** Optional merge-limit row for a grant; `/vl-merge-pr` reads empty as `yes` (#462). */
+  mergeDeploysToProduction: string;
+  /** Optional other name for the local folder; empty means the default `local/` (#435). */
+  localFolder: string;
+  /** Optional `runs-on` labels for CI jobs; empty means not recorded, never guessed (#460). */
+  ciRunnerLabels: string;
   defaultBranch: string;
   statusOptions: StatusOptionIds;
   /** Raw Type field line from the native-fields block (may be empty). */
@@ -69,6 +75,9 @@ export function emptyConfig(): GithubProjectsConfig {
     componentBaseline: "",
     customComponentPolicy: "",
     mergeAuthorization: "",
+    mergeDeploysToProduction: "",
+    localFolder: "",
+    ciRunnerLabels: "",
     defaultBranch: "",
     statusOptions: { ...EMPTY_STATUS_OPTIONS },
     typeFieldLine: "",
@@ -103,6 +112,10 @@ export function mergeConfig(
     componentBaseline: overrides.componentBaseline?.trim() ?? parsed.componentBaseline,
     customComponentPolicy: overrides.customComponentPolicy?.trim() ?? parsed.customComponentPolicy,
     mergeAuthorization: overrides.mergeAuthorization?.trim() ?? parsed.mergeAuthorization,
+    mergeDeploysToProduction:
+      overrides.mergeDeploysToProduction?.trim() ?? parsed.mergeDeploysToProduction,
+    localFolder: overrides.localFolder?.trim() ?? parsed.localFolder,
+    ciRunnerLabels: overrides.ciRunnerLabels?.trim() ?? parsed.ciRunnerLabels,
     defaultBranch: pick(overrides.defaultBranch, parsed.defaultBranch),
     statusOptions: {
       todo: pick(statusOverrides?.todo, parsed.statusOptions.todo),
@@ -162,6 +175,9 @@ export function configChecklist(config: GithubProjectsConfig): ChecklistItem[] {
     item("componentBaseline", "Component baseline", config.componentBaseline),
     item("customComponentPolicy", "Custom component policy", config.customComponentPolicy),
     item("mergeAuthorization", "Merge authorization", config.mergeAuthorization),
+    item("mergeDeploysToProduction", "Merge deploys to production", config.mergeDeploysToProduction),
+    item("localFolder", "Local folder", config.localFolder),
+    item("ciRunnerLabels", "CI runner labels", config.ciRunnerLabels),
     item("defaultBranch", "Default branch", config.defaultBranch),
     item("status.todo", "Status · Todo", so.todo),
     item("status.inProgress", "Status · In Progress", so.inProgress),

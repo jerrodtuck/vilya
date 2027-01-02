@@ -1,6 +1,6 @@
 ---
 name: vl-crucible-ml
-description: Unusually strict, refactor-oriented code-quality review for Python ML/data projects — src-layout slice packages, import-linter boundary contracts, the notebook-promotion rule, outcome-oriented SOLID, serving/training separation, data-provenance guidance. Use for PR review, "crucible", or when enforcing slice structure on a Python ML/data repo. Install one crucible variant per repo, matched to its stack (siblings: vl-crucible-nextjs, vl-crucible-blazor).
+description: Unusually strict, refactor-oriented code-quality review for Python ML/data projects — src-layout slice packages, import-linter boundary contracts, the notebook-promotion rule, outcome-oriented SOLID, serving/training separation, data-provenance guidance. Use for PR review, "crucible", or when enforcing slice structure on a Python ML/data repo. Install one crucible variant per repo, matched to its stack.
 codex-support: "shared-compatible"
 codex-notes: "Unchanged ml architecture, quality and remediation contract; read and apply directly."
 codex-invocation: "$vl-crucible-ml"
@@ -28,16 +28,15 @@ Slash examples below name companion skills; in Codex use their $vl-* invocation
 or read/apply source. This does not activate another seat or expand authority.
 The shared procedure and quality bar below apply unchanged.
 
-Strict, **refactor-oriented** review of the current branch's changes. **Not a pass/fail gate** —
-every finding names a concrete refactor. Be **ambitious** about structure: hunt for code-judo moves
+Strict, **refactor-oriented** review of the current branch's changes. Every finding names a concrete
+refactor. Be **ambitious** about structure: hunt for code-judo moves
 that preserve behavior while making the implementation dramatically simpler.
 
 This is the **Python ML / data instance** of the crucible method. Across all variants the
 **byte-identical core** is the core prompt and the severity/reporting contract. Four pieces are
 **stack-tuned**: the two stack sections — *VSA for Python/ML* and *ML/data layer* — the examples
 in the SOLID and structural-non-negotiables rules, and the brownfield clause's examples (the rules
-are shared everywhere; the examples speak this stack's language). Siblings: `vl-crucible-blazor`,
-`vl-crucible-nextjs`, `vl-crucible-fastapi`, `vl-crucible-django`.
+are shared everywhere; the examples speak this stack's language).
 
 **Method lineage:** the crucible method is inspired by Cursor's "thermonuclear code review" prompt.
 
@@ -54,16 +53,19 @@ are shared everywhere; the examples speak this stack's language). Siblings: `vl-
 
 ### How to report — severity, then the refactor
 
-Do not emit a verdict. Emit **findings**, each tagged by severity and each carrying a concrete fix:
+The crucible gives findings and one result. It does not give a score. The callers use the result as a gate.
+Emit **findings**, each tagged by severity and each carrying a concrete fix:
 
-- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break. Merge waits.
+- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break.
 - 🟠 **Should-fix** — a visible dramatic simplification was missed, or spaghetti / branching grew.
 - 🟡 **Consider** — UI-layer guidance, modularity, legibility. Non-blocking; author's call.
 
 Each finding carries: **where** (file:line) · **the smell** · **why it costs later** · **the
 refactor** (the code-judo move — ideally deleting a branch/helper/mode rather than relocating it).
 
-Close with a **merge-readiness signal** — `Ready` · `Ready after blockers` · `Needs rework` — and
+If the change has migrations, apply the [rules for each stack with a database](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database).
+
+Close with a **merge-readiness signal**: one result from the [result table](../vl-handoff/references/code-structure.md#results). Add
 the **top 1–3 refactors by leverage** (biggest complexity delete first). The deliverable is the
 *direction of the refactor*, not a stamp.
 
@@ -87,9 +89,12 @@ and isolates what varies; fake SOLID just adds indirection.
 ### Structural non-negotiables (shared rules, stack-tuned examples)
 
 0. Prefer the solution that makes the code feel inevitable — delete whole branches/helpers/modes.
-1. Don't push a file from under ~400 to over ~400 lines without a strong reason — decompose first.
+1. Apply the [code structure rules](../vl-handoff/references/code-structure.md): vertical slices and size limits, from 2027-01-01.
    (When a slice module grows, split it into a subpackage by pipeline step — never into a god
    `utils.py`.)
+   One feature in one package or folder is a correct slice, so a small project needs no added layers.
+   A `Crucible variant` row with text other than the variant name is a finding for the orchestrator of that repository.
+   With the argument `audit`, run the audit mode of those rules and change nothing.
 2. No random spaghetti growth — special cases earn their own abstraction.
 3. Bias toward cleaning the design, not accepting "it works."
 4. Prefer direct, boring code over magic.
@@ -103,9 +108,9 @@ and isolates what varies; fake SOLID just adds indirection.
 
 Use three groups within the existing review method:
 
-1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
-2. **Advisory signals:** file growth, broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep approximate size guidance and justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
-3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. Keep the existing severity and concrete-refactor contract.
+1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Also enforce the file length and function length limits of the [code structure rules](../vl-handoff/references/code-structure.md); a reviewer can count them with no tool. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
+2. **Advisory signals:** broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
+3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. This is about all judgment other than the two size limits. Keep the existing severity and concrete-refactor contract.
 
 Run tools before broad cleanup. Baseline legacy debt by exact site/rule or source/target/reason; retain enforcement for new violations. Keep tests as source-scoped consumers, and forbid production imports of tests. Exclude generated output without hiding handwritten adapters or production graph paths. Treat generation parity, migration history and affected workflow evidence as separate gates.
 
@@ -195,6 +200,7 @@ and a **service phase** (a package other systems depend on). The blockers above 
 phase one's habits from poisoning phase two. In a repo that started as exploration and is being
 migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified code only**. Judge the diff, not the repo.
 - **Exploration-era code is legacy, not a regression** — flag it 🟡 as a *migration candidate*
   ("this touched `scripts/train_v2.py`; when you next own this, pull it into a `training` slice"),
@@ -269,14 +275,14 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 3. 🟠 Missed dramatic simplification
 4. 🟠 Spaghetti / branching growth
 5. 🔴/🟠 Type-contract problems (`Any` casts, unvalidated boundaries)
-6. 🟠 File-size / decomposition
+6. 🔴/🟠 File-size / decomposition
 7. 🟡 ML/data layer guidance
 8. 🟡 Legacy migration candidates (exploration-era code)
 9. **Merge-readiness signal + top refactors by leverage**
 
 ## The bar (refactor lens, not a rubber stamp)
 
-Correct behavior is not enough. Withhold `Ready` while any of these stand:
+Correct behavior is not enough. These are examples of 🔴 and 🟠 findings. The [result table](../vl-handoff/references/code-structure.md#results) gives their effect:
 
 - training logic reachable from the serving path
 - a clear structural / VSA regression in new or modified code
@@ -285,7 +291,7 @@ Correct behavior is not enough. Withhold `Ready` while any of these stand:
 - raw data mutated, or processed data not reproducible from code
 - a hand-edited generated stub
 - an obvious missed simplification on a visible path
-- an unjustified file-size explosion
+- a size blocker from the [code structure rules](../vl-handoff/references/code-structure.md)
 - slice logic in the shared kernel
 - **new** service-path work added to the flat exploration pile instead of a slice
 

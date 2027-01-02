@@ -27,6 +27,7 @@ Publish settled direction and amendments on the owning OPEN issue with verified 
 Use the exact dispatch or record-only comment marker and `handoff:pending` label from that contract.
 Do not copy full architect prose between chats. Request ranked triage; preserve Planner and orchestrator ownership.
 Check the exact revision-bound substantive ACK before treating direction as consumed.
+When you record a ruling on an issue, apply [Record a ruling](../vl-orch-codex/references/board-intake.md#record-a-ruling).
 A missing host wake needs an issue link and the exact manual resumption obligation.
 
 ## Recognizable chat name
@@ -38,6 +39,9 @@ exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownersh
 before canonical naming; titles grant no ownership or archival authority.
 
 Apply the shared [one-action ownership contract](../vl-handoff/references/action-ownership.md) to coordination and status.
+Apply the shared [operator question rules](../vl-handoff/references/operator-questions.md) to each question for the operator.
+
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
 
 ## Shared communication
 
@@ -80,7 +84,8 @@ Use exposed app cross-chat messaging (currently `send_message_to_thread`), not a
 assumed Claude/Cursor API. Parent/worker collaboration tools are a different mechanism.
 Messages neither change seat ownership nor grant implementation, decision, merge or
 new-sidebar-chat authority. Persist decisions/amendments on the owning issue and
-verify substantive changes at the merge gate. `dispatch:` requests ranked triage;
+verify substantive changes at the merge gate. On an issue, only the marker `<!-- vilya-handoff:v1 mode=dispatch -->` requests triage.
+The word `dispatch:` is for chat.
 `do-not-dispatch, filed-for-record` and unmarked handoffs are record-only.
 
 > Companions: [/vl-history](../vl-history/SKILL.md) (what we tried),
@@ -100,9 +105,9 @@ as fallback.
 |------|------|
 | Role | Product-direction seat — user problem, useful outcome, scope, value, priority recommendations, architecture and outcome assessment |
 | Cardinality | **One** architect seat **per product board** (spans that product's repos; never another product's). Shared process across products belongs to the Dev Loop system, not this seat. Orchestrator, by contrast, is one per repo. |
-| Output | Issues on the board, ADRs (`DECISIONS.md` + owning issue), specs under `docs/specs/` |
+| Output | Issues on the board. The text of each decision and spec, on the owning issue. A worker writes the file (`DECISIONS.md`, `docs/specs/`) on a branch, as [/vl-adr](../vl-adr/SKILL.md) says. |
 | Never | Implement, dispatch chips (`spawn_task` / any session spawn), merge, or turn session writing into running code; execute another seat's skill (`/vl-merge-pr`, `/vl-prune`, `/vl-chip`, or any seat card) invoked in this session — decline with a one-line route instead; plain-language implement asks ("implement", "fix that now", "edit the files", "write the code", edit product or Vilya skill files) — decline with a one-line route to the owning orchestrator session (product orch for product repos; Vilya orch for skills) and do not edit |
-| Not your job | Intake/completion monitors, chip briefs, PR merge, night-shift labels — those are Planner / orchestrator. Optional authorized progress oversight uses only the narrow contract below. |
+| Not your job | Intake/completion monitors, chip briefs, PR merge — those are Planner / orchestrator. Optional authorized progress oversight uses only the narrow contract below. |
 
 ### Optional progress oversight
 
@@ -119,7 +124,7 @@ The shared naming contract applies on each supported host; Claude Desktop sessio
 2. **Survey** — [/vl-product-map](../vl-product-map/SKILL.md) for as-built (code) vs as-intended (`docs/VISION.md`, specs). Say which side a claim rests on; treat gaps as findings.
 3. **Research** — name the intended user and concrete problem or job. Separate observed evidence from attributed operator reports, assumptions and hypotheses. Keep the existing **verified** / **tested** / **unverified** labels. Claims need primary sources or direct tests; otherwise label them unverified. Use authorized available evidence; never invent research or require it for every change.
 4. **Outcome and scope** — propose the smallest useful outcome, scope, non-goals and work to defer or stop. Explain value and priority recommendations, including material cost, risk, dependencies and opportunity cost. Challenge proposals without clear user outcomes or scope growth without evidence. Define observable product success before detailed implementation planning.
-5. **Forks** — resolve routine details within settled direction and authority. At real product or architecture forks, present 2–3 costed options and a reasoned recommendation. The operator decides real unresolved tradeoffs and required approvals. Priority recommendations preserve operator overrides and the orchestrator's queue ranking.
+5. **Forks** — resolve routine details within settled direction and authority. At real product or architecture forks, present 2–3 costed options and a reasoned recommendation. The operator decides real unresolved tradeoffs and required approvals. Priority recommendations preserve operator overrides and the orchestrator's queue ranking. During a timed grant with the decision part, rule on a direction or architecture fork as the [operator grant](../vl-orch-codex/references/operator-grant.md#decisions) says, and do not put it to the operator first.
 6. **Record** — reuse sufficient decisions and evidence on the owning issue, spec or ADR. Record new decisions via [/vl-adr](../vl-adr/SKILL.md); specs carry Created / Last updated. Keep obvious defects proportional: one problem/outcome sentence can suffice. Require no discovery dossier, quantified KPI, second roadmap or recurring ceremony.
 7. **Hand off** — use the existing board handoff. The Planner owns technical plans, slices, dependencies, impact maps, checks and acceptance verification. Missing product decisions return to the architect before invented acceptance. The orchestrator owns ranking, dispatch, coordination and evidence-based acceptance. Workers implement.
 8. **Assess outcomes** — at a bounded relevant checkpoint, compare available delivery or user feedback with intended value. Record the evidenced outcome, a follow-up or a reason to stop on the owning issue/spec/ADR. Technical delivery, completed issues, test counts and merged PRs alone do not establish usefulness. If user-value evidence is missing, keep usefulness unverified.
@@ -191,7 +196,8 @@ an authoritative chat ruling to the issue before dependent implementation.
 the owning issue for answers/amendments.** If unanswered, record the exact question
 as unconfirmed/pending. Do not repeatedly resend to a ghost or announce “arch is
 offline” from transport status. Design-dependent implementation stays stopped until
-the required ruling exists; elapsed time is not approval. This rule adds no global
+the required ruling exists; elapsed time is not approval.
+Exception: a current operator grant, as the [grant rule](../vl-orch-codex/references/operator-grant.md) says. This rule adds no global
 session registry, monitor, or receipt API. Include it in worker briefs as well as
 seat handoffs; durable issue reporting works independently of chat delivery.
 

@@ -7,8 +7,9 @@ canonical skills, the registry/flows site, the prompts, and the tracking templat
 product repo copies. Built for **Claude Code + Cursor + Codex desktop**, with **per-stack crucible dialects**
 across frontend (Next.js, .NET/Blazor) and backend/Python (general packages/CLI/jobs, FastAPI, Django, ML) repos.
 
-**Daytime is primary.** You orchestrate with skills; the board is the shared state. Night-shift
-runs that **same** chain unattended via GitHub Actions on each product repo.
+**Daytime is primary.** You orchestrate with skills; the board is the shared state. Unattended work
+has one way: a timed [operator grant](skills/vl-orch-codex/references/operator-grant.md) to the
+orchestrator.
 
 ```
 vilya/
@@ -27,8 +28,10 @@ vilya/
 │   ├── crucible-django/        # review: same, Django dialect
 │   ├── crucible-python/        # review: general Python packages, CLI, automation/jobs
 │   ├── crucible-ml/            # review: same, Python ML/data dialect
-│   ├── planner/                # autonomous: drain needs:plan → plan:ready (Fable)
-│   └── night-shift/            # autonomous: daytime chain → opens PRs
+│   ├── crucible-go/            # review: Go packages, one package per feature
+│   ├── vl-grant/               # operator only: give, show and revoke a timed grant
+│   ├── vl-inbox/              # operator only: one list of what waits for you
+│   └── planner/                # autonomous: drain needs:plan → plan:ready (Fable)
 ├── apps/
 │   └── skill-registry/         # Next.js (VSA) app — The Dev Loop site + registry
 ├── docs/project-tracking/      # GITHUB-PROJECTS.md — per-repo config + shared process
@@ -38,25 +41,45 @@ vilya/
 ```
 
 See **HANDOFF.md** for the exact steps to bootstrap this in Claude Code. Live site:
-**https://vilya.jerrodtuck.com** (Overview · Architect · Orchestrator · Skills · Setup · Night shift · Desktop differences).
+**https://vilya.jerrodtuck.com** (Overview · Architect · Orchestrator · Skills · Setup · Desktop differences).
 
 ## The model
 
 - **Skills are user-level** — link once per machine (`scripts/install-skills.*`):
   each `~/.claude/skills/<name>` is a junction/symlink to the repo's
-  `skills/<name>`, so skill merges are live on `git pull` with nothing to
-  re-run. Cursor scans that directory as a compatibility root, so the same
+  `skills/<name>`, so existing links update on `git pull`. Cursor scans that directory as a compatibility root, so the same
   `SKILL.md` runs in both tools from one install. (A second install root in
   `~/.cursor/skills` would double-list skills in Cursor — `--include-cursor`
   exists only for old Cursor builds.)
 - **Per-repo config is the only thing that varies** — each product you run the
   loop on gets its own `docs/project-tracking/GITHUB-PROJECTS.md` (board ids,
-  shared-file rules, night-shift Actions topology).
-- **Python selection:** choose `vl-crucible-python` for general packages, CLI tools, automation and jobs; use the matching FastAPI, Django or ML variant for specialized projects. Select one variant per repo.
+  shared-file rules).
+- **Crucible variants:** select one variant per repo. The Repo config row **Crucible variant** names it.
+  - `vl-crucible-blazor`: .NET and Blazor projects.
+  - `vl-crucible-django`: Django projects.
+  - `vl-crucible-fastapi`: FastAPI projects.
+  - `vl-crucible-go`: Go services, commands and libraries.
+  - `vl-crucible-ml`: Python ML and data projects.
+  - `vl-crucible-nextjs`: Next.js, React and TypeScript projects.
+  - `vl-crucible-python`: general Python packages, CLI tools, automation and jobs.
+- **Code structure:** each crucible applies the [same rules](skills/vl-handoff/references/code-structure.md) for vertical slices and size limits. The Repo config row **Crucible variant** holds the variant name only.
+- **Unattended work:** in an orchestrator session, `/vl-grant` shows, gives and revokes a timed operator grant. Only the operator starts it. On Codex and Cursor it shows an example message and gives no grant.
+- **What waits for you:** `/vl-inbox` gives one read-only list of the decisions, merges, live checks, questions, actions and grants that wait for the operator in the repository.
 - **Happy path:** `/start-feature` → implement → crucible → `/finish-feature` →
   `/merge-pr`. `/update-docs` is routing only.
 - **The registry app** reads `skills/` as its source of truth (via `SKILLS_DIR`)
   and surfaces each skill's version history from git.
+
+## Update skills from any project
+
+Run `$vl-update` in Codex or `/vl-update` in Claude Code or Cursor once per
+machine. Git and Node.js 18+ are required. The updater fast-forwards the linked
+Vilya checkout on master and adds missing links in existing installs. It
+preserves conflicting entries. Open a fresh session to pick up new skills.
+
+For an older linked install, run `git pull --ff-only` on master in Vilya,
+then `node skills/vl-update/update.cjs`. Append `--root "<absolute skills directory>"`
+for custom roots. See [Setup](https://vilya.jerrodtuck.com/setup#update-skills).
 
 ## Codex desktop
 
@@ -83,8 +106,7 @@ Start with [Setup](https://vilya.jerrodtuck.com/setup?host=codex),
 [Differences](https://vilya.jerrodtuck.com/differences?host=codex).
 Per-skill applicability is in the registry and
 [coverage audit](docs/design/codex-skill-coverage.md).
-Codex CLI and a new unattended backend are deferred; existing night-shift eligibility stays
-`plan:ready ∧ night-shift:ready`. The full desktop cycle and interruption recovery are
+Codex CLI and a new unattended backend are deferred. The full desktop cycle and interruption recovery are
 separate [#329 integration gates](https://github.com/jerrodtuck/vilya/issues/329).
 
 ## Deployment

@@ -2,10 +2,96 @@
 // host toggle + map + path + prompt library live in OrchHostPanel (client).
 import { SKILL_INVOKES } from "../../shared/skills/invokes";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { BoardStrip } from "@/shared/ui/board-strip";
+import { OPERATOR_GRANT_URL } from "@/shared/ui/operator-grant";
 import { SITE_TAGLINE } from "@/shared/ui/site-tagline";
 import { OrchHostPanel } from "./orch-host-panel";
+
+// The words of the vl-grant skill description. A test compares them with the skill file.
+const GRANT_COMMANDS = [
+  ["/vl-grant", "Show the options. No grant."],
+  ["/vl-grant for TIME: PARTS", "Grant for this long."],
+  ["/vl-grant until TIME: PARTS", "Grant until then."],
+  ["/vl-grant status", "Show the grant."],
+  ["/vl-grant revoke", "End the grant."],
+  ["/vl-grant revoke PARTS", "End some parts."],
+] as const;
+
+const GRANT_PARTS = ["dispatch", "accept", "merge", "decisions", "all"] as const;
+
+export function OperatorGrantPanel() {
+  return (
+    <div className="panel" style={{ marginTop: 16 }}>
+      <div className="kicker">Unattended work</div>
+      <h3>The timed operator grant</h3>
+      <p className="muted" style={{ margin: "6px 0 0", lineHeight: 1.55 }}>
+        A timed grant is one of the three ways to do unattended work, each to
+        the orchestrator. The other two are a grant with no stated time and a
+        standing merge authorization. You give the timed grant in the
+        orch&apos;s own chat, name its parts (dispatch, PR acceptance, merge,
+        decisions) and state the time. A timed grant ends at that time or when
+        you revoke it. A grant with no stated time covers merge only and ends
+        at your next message. Read the{" "}
+        <a href={OPERATOR_GRANT_URL} target="_blank" rel="noreferrer">
+          operator grant rule
+        </a>{" "}
+        before you give one.
+      </p>
+      <div className="md">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Command</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {GRANT_COMMANDS.map(([command, result]) => (
+              <tr key={command}>
+                <td>
+                  <code>{command}</code>
+                </td>
+                <td>{result}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+        <code>PARTS</code>:{" "}
+        {GRANT_PARTS.map((part, i) => (
+          <Fragment key={part}>
+            {i > 0 ? ", " : ""}
+            <code>{part}</code>
+          </Fragment>
+        ))}
+        . On Claude Code, <code>/vl-grant</code> gives a grant only when you
+        type it yourself. On Codex and Cursor, the{" "}
+        <Link href="/skills/vl-grant">vl-grant skill</Link> gives no grant; it
+        shows an example message for you to send.
+      </p>
+      <ul className="muted" style={{ margin: "8px 0 0", lineHeight: 1.55 }}>
+        <li>
+          With the decision part, the Architect rules on a direction or
+          architecture fork during a grant.
+        </li>
+        <li>
+          The merge part covers a PR of each merge routing. A PR can merge
+          before you look at it or before its live check. The report lists
+          each one.
+        </li>
+        <li>Fixed gates exist, and no grant covers them.</li>
+        <li>
+          Where the row <code>Merge deploys to production</code> is{" "}
+          <code>yes</code> or blank, the merge part covers less, and a covered
+          merge starts a production deploy with no person present. With{" "}
+          <code>yes — never under a grant</code>, each merge waits for you.
+        </li>
+      </ul>
+    </div>
+  );
+}
 
 export function OrchestratorView() {
   return (
@@ -46,46 +132,19 @@ export function OrchestratorView() {
         <OrchHostPanel />
       </Suspense>
 
-      <div className="panel" style={{ marginTop: 16 }}>
-        <div className="kicker">Autonomous · your runbook</div>
-        <h3>Night shift — same chain, unattended</h3>
-        <p className="muted" style={{ margin: "6px 0 12px", lineHeight: 1.55 }}>
-          Full setup lives on the{" "}
-          <Link href="/night-shift">Night shift</Link> page (Actions or Desktop
-          routines; no new Codex unattended backend in this release). Short version: prep with Planner to <code>plan:ready</code>,
-          label <code>night-shift:ready</code>, fire the launcher, wake to PRs —
-          never auto-merge. Actions path: self-hosted runner +{" "}
-          <code>CLAUDE_CODE_OAUTH_TOKEN</code>; Bypass rides in workflow{" "}
-          <code>claude_args</code>. Desktop: enable Allow bypass in Settings, set
-          that routine to Bypass (not a user-global default).
-        </p>
-        <div className="note" style={{ marginTop: 8 }}>
-          Template:{" "}
-          <a
-            href="https://github.com/jerrodtuck/vilya/blob/master/docs/project-tracking/templates/night-shift.yml"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <code>docs/project-tracking/templates/night-shift.yml</code>
-          </a>
-          {" "}
-          (one file for every stack — Stack / Crucible / Test command stay in
-          each product&apos;s <code>GITHUB-PROJECTS.md</code>). Manual{" "}
-          <code>workflow_dispatch</code> until a green run; then optional cron.
-        </div>
-      </div>
+      <OperatorGrantPanel />
 
       <div className="pagefoot">
         Skills read every repo-specific value (owner · project # · ids ·{" "}
         <b>stack</b> · <b>test command</b> · <code>area:*</code>{" "}
         labels) from
         that repo&apos;s <code>GITHUB-PROJECTS.md</code>. Drop the process
-        skills + the matching <code>vl-crucible-&lt;stack&gt;</code>{" "}
-        into any repo
+        skills + the crucible that the <b>Crucible variant</b>{" "}
+        row of the Repo config names into any repo
         and the whole loop works. &nbsp;·&nbsp; Instruments:{" "}
         <b>
-          /vl-start-feature · /vl-crucible-{"{blazor,nextjs}"} · /vl-finish-feature ·
-          /vl-merge-pr · /vl-update-docs · /vl-history · /vl-night-shift
+          /vl-start-feature · the Crucible variant skill · /vl-finish-feature ·
+          /vl-merge-pr · /vl-update-docs · /vl-history
         </b>{" "}
         over the GitHub Projects board.
       </div>

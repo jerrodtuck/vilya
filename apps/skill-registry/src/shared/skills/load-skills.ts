@@ -31,6 +31,13 @@ export function getSkillRaw(slug: string): string | null {
   return fs.readFileSync(filePath, "utf8");
 }
 
+/** A verbatim file from a skill's `references/` folder, or null if it is absent. */
+export function getSkillReferenceRaw(slug: string, fileName: string): string | null {
+  const filePath = path.join(SKILLS_DIR, slug, "references", path.basename(fileName));
+  if (!fs.existsSync(filePath)) return null;
+  return fs.readFileSync(filePath, "utf8");
+}
+
 export function loadSkill(slug: string): Skill | null {
   const filePath = path.join(SKILLS_DIR, slug, "SKILL.md");
   if (!fs.existsSync(filePath)) return null;

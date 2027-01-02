@@ -35,21 +35,11 @@ gh project field-list <n> --owner <owner> --format json \\
 const POINTER_HEADER = `# GitHub Projects — repo config
 
 > **Config only.** Process — the daytime/chip chains, labels model, PR + merge
-> conventions, night-shift — is canonical in Vilya:
+> conventions — is canonical in Vilya:
 > \`docs/project-tracking/GITHUB-PROJECTS.md\` in the \`jerrodtuck/vilya\` repo,
 > described at https://vilya.jerrodtuck.com/setup. Skills read **config** from this
 > file and process from their own \`SKILL.md\`. Do not add process prose here — it
 > goes stale.`;
-
-const NIGHT_SHIFT_NOTE = `### Night-shift (per-repo)
-
-Only if this repo runs the overnight loop: generate \`.github/workflows/night-shift.yml\`
-at https://vilya.jerrodtuck.com/night-shift#generate-workflow (repo + \`claude.exe\`
-path), or copy Vilya's \`docs/project-tracking/templates/night-shift.yml\`. Register a
-self-hosted runner on this repo (labels \`self-hosted\`, \`windows\`) and set secret
-\`CLAUDE_CODE_OAUTH_TOKEN\` (\`claude setup-token\`). **Stack**, **Crucible variant**,
-and **Test command** in this file are what the skill uses — no per-stack workflow
-fork. Eligibility and guardrails are process — see the canon above.`;
 
 function orPlaceholder(value: string, placeholder: string): string {
   const t = value.trim();
@@ -154,6 +144,24 @@ function buildConfigSections(config: GithubProjectsConfig): string {
       config.mergeAuthorization.trim(),
       "optional; `none`, or the PR class plus a link to the operator-decided dated entry in this repo's `docs/DECISIONS.md` (see `/vl-merge-pr` Standing merge authorization); blank or `none` means no authorization",
     ],
+    // A blank row stays blank: regeneration must not record that a merge does not deploy.
+    [
+      "**Merge deploys to production**",
+      config.mergeDeploysToProduction.trim(),
+      "optional; `no`, `yes`, or `yes — never under a grant`, which only the operator sets (see `/vl-merge-pr` Temporary operator grant); blank or no row is treated as `yes`",
+    ],
+    // An empty cell means the default folder name; regeneration must not write one.
+    [
+      "**Local folder**",
+      config.localFolder.trim() === "" ? "" : codeValue(config.localFolder, ""),
+      "optional; another name for the folder of local files that do not belong in git; blank or no row means `local/` (see the local files rule in `vl-handoff`)",
+    ],
+    // An empty cell means not recorded; regeneration must not guess a runner label.
+    [
+      "**CI runner labels**",
+      config.ciRunnerLabels.trim() === "" ? "" : codeValue(config.ciRunnerLabels, ""),
+      "optional; the `runs-on` labels for a private repository, for example `self-hosted, windows`; a public repository writes `hosted (public repository)` (see the CI runner rule in `vl-handoff`)",
+    ],
     [
       "Default branch",
       backtick(orPlaceholder(config.defaultBranch, PLACEHOLDER.defaultBranch)),
@@ -218,8 +226,6 @@ export function generateSlim(config: GithubProjectsConfig): string {
     POINTER_HEADER,
     "",
     buildConfigSections(config),
-    "",
-    NIGHT_SHIFT_NOTE,
   ];
   return `${parts.join("\n").trimEnd()}\n`;
 }

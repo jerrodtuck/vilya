@@ -21,6 +21,12 @@ describe("Codex differences host view", () => {
     const html = renderToStaticMarkup(<HostPanel />);
     for (const value of ["Settings → Worktrees", "disable automatic deletion", "newest 15 managed worktrees", "2026-10-03", "installed setting has not been verified", "pinned or in-progress chats", "permanent worktrees", "associated chat", "recovery snapshot", "restoration", "#worktree-cleanup", "$vl-prune", "authorized close-out", "list_artifacts", "archive_worktree", "restore_worktree", "ignored files separately", "returned artifact state", "does not prove its assigned attachment was removed", "Do not substitute raw filesystem deletion"]) expect(html).toContain(value);
   });
+  it("keeps only the host tabs in the sticky bar (#469)", () => {
+    const html = renderToStaticMarkup(<HostPanel />);
+    const bar = /<div class="diff-host-bar"[^>]*>(<div class="toggle"[\s\S]*?<\/div>)<\/div>/.exec(html);
+    expect(bar?.[1]).toContain("<button");
+    expect(html.slice(bar!.index + bar![0].length)).toMatch(/^<p class="muted diff-host-objective">/);
+  });
   it.each(["cc", "cursor"])("preserves the %s matrix/path", host => {
     current.host = host;
     const html = renderToStaticMarkup(<HostPanel />);

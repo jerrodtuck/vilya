@@ -30,7 +30,7 @@ describe("fresh dispatch and recovery teaching", () => {
     expect(skill).toContain("raw SKILL.md download is manifest-only");
     expect(skill).toContain("target product repository cwd");
   });
-  it.each(["vl-chip", "vl-orch-claude", "vl-orch-cursor", "vl-orch-codex", "vl-start-feature", "vl-cursor-handoff", "vl-night-shift"])("%s carries pre-mutation fail-closed checks", seat => {
+  it.each(["vl-chip", "vl-orch-claude", "vl-orch-cursor", "vl-orch-codex", "vl-start-feature", "vl-cursor-handoff"])("%s carries pre-mutation fail-closed checks", seat => {
     const text=read(`skills/${seat}/SKILL.md`);
     expect(text).toMatch(/OPEN/);
     expect(text).toMatch(/checkout creation|creating a checkout/);
@@ -51,11 +51,5 @@ describe("fresh dispatch and recovery teaching", () => {
       expect(item.text).toContain("wrong identity, auth or network failure");
       expect(item.text).toContain("not a later worker HEAD");
     }
-  });
-  it("unattended baked prompt keeps the OPEN check before the execution reminder", () => {
-    const text=read("docs/project-tracking/templates/night-shift.yml");
-    expect(text).toContain("checkout creation or spawn");
-    expect(text).toContain("identity and OPEN read");
-    expect(text).toContain("never replace original-start with HEAD");
   });
 });

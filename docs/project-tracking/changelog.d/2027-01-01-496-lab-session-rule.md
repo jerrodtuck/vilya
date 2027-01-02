@@ -1,0 +1,4 @@
+- **The lab session has one rule file (#496):**
+  - `vl-lab` says how a lab session works: the main clone, the default branch, no commit, `local/lab/<run>/`, and a result comment on the issue.
+  - A run for an open PR uses a separate `pr-<n>` checkout at the head SHA of the ask.
+  - The orchestrator's ask gives the operator one text to paste.

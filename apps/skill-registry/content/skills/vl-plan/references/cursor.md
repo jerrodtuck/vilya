@@ -25,14 +25,11 @@ If capability is missing, report the issue and exact manual resumption obligatio
 Never monitor the Planner's own process, kickoff or completion. The orch owns completion and parked-worker watches.
 Never use Projects/GraphQL on the hot path. Verify effective source, board, marker and pending ACK before blaming the monitor.
 
-## Daytime vs night-shift
+## Planning gate
 
-| Mode | Gate |
-|------|------|
-| **Daytime chip** | May proceed **without** `plan:ready` when the issue is already clear (attended judgment). Use this loop when scope, verify plan, or forks need a planning pass. |
-| **Night-shift** | Requires `plan:ready` ∧ `night-shift:ready` ∧ not `needs:decision` ∧ not epic. Unattended does not skip planning. Prep: enqueue `needs:plan` → drain here → operator labels `night-shift:ready`. |
-
-`night-shift:ready` is night-shift ownership. Planner never applies it.
+A daytime chip may proceed **without** `plan:ready` when the issue is already clear (attended judgment).
+Use this loop when scope, verify plan, or forks need a planning pass.
+Under a timed grant, the [operator grant](../../vl-orch-codex/references/operator-grant.md#dispatch) sets the eligibility.
 
 
 ## Handoff
@@ -42,4 +39,4 @@ Do not borrow Claude or Codex tool names. Use durable issue evidence if transpor
 Hand the settled kickoff and verification plan to the owning orch.
 Preserve exact identities, pins, ownership, repair ledger and remaining obligations.
 Use [vl-handoff](../../vl-handoff/SKILL.md) before recommending fresh chat.
-Retain Cursor's existing daytime and unattended eligibility and review rules.
+Retain Cursor's existing daytime eligibility and review rules.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { categorize, levelOf, stackOf } from "./meta";
+import { categorize, invocationOf, levelOf, stackOf } from "./meta";
+import { loadSkill } from "./load-skills";
 import type { Skill } from "./types";
 
 const skill = (frontmatter: Skill["frontmatter"]): Skill => ({
@@ -27,7 +28,6 @@ describe("categorize", () => {
   it("buckets vl-* slugs into review / autonomous / recall / process", () => {
     expect(categorize("vl-crucible-python")).toBe("review");
     expect(categorize("vl-crucible-nextjs")).toBe("review");
-    expect(categorize("vl-night-shift")).toBe("autonomous");
     expect(categorize("vl-plan")).toBe("autonomous");
     expect(categorize("vl-history")).toBe("recall");
     expect(categorize("vl-product-map")).toBe("recall");
@@ -39,6 +39,26 @@ describe("categorize", () => {
   });
 });
 
+describe("vl-grant listing (#462)", () => {
+  // Failure prevented: the site lists the grant skill as one that a model can start.
+  it("is a process skill that only the operator starts", () => {
+    expect(categorize("vl-grant")).toBe("process");
+    expect(
+      invocationOf({ ...skill({ "disable-model-invocation": true }), slug: "vl-grant" })
+    ).toBe("manual only");
+  });
+});
+
+describe("vl-inbox listing (#476)", () => {
+  // Failure prevented: the site lists the skill as one that a model can start.
+  it("is a process skill that only the operator starts", () => {
+    const listed = loadSkill("vl-inbox");
+    expect(listed).not.toBeNull();
+    expect(categorize("vl-inbox")).toBe("process");
+    expect(invocationOf(listed!)).toBe("manual only");
+  });
+});
+
 describe("stackOf", () => {
   it("names every crucible dialect's stack", () => {
     expect(stackOf("vl-crucible-blazor")).toBe("Blazor / .NET");
@@ -47,6 +67,7 @@ describe("stackOf", () => {
     expect(stackOf("vl-crucible-django")).toBe("Django / Python");
     expect(stackOf("vl-crucible-python")).toBe("General Python");
     expect(stackOf("vl-crucible-ml")).toBe("Python ML / Data");
+    expect(stackOf("vl-crucible-go")).toBe("Go");
   });
 
   it("falls back to any stack for process skills", () => {

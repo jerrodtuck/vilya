@@ -31,6 +31,8 @@ try {
     if ($result) { $result | Select-Object RunId,TestExitCode,ExitCode,Export,Cleanup,Clean; exit $result.ExitCode }
     exit 0
 } catch {
+    # The path refusal holds only the measured length and the limit, so the caller gets it as it is (#427).
+    if (([string]$_.Exception.Message).StartsWith('Artifacts path refused:')) { Write-Error -Message $_.Exception.Message -ErrorId TestVmArtifactsPathRefused; exit 1 }
     $class=$_.Exception.GetType().Name
     if($class -notin @('RuntimeException','MethodInvocationException','ParameterBindingException','CommandNotFoundException','InvalidOperationException')){$class='Other'}
     $code=Get-TestVmFailureCode $_.Exception

@@ -1,6 +1,6 @@
 ---
 name: vl-crucible-blazor
-description: Unusually strict, refactor-oriented code-quality review for .NET / Blazor projects — vertical-slice architecture, outcome-oriented SOLID, structural simplification, Blazor component-layer guidance. Use for PR review, "crucible", or when enforcing VSA on a Blazor/.NET repo. Install one crucible variant per repo, matched to its stack (sibling: vl-crucible-nextjs).
+description: Unusually strict, refactor-oriented code-quality review for .NET / Blazor projects — vertical-slice architecture, outcome-oriented SOLID, structural simplification, Blazor component-layer guidance. Use for PR review, "crucible", or when enforcing VSA on a Blazor/.NET repo. Install one crucible variant per repo, matched to its stack.
 codex-support: "shared-compatible"
 codex-notes: "Unchanged blazor architecture, quality and remediation contract; read and apply directly."
 codex-invocation: "$vl-crucible-blazor"
@@ -28,16 +28,15 @@ Slash examples below name companion skills; in Codex use their $vl-* invocation
 or read/apply source. This does not activate another seat or expand authority.
 The shared procedure and quality bar below apply unchanged.
 
-Strict, **refactor-oriented** review of the current branch's changes. **Not a pass/fail gate** —
-every finding names a concrete refactor. Be **ambitious** about structure: hunt for code-judo moves
+Strict, **refactor-oriented** review of the current branch's changes. Every finding names a concrete
+refactor. Be **ambitious** about structure: hunt for code-judo moves
 that preserve behavior while making the implementation dramatically simpler.
 
 This is the **Blazor / .NET instance** of the crucible method. Across all variants the
 **byte-identical core** is the core prompt and the severity/reporting contract. Four pieces are
 **stack-tuned**: the two stack sections — *VSA for .NET* and *Blazor UI layer* — the examples in
 the SOLID and structural-non-negotiables rules, and the brownfield clause's examples (the rules
-are shared everywhere; the examples speak this stack's language). Siblings: `vl-crucible-nextjs`,
-`vl-crucible-fastapi`, `vl-crucible-django`, `vl-crucible-ml`.
+are shared everywhere; the examples speak this stack's language).
 
 **Method lineage:** the crucible method is inspired by Cursor's "thermonuclear code review" prompt.
 
@@ -54,16 +53,19 @@ are shared everywhere; the examples speak this stack's language). Siblings: `vl-
 
 ### How to report — severity, then the refactor
 
-Do not emit a verdict. Emit **findings**, each tagged by severity and each carrying a concrete fix:
+The crucible gives findings and one result. It does not give a score. The callers use the result as a gate.
+Emit **findings**, each tagged by severity and each carrying a concrete fix:
 
-- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break. Merge waits.
+- 🔴 **Blocker** — structural / VSA regression, or a boundary / type-contract break.
 - 🟠 **Should-fix** — a visible dramatic simplification was missed, or spaghetti / branching grew.
 - 🟡 **Consider** — UI-layer guidance, modularity, legibility. Non-blocking; author's call.
 
 Each finding carries: **where** (file:line) · **the smell** · **why it costs later** · **the
 refactor** (the code-judo move — ideally deleting a branch/helper/mode rather than relocating it).
 
-Close with a **merge-readiness signal** — `Ready` · `Ready after blockers` · `Needs rework` — and
+If the change has migrations, apply the [rules for each stack with a database](../vl-handoff/references/code-structure.md#rules-for-each-stack-with-a-database).
+
+Close with a **merge-readiness signal**: one result from the [result table](../vl-handoff/references/code-structure.md#results). Add
 the **top 1–3 refactors by leverage** (biggest complexity delete first). The deliverable is the
 *direction of the refactor*, not a stamp.
 
@@ -86,7 +88,11 @@ isolates what varies; fake SOLID just adds indirection.
 ### Structural non-negotiables (shared rules, stack-tuned examples)
 
 0. Prefer the solution that makes the code feel inevitable — delete whole branches/helpers/modes.
-1. Don't push a file from under ~1k to over ~1k lines without a strong reason — decompose first.
+1. Apply the [code structure rules](../vl-handoff/references/code-structure.md): vertical slices and size limits, from 2027-01-01.
+   One feature in one package or folder is a correct slice, so a small project needs no added layers.
+   A `Crucible variant` row with text other than the variant name is a finding for the orchestrator of that repository.
+   With the argument `audit`, run the audit mode of those rules and change nothing.
+   Logic inside a markup expression is a finding: a condition chain, a data transform or a handler body.
 2. No random spaghetti growth — special cases earn their own abstraction.
 3. Bias toward cleaning the design, not accepting "it works."
 4. Prefer direct, boring code over magic.
@@ -99,9 +105,9 @@ isolates what varies; fake SOLID just adds indirection.
 
 Use three groups within the existing review method:
 
-1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
-2. **Advisory signals:** file growth, broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep approximate size guidance and justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
-3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. Keep the existing severity and concrete-refactor contract.
+1. **Enforced checks:** run configured dependency-boundary, unsafe-type and recognized async checks through established tools. Also enforce the file length and function length limits of the [code structure rules](../vl-handoff/references/code-structure.md); a reviewer can count them with no tool. Record actual commands and results. Preserve allowed public contracts and acyclic direction. Keep relevant indirect paths, aliases and type-only dependencies in graph checks.
+2. **Advisory signals:** broad catches, silent defaults, casts/double assertions, direct IO, lifetime smells and component duplication need context. Keep justified exceptions. A signal blocks only when a concrete defect independently warrants it. Do not convert advisory warnings into errors with blanket zero-warning settings.
+3. **Crucible judgment:** assess slice ownership, cohesion, useful abstractions, genuinely shared code, policy/handler extraction, state placement and refactor cost. Implementation count, route line limits and complexity scores do not replace this judgment. This is about all judgment other than the two size limits. Keep the existing severity and concrete-refactor contract.
 
 Run tools before broad cleanup. Baseline legacy debt by exact site/rule or source/target/reason; retain enforcement for new violations. Keep tests as source-scoped consumers, and forbid production imports of tests. Exclude generated output without hiding handwritten adapters or production graph paths. Treat generation parity, migration history and affected workflow evidence as separate gates.
 
@@ -156,6 +162,7 @@ VSA/boundary break — then it's a blocker *on those grounds*, not on Blazor sty
 
 In a repo that did **not** start as VSA and is being migrated incrementally:
 
+- The size limits of the code structure rules apply to legacy code too, through their ratchet.
 - The VSA blockers above apply to **new and modified features only**. Judge the diff, not the repo.
 - **Pre-existing layered code is legacy, not a regression** — flag it 🟡 as a *migration candidate*
   ("this touched `Services/OrderService.cs`; when you next own this feature, pull it into an Orders
@@ -216,7 +223,7 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 - Does this belong in an existing slice, or does it genuinely need a new one?
 - Did the shared kernel grow feature logic?
 - Did a cross-cutting concern (egress / IO / messaging) tangle into core logic?
-- Did a file cross ~1k lines without decomposition?
+- Does a changed file or function break a size limit of the [code structure rules](../vl-handoff/references/code-structure.md)?
 - Do repeated conditionals signal a missing model / policy?
 - Is any "SOLID" here actually just indirection around a single implementation?
 - Is logic sitting in `.razor` markup that belongs in a handler the component calls?
@@ -227,18 +234,18 @@ unapproved replacements block. For a no-UI change with explicit `none` / explain
 2. 🟠 Missed dramatic simplification
 3. 🟠 Spaghetti / branching growth
 4. 🔴/🟠 Boundary / type-contract problems
-5. 🟠 File-size / decomposition
+5. 🔴/🟠 File-size / decomposition
 6. 🟡 Blazor UI-layer guidance
 7. 🟡 Legacy migration candidates (brownfield repos)
 8. **Merge-readiness signal + top refactors by leverage**
 
 ## The bar (refactor lens, not a rubber stamp)
 
-Correct behavior is not enough. Withhold `Ready` while any of these stand:
+Correct behavior is not enough. These are examples of 🔴 and 🟠 findings. The [result table](../vl-handoff/references/code-structure.md#results) gives their effect:
 
 - a clear structural / VSA regression in new or modified code
 - an obvious missed simplification on a visible path
-- an unjustified file-size explosion
+- a size blocker from the [code structure rules](../vl-handoff/references/code-structure.md)
 - project-coupling into a sibling product
 - feature logic in the shared kernel
 - a cross-cutting concern tangled into core logic with no clean boundary
@@ -250,7 +257,7 @@ Good phrases:
 - `the shared kernel should stay contracts/ports — move this into the slice`
 - `no ProjectReference to <sibling product> — copy the pattern or extract a shared package later`
 - `egress should consume the bus/port, not sit inside the handler`
-- `this pushes the file past ~1k lines — decompose first`
+- `this breaks a size limit — split it by use case`
 - `code-judo: can these branches collapse behind one policy/port?`
 - `this interface has one impl and no seam of change — call the concrete type inside the slice`
 - `move this logic out of the .razor markup into a handler the component calls`

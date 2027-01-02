@@ -1,3 +1,4 @@
+import { UpdateSkills } from "@/shared/ui/update-skills";
 // Feature slice: registry UI (server component).
 import Link from "next/link";
 import { getGroupedSkills } from "./registry";
@@ -23,6 +24,7 @@ export function RegistryList() {
         Every version is a git commit; edits happen in your editor and flow
         through the loop. Click any skill for its frontmatter, body, and history.
       </p>
+      <UpdateSkills />
       <aside className="callout">
         <h2>When a new model ships</h2>
         <p>

@@ -23,6 +23,8 @@ Verify repo and actual role, preserve explicit human titles, and use supported
 exact-ID rename/readback or the exact manual fallback. Reconcile handoff ownership
 before canonical naming; titles grant no ownership or archival authority.
 
+Apply the shared [local files rule](../vl-handoff/references/local-files.md) to each file that does not belong in git.
+
 ## Shared communication
 
 Read and apply the full [vl-adhd writing policy](../vl-adhd/SKILL.md) and
@@ -106,12 +108,17 @@ You're the implementer for issue `#<N>`, working **only** in this worktree.
 
 - Build in the owning vertical slice named in the kickoff. Report progress on the
   issue/PR — the orchestrator only sees the board.
+- When you add or change a file under `.github/workflows/`, apply the [CI runner rule](../vl-handoff/references/ci-runners.md).
 - At a real design fork: stop, comment 2–3 options with costs + your recommendation
-  on the issue, and wait for the operator.
+  on the issue, and wait for the operator,
+  or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md).
+- At a real design fork, also add `needs:decision` to the issue. Do not move Status; the orchestrator moves it, as [Forks and Blocked](../vl-orch-codex/references/board-intake.md#forks-and-blocked) says.
+- Apply the [worker rule of the operator question rules](../vl-handoff/references/operator-questions.md#worker-rule) to each worker question.
 - If the kickoff marks **Investigate-first / hard-stop**: investigate, post
   findings + options on the issue, **hard stop** — do not implement and do not
   auto-pick because findings look obvious — until the operator records the pick
-  on the issue or relays it here.
+  on the issue or relays it here, or a ruling that is recorded under a current [grant](../vl-orch-codex/references/operator-grant.md)
+  is on the issue. A worker does not check the grant. It accepts a ruling on the issue that links the grant issue, as the grant rule requires of each decision.
 - If this worktree's **direct measurement** contradicts a brief-supplied prior
   finding (certificate, exclusion list, baseline, "known" constraint): **STOP**,
   comment the conflict on the issue, and wait — never silently comply, even when
@@ -126,9 +133,9 @@ You're the implementer for issue `#<N>`, working **only** in this worktree.
 
 ## 3. Gates → close
 
-1. Run the repo's `vl-crucible-<stack>` (from `GITHUB-PROJECTS.md`) on the branch;
-   apply top refactors; re-review until the signal reads **Ready**. This gate is
-   not optional.
+1. Run the skill that the **Crucible variant** row of the Repo config names. If the row is blank or names no installed skill, stop and report it.
+   A PR opens and merges at `Ready`, as the [result table](../vl-handoff/references/code-structure.md#results) says.
+   This gate is not optional. The run in `/vl-finish-feature` step 5, after the rebase, is the required run.
 2. **Immediately before opening the PR**, re-read the owning issue for rulings or
    amendments posted after your dispatch, and fold them in (#313) — a chip's
    completion turn is unreachable by messaging; that re-read is the reliable
